@@ -3,7 +3,7 @@ Changes developers need to know about: new tokens and components, prefs keys, bu
 
 ## Unreleased
 ### Changed
-- The test suite keeps only tests that catch a real bug: 258 test files instead of 740, about 4,600 tests instead of 10,673. Widget tests, tests that pin copy, layout numbers or animation timings, dev tool tests and tests that only echo a mock are gone. make test caps parallel test processes at 4 (TEST\_JOBS), and make test-changed runs only the tests that cover the files a branch changed.
+- The test suite keeps only tests that catch a real bug: 265 test files instead of 740, 4,684 tests instead of 10,673. Widget tests, tests that pin copy, layout numbers or animation timings, dev tool tests and tests that only echo a mock are gone. make test caps parallel test processes at 4 (TEST\_JOBS), and make test-changed runs only the tests that cover the files a branch changed.
 
 ## 1.1.1+19 - 2026-11-26
 ### Changed
