@@ -13,7 +13,7 @@ for f in $(printf '%s\n' "$changed" | grep '^lib/.*\.dart$' | grep -v '\.g\.dart
   tests="$tests
 $hits"
 done
-tests=$(printf '%s\n' "$tests" | grep . | sort -u | while read -r t; do [ -f "$t" ] && echo "$t"; done)
+tests=$(printf '%s\n' "$tests" | grep . | sort -u | while read -r t; do if [ -f "$t" ]; then echo "$t"; fi; done)
 if [ -z "$tests" ]; then
   echo "No test covers the changed files. Nothing to run."
   exit 0
