@@ -171,4 +171,25 @@ void main() {
       );
     });
   });
+
+  group('screenHoldsCampaigns', () {
+    test('onboarding, the paywall and the alarm screens hold campaigns', () {
+      for (final path in [
+        '/onboarding/welcome',
+        '/plans/compare',
+        '/paywall',
+        '/alarm',
+        '/incidents/42',
+        '/lockscreen',
+      ]) {
+        expect(screenHoldsCampaigns(path), isTrue, reason: path);
+      }
+    });
+
+    test('everyday screens let campaigns show', () {
+      for (final path in ['/', '/settings', '/history', '/topics/prod']) {
+        expect(screenHoldsCampaigns(path), isFalse, reason: path);
+      }
+    });
+  });
 }

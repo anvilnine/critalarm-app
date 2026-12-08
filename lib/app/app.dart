@@ -269,6 +269,9 @@ class _CritAlarmAppState extends State<CritAlarmApp>
         startInAppMessages(
           getIt,
           navigatorKey: _router.routerDelegate.navigatorKey,
+          routeChanges: _router.routerDelegate,
+          currentPath: () =>
+              topPathOf(_router.routerDelegate.currentConfiguration),
         ),
       ),
     );

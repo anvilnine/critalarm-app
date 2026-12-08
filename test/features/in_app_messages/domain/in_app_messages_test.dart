@@ -150,5 +150,48 @@ void main() {
         await alarms.close();
       },
     );
+    test('holds campaigns while a screen holds them', () async {
+      final display = _FakeDisplay();
+      final messages = InAppMessages(collectionAllowed: true);
+      await messages.start(display, isAnalyticsOn: true);
+      display.calls.clear();
+
+      await messages.screenChanged(holdsCampaigns: true);
+      await messages.screenChanged(holdsCampaigns: true);
+      await messages.screenChanged(holdsCampaigns: false);
+
+      expect(display.calls, ['suppress:true', 'suppress:false']);
+    });
+
+    test('a screen that lets go keeps the hold while an alarm rings', () async {
+      final alarms = StreamController<bool>();
+      final display = _FakeDisplay();
+      final messages = InAppMessages(
+        collectionAllowed: true,
+        alarmChanges: alarms.stream,
+      );
+      await messages.start(display, isAnalyticsOn: true);
+      await messages.screenChanged(holdsCampaigns: true);
+      alarms.add(true);
+      await Future<void>.delayed(Duration.zero);
+      display.calls.clear();
+
+      await messages.screenChanged(holdsCampaigns: false);
+      alarms.add(false);
+      await Future<void>.delayed(Duration.zero);
+
+      expect(display.calls, ['suppress:false']);
+      await messages.dispose();
+      await alarms.close();
+    });
+
+    test('a screen held before start is held from the first call', () async {
+      final display = _FakeDisplay();
+      final messages = InAppMessages(collectionAllowed: true);
+      await messages.screenChanged(holdsCampaigns: true);
+      await messages.start(display, isAnalyticsOn: true);
+
+      expect(display.calls, ['collect:true', 'suppress:true', 'attach']);
+    });
   });
 }

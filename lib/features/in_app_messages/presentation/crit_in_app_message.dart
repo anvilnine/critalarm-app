@@ -11,6 +11,7 @@ import 'package:critalarm/design/tokens/durations.dart';
 import 'package:critalarm/design/tokens/radii.dart';
 import 'package:critalarm/design/tokens/shadows.dart';
 import 'package:critalarm/design/tokens/typography.dart';
+import 'package:critalarm/features/in_app_messages/presentation/campaign_art.dart';
 import 'package:critalarm/gen/locale_keys.g.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:fiam_custom_display/fiam_custom_display.dart';
@@ -24,15 +25,25 @@ import 'package:flutter/material.dart';
 /// contrast.
 ///
 /// Card and modal campaigns are a dialog card, with the campaign image on
-/// top or Crit's face when there is none. A card or modal whose campaign
-/// custom data has `layout: sheet` is a bottom sheet instead. A banner is a
-/// dark card at the top of the screen. An image-only campaign is the image
-/// with a close cross.
+/// top or Crit's face when there is none. A banner is a dark card at the top
+/// of the screen. An image-only campaign is the image with a close cross.
+///
+/// Campaign custom data changes the drawing:
+/// - `art` names a picture drawn in the app ([CampaignArt]), used in place
+///   of the image URL.
+/// - `layout: sheet` draws a card or modal as a bottom sheet.
+/// - `layout: survey` draws a card or modal as a one-question survey. The
+///   title is the question, `options` lists the answer ids, `option_<id>`
+///   holds each answer's words and `thanks` the reply. `question_id` names
+///   the question in analytics.
+/// - `layout: whats_new` with `version` shows the version above the title.
+///
 /// A campaign that cannot be drawn reports a display error, which closes it.
 class CritInAppMessage extends StatelessWidget {
   const CritInAppMessage({
     required this.message,
     required this.controller,
+    this.onSurveyAnswer,
     super.key,
   });
 
@@ -43,34 +54,59 @@ class CritInAppMessage extends StatelessWidget {
     FiamMessageController controller,
   ) => CritInAppMessage(message: message, controller: controller);
 
+  /// [builder], with [onSurveyAnswer] told each survey answer.
+  static FiamMessageBuilder builderWith({
+    SurveyAnswerCallback? onSurveyAnswer,
+  }) =>
+      (context, message, controller) => CritInAppMessage(
+        message: message,
+        controller: controller,
+        onSurveyAnswer: onSurveyAnswer,
+      );
+
   /// The campaign custom data key that picks another layout.
   static const layoutKey = 'layout';
 
   /// [layoutKey] value for a card or modal drawn as a bottom sheet.
   static const sheetLayout = 'sheet';
 
+  /// [layoutKey] value for a card or modal drawn as a survey.
+  static const surveyLayout = 'survey';
+
+  /// [layoutKey] value for a release card, which shows `version`.
+  static const whatsNewLayout = 'whats_new';
+
   final FiamMessage message;
   final FiamMessageController controller;
+
+  /// Told the question id and the answer id when a survey is answered.
+  final SurveyAnswerCallback? onSurveyAnswer;
 
   @override
   Widget build(BuildContext context) {
     final imageUrl = message.imageUrl;
+    final art = CampaignArt.fromData(message.data);
+    final layout = message.data[layoutKey];
     return switch (message.type) {
       FiamMessageType.banner => _BannerMessage(message, controller),
       FiamMessageType.card || FiamMessageType.modal
-          when message.data[layoutKey] == sheetLayout =>
+          when layout == sheetLayout =>
         _SheetMessage(message, controller),
+      FiamMessageType.card || FiamMessageType.modal
+          when layout == surveyLayout =>
+        _SurveyMessage(message, controller, onSurveyAnswer),
       FiamMessageType.card ||
       FiamMessageType.modal => _CardMessage(message, controller),
-      FiamMessageType.imageOnly when imageUrl != null => _ImageMessage(
-        imageUrl,
-        controller,
-      ),
+      FiamMessageType.imageOnly when art != null || imageUrl != null =>
+        _ImageMessage(message, controller),
       FiamMessageType.imageOnly ||
       FiamMessageType.unsupported => _Failed(controller),
     };
   }
 }
+
+/// Told a survey's question id and the chosen answer id.
+typedef SurveyAnswerCallback = void Function(String questionId, String option);
 
 /// Reports a display error after the first frame, which closes the message.
 class _Failed extends StatefulWidget {
@@ -170,8 +206,14 @@ class _CardMessage extends StatelessWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final isLandscape =
         MediaQuery.orientationOf(context) == Orientation.landscape;
+    final art = CampaignArt.fromData(message.data);
     final imageUrl =
         (isLandscape ? message.landscapeImageUrl : null) ?? message.imageUrl;
+    final version =
+        message.data[CritInAppMessage.layoutKey] ==
+            CritInAppMessage.whatsNewLayout
+        ? message.data['version']
+        : null;
     final title = message.title;
     final body = message.body;
     final primary = message.primaryAction?.button;
@@ -195,7 +237,21 @@ class _CardMessage extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                if (imageUrl != null)
+                if (art != null)
+                  Stack(
+                    children: [
+                      AspectRatio(
+                        aspectRatio: art.aspectRatio(isWide: isLandscape),
+                        child: art,
+                      ),
+                      Positioned(
+                        top: 0,
+                        right: 0,
+                        child: _CrossOnImage(controller),
+                      ),
+                    ],
+                  )
+                else if (imageUrl != null)
                   Stack(
                     children: [
                       // The whole image at its own shape, up to a third
@@ -241,6 +297,31 @@ class _CardMessage extends StatelessWidget {
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
+                      if (version != null && version.isNotEmpty) ...[
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          child: DecoratedBox(
+                            decoration: BoxDecoration(
+                              color: colors.yellow,
+                              borderRadius: Radii.pillAll,
+                            ),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 3,
+                              ),
+                              child: Text(
+                                version,
+                                style: AppTypography.monoBold(
+                                  colors.inkFixed,
+                                  fontSize: 12,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                      ],
                       if (title != null && title.isNotEmpty) ...[
                         Text(
                           title,
@@ -333,6 +414,7 @@ class _BannerMessage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.appColors;
+    final art = CampaignArt.fromData(message.data);
     final imageUrl = message.imageUrl;
     final title = message.title;
     final body = message.body;
@@ -375,7 +457,15 @@ class _BannerMessage extends StatelessWidget {
                           padding: const EdgeInsets.fromLTRB(14, 12, 2, 12),
                           child: Row(
                             children: [
-                              if (imageUrl != null)
+                              if (art != null)
+                                ClipRRect(
+                                  borderRadius: Radii.smAll,
+                                  child: SizedBox.square(
+                                    dimension: 44,
+                                    child: art,
+                                  ),
+                                )
+                              else if (imageUrl != null)
                                 ClipRRect(
                                   borderRadius: Radii.smAll,
                                   child: SizedBox.square(
@@ -446,13 +536,15 @@ class _BannerMessage extends StatelessWidget {
 /// An image-only campaign: the image, a tap to open its action, and the
 /// close cross.
 class _ImageMessage extends StatelessWidget {
-  const _ImageMessage(this.url, this.controller);
+  const _ImageMessage(this.message, this.controller);
 
-  final String url;
+  final FiamMessage message;
   final FiamMessageController controller;
 
   @override
   Widget build(BuildContext context) {
+    final art = CampaignArt.fromData(message.data);
+    final url = message.imageUrl;
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final height = MediaQuery.sizeOf(context).height;
 
@@ -477,11 +569,16 @@ class _ImageMessage extends StatelessWidget {
                   label: LocaleKeys.in_app_messages_open_image.tr(),
                   child: GestureDetector(
                     onTap: () => controller.click(FiamActionKind.message),
-                    child: _CampaignImage(
-                      url,
-                      controller,
-                      fit: BoxFit.contain,
-                    ),
+                    child: art != null
+                        ? AspectRatio(
+                            aspectRatio: art.aspectRatio(),
+                            child: art,
+                          )
+                        : _CampaignImage(
+                            url!,
+                            controller,
+                            fit: BoxFit.contain,
+                          ),
                   ),
                 ),
                 Positioned(
@@ -574,6 +671,182 @@ class _SheetMessage extends StatelessWidget {
                       onPressed: controller.dismiss,
                     ),
                 ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A card or modal campaign with the custom data `layout: survey`: one
+/// question on a cream card, answered with one tap on a chip. The answer
+/// goes to analytics (which sends only with the user's consent), the card
+/// says thanks and then closes as a click on the primary action. It never
+/// asks for a store review.
+class _SurveyMessage extends StatefulWidget {
+  const _SurveyMessage(this.message, this.controller, this.onAnswer);
+
+  final FiamMessage message;
+  final FiamMessageController controller;
+  final SurveyAnswerCallback? onAnswer;
+
+  /// How long the thanks shows before the card closes.
+  static const thanksHold = Duration(milliseconds: 1400);
+
+  @override
+  State<_SurveyMessage> createState() => _SurveyMessageState();
+}
+
+class _SurveyMessageState extends State<_SurveyMessage> {
+  bool _isAnswered = false;
+
+  Map<String, String> get _data => widget.message.data;
+
+  List<String> get _options => (_data['options'] ?? '')
+      .split(',')
+      .map((id) => id.trim())
+      .where((id) => id.isNotEmpty)
+      .toList();
+
+  Future<void> _answer(String option) async {
+    if (_isAnswered) return;
+    widget.onAnswer?.call(_data['question_id'] ?? '', option);
+    final thanks = _data['thanks'] ?? '';
+    if (thanks.isEmpty) {
+      widget.controller.click(FiamActionKind.primary);
+      return;
+    }
+    setState(() => _isAnswered = true);
+    await Future<void>.delayed(_SurveyMessage.thanksHold);
+    widget.controller.click(FiamActionKind.primary);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.appColors;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final question = widget.message.title ?? '';
+    final thanks = _data['thanks'] ?? '';
+
+    return Dialog(
+      backgroundColor: Colors.transparent,
+      elevation: 0,
+      insetPadding: dialogInsetPaddingFor(MediaQuery.paddingOf(context)),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 360),
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: colors.cream,
+            borderRadius: Radii.xlAll,
+            boxShadow: AppShadows.shadowLg(isDark: isDark),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 20, 6, 22),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    FaceWidget(
+                      state: _isAnswered ? FaceState.happy : FaceState.calm,
+                      size: 40,
+                    ),
+                    const Spacer(),
+                    AppDismissCross(
+                      label: LocaleKeys.common_close.tr(),
+                      onPressed: widget.controller.dismiss,
+                      tapSize: 48,
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Padding(
+                  padding: const EdgeInsets.only(right: 14),
+                  child: AnimatedSwitcher(
+                    duration: context.motion(AppDurations.base),
+                    child: _isAnswered
+                        ? Semantics(
+                            key: const ValueKey('thanks'),
+                            liveRegion: true,
+                            child: Text(
+                              thanks,
+                              style: AppTypography.title(
+                                colors.ink,
+                                fontSize: 22,
+                              ),
+                            ),
+                          )
+                        : Column(
+                            key: const ValueKey('question'),
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                question,
+                                style: AppTypography.title(
+                                  colors.ink,
+                                  fontSize: 22,
+                                ),
+                              ),
+                              const SizedBox(height: 16),
+                              Wrap(
+                                spacing: 8,
+                                runSpacing: 8,
+                                children: [
+                                  for (final option in _options)
+                                    _SurveyChip(
+                                      label: _data['option_$option'] ?? option,
+                                      onTap: () => _answer(option),
+                                    ),
+                                ],
+                              ),
+                            ],
+                          ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// One survey answer: an ink-outlined chip, at least 44 tall.
+class _SurveyChip extends StatelessWidget {
+  const _SurveyChip({required this.label, required this.onTap});
+
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.appColors;
+    return Semantics(
+      button: true,
+      child: Material(
+        color: Colors.transparent,
+        shape: StadiumBorder(side: BorderSide(color: colors.ink, width: 2)),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 44),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: Center(
+                widthFactor: 1,
+                child: Text(
+                  label,
+                  style: AppTypography.body(
+                    colors.ink,
+                    fontSize: 15,
+                  ).copyWith(fontWeight: FontWeight.w700),
+                ),
               ),
             ),
           ),

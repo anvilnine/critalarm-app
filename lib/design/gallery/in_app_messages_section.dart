@@ -4,14 +4,16 @@ import 'package:critalarm/design/tokens/typography.dart';
 import 'package:fiam_custom_display/fiam_custom_display.dart';
 import 'package:flutter/material.dart';
 
-// One sample campaign of each type, shown the way a live campaign is, so the
-// layouts can be looked at and captured with no campaign in Firebase. The
-// words are made up for the gallery. Firebase ignores what the samples
-// report, since it did not send their display ids.
-
-/// The sample image. Served from critalarm.app, the only host this repo may
-/// name besides the API and the relay.
-const _image = 'https://critalarm.app/og/how-it-works.png';
+// Seven sample campaigns, one per real use, shown the way a live campaign
+// is, so the layouts can be looked at and captured with no campaign in
+// Firebase. The copy is the final sample copy, checked against
+// critalarm-planning/features.md. It is dev-only sample data, not app
+// strings, so it stays out of LocaleKeys. Pictures are drawn in the app and
+// picked with the `art` custom data key. Firebase ignores what the samples
+// report, since it did not send their display ids. In a live campaign the
+// tap targets (Settings, Language; the Cloud paywall; Will it wake me?;
+// Reminders; topic tokens; the privacy policy) are the action URLs set in
+// the console.
 
 var _nextId = 0;
 
@@ -22,7 +24,6 @@ FiamMessage _sample(
   FiamAction? primary,
   FiamAction? secondary,
   FiamAction? message,
-  bool hasImage = true,
   Map<String, String> data = const {},
 }) => FiamMessage(
   displayId: 'gallery-${_nextId++}',
@@ -32,7 +33,6 @@ FiamMessage _sample(
   type: type,
   title: title,
   body: body,
-  imageUrl: hasImage ? _image : null,
   primaryAction: primary,
   secondaryAction: secondary,
   messageAction: message,
@@ -41,58 +41,124 @@ FiamMessage _sample(
 
 FiamAction _button(String text) => FiamAction(button: FiamButton(text: text));
 
-/// A fresh sample each time, so each one has its own display id. Each one
-/// names a feature the app has today (critalarm-planning/features.md).
+/// A fresh sample each time, so each one has its own display id.
 final List<({String label, FiamMessage Function() message})> _samples = [
+  // Release announcement. First open after updating to 1.1.0, once.
   (
-    label: 'Card',
+    label: '1 Release: card',
     message: () => _sample(
       FiamMessageType.card,
-      title: 'Will it wake you?',
+      title: 'Crit Alarm in 15 languages', // l10n-ok: sample campaign copy
       body:
-          'Settings lists what could stop an alarm on this phone, from '
-          'notifications to battery. Fix what it finds before tonight.',
-      primary: _button('Check now'),
-      secondary: _button('Later'),
+          'Switch your app language in ' // l10n-ok: sample campaign copy
+          'Settings. Same yellow face, ' // l10n-ok: sample campaign copy
+          'fewer things lost in ' // l10n-ok: sample campaign copy
+          'translation.', // l10n-ok: sample campaign copy
+      primary: _button('Choose language'), // l10n-ok: sample campaign copy
+      secondary: _button('Not now'), // l10n-ok: sample campaign copy
+      data: const {
+        'layout': 'whats_new',
+        'version': '1.1.0',
+        'art': 'languages',
+      },
     ),
   ),
+  // Upgrade offer. A free user on the Crit Alarm server acknowledges a
+  // third real alarm, never in the first session; once. Opens the in-app
+  // Cloud paywall, never a web page.
   (
-    label: 'Modal',
+    label: '2 Upgrade: modal',
     message: () => _sample(
       FiamMessageType.modal,
-      title: 'Ring a test alarm',
+      title: 'More room for critical topics', // l10n-ok: sample campaign copy
       body:
-          'A test alarm goes through the real server and rings this phone. '
-          'Try it before the night you need it.',
-      primary: _button('Ring a test'),
-      hasImage: false,
+          'Your phone has been busy. Cloud ' // l10n-ok: sample campaign copy
+          'raises the caps on critical topics ' // l10n-ok: sample campaign copy
+          'and daily priority pushes.', // l10n-ok: sample campaign copy
+      primary: _button('See Cloud'), // l10n-ok: sample campaign copy
+      data: const {'paywall': 'critical_limit', 'art': 'cloud'},
     ),
   ),
+  // Feature education. 14 days without a test or an alarm; once per 30
+  // days. Opens Will it wake me?
   (
-    label: 'Banner',
+    label: '3 Check: banner',
     message: () => _sample(
       FiamMessageType.banner,
-      title: 'Crit Alarm speaks 15 languages',
-      body: 'Pick yours in Settings, Language.',
+      title: 'Will this phone actually ring?', // l10n-ok: sample campaign copy
+      body:
+          'Settings drift when things are ' // l10n-ok: sample campaign copy
+          'quiet. Check what could silence ' // l10n-ok: sample campaign copy
+          'your alerts while nothing is ' // l10n-ok: sample campaign copy
+          'on fire.', // l10n-ok: sample campaign copy
       message: FiamAction(),
-      hasImage: false,
+      data: const {'art': 'watching'},
     ),
   ),
+  // Survey. 7 days after the first topic; once. A card campaign drawn as
+  // Crit's own survey layout through custom data.
   (
-    label: 'Image only',
-    message: () => _sample(FiamMessageType.imageOnly, message: FiamAction()),
+    label: '4 Survey: custom data',
+    message: () => _sample(
+      FiamMessageType.card,
+      title:
+          'Where do most of your alerts ' // l10n-ok: sample campaign copy
+          'start?', // l10n-ok: sample campaign copy
+      primary: FiamAction(),
+      data: const {
+        'layout': 'survey',
+        'question_id': 'alert_source',
+        'options': 'ci,servers,scripts,other',
+        'option_ci': 'CI', // l10n-ok: sample campaign copy
+        'option_servers': 'Servers', // l10n-ok: sample campaign copy
+        'option_scripts': 'Scripts', // l10n-ok: sample campaign copy
+        'option_other': 'Something else', // l10n-ok: sample campaign copy
+        'thanks': 'Noted. Crit thanks you.', // l10n-ok: sample campaign copy
+      },
+    ),
   ),
+  // Seasonal campaign. December; once. Opens the fire drill reminder
+  // setting, where the user picks when it rings. It never rings by itself.
   (
-    label: 'Custom data: layout sheet',
+    label: '5 Season: image only',
+    message: () => _sample(
+      FiamMessageType.imageOnly,
+      message: FiamAction(),
+      data: const {
+        'campaign': 'oncall_season',
+        'art': 'december',
+        'headline': 'On-call this December?', // l10n-ok: sample campaign copy
+        'cue': 'Set a fire drill', // l10n-ok: sample campaign copy
+      },
+    ),
+  ),
+  // Feature discovery. The user has a topic but never sent to it from
+  // outside the app; once. Opens topic tokens.
+  (
+    label: '6 CLI: modal',
     message: () => _sample(
       FiamMessageType.modal,
-      title: 'Flash and vibrate',
+      title: 'Ping your phone from a shell', // l10n-ok: sample campaign copy
       body:
-          'A critical topic can flash the torch and vibrate hard while it '
-          'rings. Both stay off until you switch them on.',
-      primary: _button('Open topics'),
-      hasImage: false,
-      data: const {'layout': 'sheet'},
+          'Use the critalarm command with a ' // l10n-ok: sample campaign copy
+          'topic token to send alerts to your ' // l10n-ok: sample campaign copy
+          'phone from any terminal.', // l10n-ok: sample campaign copy
+      primary: _button('Manage tokens'), // l10n-ok: sample campaign copy
+      data: const {'layout': 'tip', 'art': 'terminal'},
+    ),
+  ),
+  // Policy notice. When the privacy policy changes; once. Opens the
+  // privacy policy on critalarm.app.
+  (
+    label: '7 Policy: banner',
+    message: () => _sample(
+      FiamMessageType.banner,
+      title: 'Privacy policy changes', // l10n-ok: sample campaign copy
+      body:
+          'We updated our privacy policy. ' // l10n-ok: sample campaign copy
+          'Take a look at what changed.', // l10n-ok: sample campaign copy
+      message: FiamAction(),
+      data: const {'layout': 'notice', 'art': 'document'},
     ),
   ),
 ];

@@ -1,8 +1,12 @@
+import 'dart:async';
+
+import 'package:critalarm/app/route_top.dart';
 import 'package:critalarm/core/alarm/alarm_focus.dart';
 import 'package:critalarm/core/diagnostics/quietly.dart';
 import 'package:critalarm/core/platform/platform_capabilities.dart';
 import 'package:critalarm/core/platform/store_kind.dart';
 import 'package:critalarm/core/telemetry/firebase_telemetry_gate.dart';
+import 'package:critalarm/core/telemetry/in_app_message_analytics.dart';
 import 'package:critalarm/core/telemetry/telemetry_gate.dart';
 import 'package:critalarm/core/usecase/usecase.dart';
 import 'package:critalarm/features/in_app_messages/data/fiam_in_app_message_display.dart';
@@ -54,20 +58,45 @@ void registerInAppMessages(
   );
 }
 
+/// Whether the screen at [path] holds campaigns back: onboarding (which is
+/// also every first launch), the paywall, and the alarm screens.
+bool screenHoldsCampaigns(String path) =>
+    path.startsWith('/onboarding') ||
+    path.startsWith('/plans/') ||
+    path.startsWith('/paywall') ||
+    path == '/lockscreen' ||
+    isAlarmPath(path);
+
 /// Hands campaigns to the root navigator under [navigatorKey]. Call it once
 /// the first frame is up: a campaign that arrives before the navigator is
 /// mounted fails to show.
+///
+/// [routeChanges] fires when the screen on top changes, and [currentPath]
+/// gives that screen's path, so campaigns wait while [screenHoldsCampaigns].
 Future<void> startInAppMessages(
   GetIt getIt, {
   required GlobalKey<NavigatorState> navigatorKey,
+  required Listenable routeChanges,
+  required String Function() currentPath,
 }) async {
   if (!getIt.isRegistered<InAppMessages>()) return;
+  final messages = getIt<InAppMessages>();
+  void onRoute() => unawaited(
+    messages.screenChanged(holdsCampaigns: screenHoldsCampaigns(currentPath())),
+  );
+  onRoute();
+  routeChanges.addListener(onRoute);
   try {
     final privacy = await getIt<GetPrivacySettingsUsecase>()(const NoParams());
-    await getIt<InAppMessages>().start(
+    final analytics = InAppMessageAnalytics(getIt<TelemetryGate>());
+    await messages.start(
       FiamInAppMessageDisplay(
         navigatorKey: navigatorKey,
-        builder: CritInAppMessage.builder,
+        builder: CritInAppMessage.builderWith(
+          onSurveyAnswer: (questionId, option) => unawaited(
+            analytics.surveyAnswered(questionId: questionId, option: option),
+          ),
+        ),
         barrierLabel: LocaleKeys.common_close.tr(),
       ),
       isAnalyticsOn: privacy.getOrNull()?.analyticsEnabled ?? false,

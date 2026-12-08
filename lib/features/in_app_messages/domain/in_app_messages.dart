@@ -12,8 +12,9 @@ import 'package:critalarm/features/in_app_messages/domain/in_app_message_display
 /// (`AndroidManifest.xml` and `Info.plist`), and the SDK keeps the last
 /// answer across launches, so [start] always sends one.
 ///
-/// While an alarm is under way campaigns are held, so a campaign never opens
-/// over the ringing alarm.
+/// Campaigns are held while an alarm is under way, so a campaign never opens
+/// over the ringing alarm, and while the screen on top is one a campaign
+/// must not cover, such as onboarding or the paywall ([screenChanged]).
 class InAppMessages {
   InAppMessages({
     required this.collectionAllowed,
@@ -32,6 +33,7 @@ class InAppMessages {
   InAppMessageDisplay? _display;
   bool _isAnalyticsOn = false;
   bool _isAlarmOn;
+  bool _isScreenHeld = false;
   StreamSubscription<bool>? _alarmSub;
 
   /// Whether Firebase may fetch campaigns for this build and this answer.
@@ -57,7 +59,7 @@ class InAppMessages {
     _display = display;
     _isAnalyticsOn = isAnalyticsOn;
     await display.setDataCollection(isOn: _collects);
-    await display.setSuppressed(isSuppressed: _isAlarmOn);
+    await display.setSuppressed(isSuppressed: _isHeld);
     await display.attach();
   }
 
@@ -67,9 +69,25 @@ class InAppMessages {
     await _display?.setDataCollection(isOn: _collects);
   }
 
+  /// The screen on top changed. [holdsCampaigns] is true for a screen a
+  /// campaign must not cover.
+  Future<void> screenChanged({required bool holdsCampaigns}) async {
+    if (holdsCampaigns == _isScreenHeld) return;
+    final wasHeld = _isHeld;
+    _isScreenHeld = holdsCampaigns;
+    if (_isHeld != wasHeld) {
+      await _display?.setSuppressed(isSuppressed: _isHeld);
+    }
+  }
+
+  bool get _isHeld => _isAlarmOn || _isScreenHeld;
+
   void _alarmChanged(bool isOn) {
+    final wasHeld = _isHeld;
     _isAlarmOn = isOn;
-    unawaited(_display?.setSuppressed(isSuppressed: isOn));
+    if (_isHeld != wasHeld) {
+      unawaited(_display?.setSuppressed(isSuppressed: _isHeld));
+    }
   }
 
   Future<void> dispose() async {
