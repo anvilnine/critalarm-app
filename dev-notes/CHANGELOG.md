@@ -3,7 +3,7 @@ Changes developers need to know about: new tokens and components, prefs keys, bu
 
 ## Unreleased
 ### Added
-- Firebase In-App Messaging campaigns draw with Crit Alarm's own widgets through fiam\_custom\_display (lib/features/in\_app\_messages/), on the Play and App Store phone builds only. Fetching follows the analytics switch, stays off in debug and desk builds, and is held while an alarm is under way. The debug /gallery route shows a sample of each layout.
+- Firebase In-App Messaging campaigns draw with Crit Alarm's own widgets through fiam\_custom\_display (lib/features/in\_app\_messages/), on the Play and App Store phone builds only. Fetching follows the analytics switch, stays off in debug and desk builds, and is held while an alarm is under way. A campaign with the custom data `layout: sheet` opens as a bottom sheet. The debug /gallery route shows a sample of each layout.
 
 ## 1.1.1+19 - 2026-11-26
 ### Changed

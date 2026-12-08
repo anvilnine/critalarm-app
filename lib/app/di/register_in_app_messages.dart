@@ -9,6 +9,8 @@ import 'package:critalarm/features/in_app_messages/data/fiam_in_app_message_disp
 import 'package:critalarm/features/in_app_messages/domain/in_app_messages.dart';
 import 'package:critalarm/features/in_app_messages/presentation/crit_in_app_message.dart';
 import 'package:critalarm/features/settings/domain/usecases/get_privacy_settings_usecase.dart';
+import 'package:critalarm/gen/locale_keys.g.dart';
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/widgets.dart';
 import 'package:get_it/get_it.dart';
 
@@ -66,6 +68,7 @@ Future<void> startInAppMessages(
       FiamInAppMessageDisplay(
         navigatorKey: navigatorKey,
         builder: CritInAppMessage.builder,
+        barrierLabel: LocaleKeys.common_close.tr(),
       ),
       isAnalyticsOn: privacy.getOrNull()?.analyticsEnabled ?? false,
     );

@@ -1,3 +1,4 @@
+import 'package:critalarm/design/components/bottom_sheets.dart';
 import 'package:critalarm/design/components/buttons.dart';
 import 'package:critalarm/design/components/dialogs.dart';
 import 'package:critalarm/design/components/dismiss_cross.dart';
@@ -23,8 +24,10 @@ import 'package:flutter/material.dart';
 /// contrast.
 ///
 /// Card and modal campaigns are a dialog card, with the campaign image on
-/// top or Crit's face when there is none. A banner is a dark card at the top
-/// of the screen. An image-only campaign is the image with a close cross.
+/// top or Crit's face when there is none. A card or modal whose campaign
+/// custom data has `layout: sheet` is a bottom sheet instead. A banner is a
+/// dark card at the top of the screen. An image-only campaign is the image
+/// with a close cross.
 /// A campaign that cannot be drawn reports a display error, which closes it.
 class CritInAppMessage extends StatelessWidget {
   const CritInAppMessage({
@@ -40,6 +43,12 @@ class CritInAppMessage extends StatelessWidget {
     FiamMessageController controller,
   ) => CritInAppMessage(message: message, controller: controller);
 
+  /// The campaign custom data key that picks another layout.
+  static const layoutKey = 'layout';
+
+  /// [layoutKey] value for a card or modal drawn as a bottom sheet.
+  static const sheetLayout = 'sheet';
+
   final FiamMessage message;
   final FiamMessageController controller;
 
@@ -48,6 +57,9 @@ class CritInAppMessage extends StatelessWidget {
     final imageUrl = message.imageUrl;
     return switch (message.type) {
       FiamMessageType.banner => _BannerMessage(message, controller),
+      FiamMessageType.card || FiamMessageType.modal
+          when message.data[layoutKey] == sheetLayout =>
+        _SheetMessage(message, controller),
       FiamMessageType.card ||
       FiamMessageType.modal => _CardMessage(message, controller),
       FiamMessageType.imageOnly when imageUrl != null => _ImageMessage(
@@ -186,9 +198,19 @@ class _CardMessage extends StatelessWidget {
                 if (imageUrl != null)
                   Stack(
                     children: [
-                      AspectRatio(
-                        aspectRatio: 16 / 10,
-                        child: _CampaignImage(imageUrl, controller),
+                      // The whole image at its own shape, up to a third
+                      // of the screen tall, so a wide picture keeps its
+                      // edges.
+                      ConstrainedBox(
+                        constraints: BoxConstraints(
+                          minWidth: double.infinity,
+                          maxHeight: MediaQuery.sizeOf(context).height / 3,
+                        ),
+                        child: _CampaignImage(
+                          imageUrl,
+                          controller,
+                          fit: BoxFit.contain,
+                        ),
                       ),
                       Positioned(
                         top: 0,
@@ -214,12 +236,7 @@ class _CardMessage extends StatelessWidget {
                     ),
                   ),
                 Padding(
-                  padding: EdgeInsets.fromLTRB(
-                    20,
-                    16,
-                    20,
-                    primary == null && secondary == null ? 20 : 14,
-                  ),
+                  padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -253,29 +270,24 @@ class _CardMessage extends StatelessWidget {
                         ),
                       if (primary != null || secondary != null) ...[
                         const SizedBox(height: 12),
-                        Wrap(
-                          alignment: WrapAlignment.end,
-                          crossAxisAlignment: WrapCrossAlignment.center,
-                          spacing: 8,
-                          runSpacing: -4,
-                          children: [
-                            if (secondary != null)
-                              AppButton(
-                                label: secondary.text ?? '',
-                                variant: AppButtonVariant.ghost,
-                                size: AppButtonSize.sm,
-                                onPressed: () =>
-                                    controller.click(FiamActionKind.secondary),
-                              ),
-                            if (primary != null)
-                              AppButton(
-                                label: primary.text ?? '',
-                                size: AppButtonSize.sm,
-                                onPressed: () =>
-                                    controller.click(FiamActionKind.primary),
-                              ),
-                          ],
-                        ),
+                        // Full width, the main action first.
+                        if (primary != null)
+                          AppButton(
+                            label: primary.text ?? '',
+                            isFullWidth: true,
+                            onPressed: () =>
+                                controller.click(FiamActionKind.primary),
+                          ),
+                        if (primary != null && secondary != null)
+                          const SizedBox(height: 8),
+                        if (secondary != null)
+                          AppButton(
+                            label: secondary.text ?? '',
+                            variant: AppButtonVariant.ghost,
+                            isFullWidth: true,
+                            onPressed: () =>
+                                controller.click(FiamActionKind.secondary),
+                          ),
                       ],
                     ],
                   ),
@@ -478,6 +490,91 @@ class _ImageMessage extends StatelessWidget {
                   child: _CrossOnImage(controller),
                 ),
               ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A card or modal campaign with the custom data `layout: sheet`: a bottom
+/// sheet with Crit's face, the text and full-width buttons. With no second
+/// button, Not now puts it away.
+class _SheetMessage extends StatelessWidget {
+  const _SheetMessage(this.message, this.controller);
+
+  final FiamMessage message;
+  final FiamMessageController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.appColors;
+    final title = message.title;
+    final body = message.body;
+    final primary = message.primaryAction?.button;
+    final secondary = message.secondaryAction?.button;
+
+    return Align(
+      alignment: Alignment.bottomCenter,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 560),
+        child: TweenAnimationBuilder<double>(
+          tween: Tween(begin: context.reduceMotion ? 0 : 1, end: 0),
+          duration: context.motion(AppDurations.slow),
+          curve: AppCurves.easeOut,
+          builder: (context, offset, child) => FractionalTranslation(
+            translation: Offset(0, offset),
+            child: child,
+          ),
+          child: Material(
+            type: MaterialType.transparency,
+            child: AppBottomSheet(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const Center(child: _PoppingFace()),
+                  const SizedBox(height: 16),
+                  if (title != null && title.isNotEmpty) ...[
+                    Text(
+                      title,
+                      textAlign: TextAlign.center,
+                      style: AppTypography.headline(colors.ink, fontSize: 26),
+                    ),
+                    const SizedBox(height: 8),
+                  ],
+                  if (body != null && body.isNotEmpty)
+                    Text(
+                      body,
+                      textAlign: TextAlign.center,
+                      style: AppTypography.body(colors.ink2, fontSize: 15),
+                    ),
+                  const SizedBox(height: 20),
+                  if (primary != null)
+                    AppButton(
+                      label: primary.text ?? '',
+                      isFullWidth: true,
+                      onPressed: () => controller.click(FiamActionKind.primary),
+                    ),
+                  const SizedBox(height: 8),
+                  if (secondary != null)
+                    AppButton(
+                      label: secondary.text ?? '',
+                      variant: AppButtonVariant.ghost,
+                      isFullWidth: true,
+                      onPressed: () =>
+                          controller.click(FiamActionKind.secondary),
+                    )
+                  else
+                    AppButton(
+                      label: LocaleKeys.common_not_now.tr(),
+                      variant: AppButtonVariant.ghost,
+                      isFullWidth: true,
+                      onPressed: controller.dismiss,
+                    ),
+                ],
+              ),
             ),
           ),
         ),

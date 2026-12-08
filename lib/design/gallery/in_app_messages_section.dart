@@ -23,6 +23,7 @@ FiamMessage _sample(
   FiamAction? secondary,
   FiamAction? message,
   bool hasImage = true,
+  Map<String, String> data = const {},
 }) => FiamMessage(
   displayId: 'gallery-${_nextId++}',
   campaignId: 'gallery',
@@ -35,65 +36,64 @@ FiamMessage _sample(
   primaryAction: primary,
   secondaryAction: secondary,
   messageAction: message,
-  data: const {},
+  data: data,
 );
 
 FiamAction _button(String text) => FiamAction(button: FiamButton(text: text));
 
-/// A fresh sample each time, so each one has its own display id.
+/// A fresh sample each time, so each one has its own display id. Each one
+/// names a feature the app has today (critalarm-planning/features.md).
 final List<({String label, FiamMessage Function() message})> _samples = [
   (
     label: 'Card',
     message: () => _sample(
       FiamMessageType.card,
-      title: 'Your weekly check is ready',
-      body: 'See which topics rang and which ones stayed quiet.',
-      primary: _button('Open'),
+      title: 'Will it wake you?',
+      body:
+          'Settings lists what could stop an alarm on this phone, from '
+          'notifications to battery. Fix what it finds before tonight.',
+      primary: _button('Check now'),
       secondary: _button('Later'),
-    ),
-  ),
-  (
-    label: 'Card, no image',
-    message: () => _sample(
-      FiamMessageType.card,
-      title: 'New sounds to try',
-      body: 'Three new alarm sounds are in Personalize.',
-      primary: _button('Listen'),
-      secondary: _button('Later'),
-      hasImage: false,
     ),
   ),
   (
     label: 'Modal',
     message: () => _sample(
       FiamMessageType.modal,
-      title: 'New: dark mode',
-      body: 'Switch it on in Settings.',
-      primary: _button('Try it'),
+      title: 'Ring a test alarm',
+      body:
+          'A test alarm goes through the real server and rings this phone. '
+          'Try it before the night you need it.',
+      primary: _button('Ring a test'),
+      hasImage: false,
     ),
   ),
   (
     label: 'Banner',
     message: () => _sample(
       FiamMessageType.banner,
-      title: 'Back online',
-      body: 'Your topics are up to date.',
+      title: 'Crit Alarm speaks 15 languages',
+      body: 'Pick yours in Settings, Language.',
       message: FiamAction(),
       hasImage: false,
     ),
   ),
   (
-    label: 'Banner, image',
-    message: () => _sample(
-      FiamMessageType.banner,
-      title: 'How Crit Alarm works',
-      body: 'A two minute tour of topics and rings.',
-      message: FiamAction(),
-    ),
-  ),
-  (
     label: 'Image only',
     message: () => _sample(FiamMessageType.imageOnly, message: FiamAction()),
+  ),
+  (
+    label: 'Custom data: layout sheet',
+    message: () => _sample(
+      FiamMessageType.modal,
+      title: 'Flash and vibrate',
+      body:
+          'A critical topic can flash the torch and vibrate hard while it '
+          'rings. Both stay off until you switch them on.',
+      primary: _button('Open topics'),
+      hasImage: false,
+      data: const {'layout': 'sheet'},
+    ),
   ),
 ];
 

@@ -8,6 +8,7 @@ class FiamInAppMessageDisplay implements InAppMessageDisplay {
   FiamInAppMessageDisplay({
     required this.navigatorKey,
     required this.builder,
+    required this.barrierLabel,
     FiamCustomDisplay? fiam,
   }) : _fiam = fiam ?? FiamCustomDisplay.instance;
 
@@ -17,11 +18,18 @@ class FiamInAppMessageDisplay implements InAppMessageDisplay {
 
   final FiamMessageBuilder builder;
 
+  /// What a screen reader says for the dimmed area behind a dialog, which
+  /// closes it.
+  final String barrierLabel;
+
   final FiamCustomDisplay _fiam;
 
   @override
-  Future<void> attach() =>
-      _fiam.initialize(navigatorKey: navigatorKey, builder: builder);
+  Future<void> attach() => _fiam.initialize(
+    navigatorKey: navigatorKey,
+    builder: builder,
+    barrierLabel: barrierLabel,
+  );
 
   @override
   Future<void> setDataCollection({required bool isOn}) =>

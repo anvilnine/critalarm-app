@@ -260,15 +260,18 @@ class _CritAlarmAppState extends State<CritAlarmApp>
       _replan();
       _checkAppIcon();
       _stopRingsHandledElsewhere();
-      // Firebase In-App Messaging campaigns open on the root navigator,
-      // which is mounted from here on.
-      unawaited(
+    });
+    // Firebase In-App Messaging campaigns open on the root navigator, which
+    // is mounted once the first frame is up. A callback of its own, so a
+    // failure in the planning above cannot keep it from starting.
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => unawaited(
         startInAppMessages(
           getIt,
           navigatorKey: _router.routerDelegate.navigatorKey,
         ),
-      );
-    });
+      ),
+    );
     _incomingAudio.start();
     getIt<WidgetSync>().start();
     getIt<SoundLockSync>().start();
