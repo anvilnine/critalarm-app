@@ -1,4 +1,4 @@
-.PHONY: screens site-paywalls gen regen l10n l10n-pseudo test run analyze format quality check-layers check-l10n check-access check-store-leaks check-play-leaks doctor hooks sync-contract run-release run-store build-store-apk build-store-appbundle run-quiet build-quiet-apk build-release-apk build-release-ios cold-start worktree-new worktree-list worktree-clean log devlog changelog-release release-ios release-ios-dry release-android release-android-dry release-both release-symbols screens-responsive
+.PHONY: screens site-paywalls gen regen l10n l10n-pseudo test test-changed run analyze format quality check-layers check-l10n check-access check-store-leaks check-play-leaks doctor hooks sync-contract run-release run-store build-store-apk build-store-appbundle run-quiet build-quiet-apk build-release-apk build-release-ios cold-start worktree-new worktree-list worktree-clean log devlog changelog-release release-ios release-ios-dry release-android release-android-dry release-both release-symbols screens-responsive
 
 # One-shot codegen: freezed, json_serializable, flutter_gen.
 # Generated output is git-ignored, so run this after a clone and after pulls.
@@ -33,8 +33,15 @@ l10n-pseudo:
 sync-contract:
 	./scripts/sync-contract.sh
 
+# Full suite: the orchestrator's, once per merge. -j caps parallel test
+# processes so the suite does not starve a machine that runs other agents.
+TEST_JOBS ?= 4
 test:
-	fvm flutter test
+	fvm flutter test -j $(TEST_JOBS)
+
+# Implementers: only the tests that cover what this branch changed.
+test-changed:
+	@TEST_JOBS=$(TEST_JOBS) sh tool/test_changed.sh $(BASE)
 
 # Marketing screenshots from the real widgets in MOCK mode: store and social
 # sizes, light and dark, plus manifest.json. A tool, not a test: it never runs
