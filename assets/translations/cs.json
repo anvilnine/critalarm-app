@@ -2934,5 +2934,8 @@
     "open_failed": "Nastavení se nepodařilo otevřít. Postupuj podle kroků.",
     "ring_again": "Zazvonit znovu",
     "back_aria": "Zpět"
+  },
+  "in_app_messages": {
+    "open_image": "Otevřít"
   }
 }

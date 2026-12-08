@@ -27,6 +27,7 @@ import 'package:critalarm/features/account/presentation/account_screen.dart';
 import 'package:critalarm/features/account/presentation/delete_account_screen.dart';
 import 'package:critalarm/features/account/presentation/sign_in_methods_screen.dart';
 import 'package:critalarm/features/history/presentation/history_screen.dart';
+import 'package:critalarm/features/in_app_messages/domain/in_app_messages.dart';
 import 'package:critalarm/features/incidents/presentation/alarm_loudness_screen.dart';
 import 'package:critalarm/features/incidents/presentation/critical_alarm_screen.dart';
 import 'package:critalarm/features/incidents/presentation/lock_screen.dart';
@@ -93,6 +94,7 @@ import 'package:critalarm/features/topics/presentation/topic_messages_screen.dar
 import 'package:critalarm/features/topics/presentation/topic_tokens_screen.dart';
 import 'package:critalarm/features/topics/presentation/widgets/home_widgets_sheet.dart';
 import 'package:critalarm/features/weekly_check/presentation/weekly_check_rounds_screen.dart';
+import 'package:fiam_custom_display/fiam_custom_display.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -1104,7 +1106,11 @@ GoRouter buildRouter({String initialLocation = '/'}) => GoRouter(
         name: AppRoute.gallery,
         pageBuilder: (context, state) => AmbientPage(
           key: state.pageKey,
-          child: const GalleryScreen(),
+          child: GalleryScreen(
+            showInAppMessage: getIt.isRegistered<InAppMessages>()
+                ? FiamCustomDisplay.instance.displayMessage
+                : null,
+          ),
         ),
       ),
     ShellRoute(

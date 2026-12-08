@@ -2892,5 +2892,8 @@
     "open_failed": "設定を開けませんでした。手順に従ってください。",
     "ring_again": "もう一度鳴らす",
     "back_aria": "戻る"
+  },
+  "in_app_messages": {
+    "open_image": "開く"
   }
 }

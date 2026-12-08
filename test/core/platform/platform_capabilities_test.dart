@@ -71,6 +71,7 @@ void main() {
       expect(on.hasAlternateAppIcons, isFalse);
       expect(on.hasSystemAlarmHost, isFalse);
       expect(on.hasCustomerCenter, isFalse);
+      expect(on.hasInAppMessages, isFalse);
       expect(on.hasStrongAlarmVibration, isFalse);
       expect(on.flashNeedsAlarmScreen, isFalse);
     });
@@ -88,6 +89,7 @@ void main() {
           ('app icons', native.hasAlternateAppIcons, web.hasAlternateAppIcons),
           ('alarm host', native.hasSystemAlarmHost, web.hasSystemAlarmHost),
           ('customer center', native.hasCustomerCenter, web.hasCustomerCenter),
+          ('in-app messages', native.hasInAppMessages, web.hasInAppMessages),
         ]) {
           expect(nativeValue, isPhone, reason: '$name on ${platform.name}');
           expect(webValue, isFalse, reason: '$name on web ${platform.name}');

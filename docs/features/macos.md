@@ -25,6 +25,7 @@ Mac sign-in waits for contract 1.23.0 (`platform: "macos"`) and A332.
 |---|---|
 | `device_info_plus` | Works. |
 | `easy_localization`, `intl`, `go_router`, `flutter_bloc`, `get_it`, `http`, `crypto`, `uuid`, `timezone`, `path`, `confetti`, `flutter_slidable` | Pure Dart. Works. |
+| `fiam_custom_display` | Off platform. No macOS side. `hasInAppMessages` is false, so it is never registered or called. |
 | `file_selector` | Works (`file_selector_macos`). Opens the sandbox open panel for sound import. The Mac hands over the person's own file, so `SoundFilePicker.discard` deletes nothing. |
 | `firebase_core` | Works. `firebase_options.dart` has a `macos` entry that shares the iPhone's Apple app in the Firebase project. |
 | `firebase_analytics`, `firebase_crashlytics`, `firebase_remote_config` | Plugin present. Run through `TelemetryGate`, behind the user's consent switches. |

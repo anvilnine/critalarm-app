@@ -2897,5 +2897,8 @@
     "open_failed": "Instellingen kon niet worden geopend. Volg de stappen.",
     "ring_again": "Opnieuw laten afgaan",
     "back_aria": "Terug"
+  },
+  "in_app_messages": {
+    "open_image": "Openen"
   }
 }

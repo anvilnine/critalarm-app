@@ -2897,5 +2897,8 @@
     "open_failed": "Não foi possível abrir Ajustes. Siga os passos.",
     "ring_again": "Tocar de novo",
     "back_aria": "Voltar"
+  },
+  "in_app_messages": {
+    "open_image": "Abrir"
   }
 }

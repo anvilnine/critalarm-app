@@ -337,6 +337,13 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "2.2.0"
+  fiam_custom_display:
+    dependency: "direct main"
+    description:
+      path: "../../../../../kuyazee/fiam_custom_display"
+      relative: true
+    source: path
+    version: "0.1.0"
   file:
     dependency: transitive
     description:

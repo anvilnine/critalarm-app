@@ -1,4 +1,5 @@
 import 'package:critalarm/app/di.dart';
+import 'package:critalarm/app/di/register_in_app_messages.dart';
 import 'package:critalarm/core/platform/platform_capabilities.dart';
 import 'package:critalarm/core/platform/store_kind.dart';
 import 'package:critalarm/core/push/push_host.dart';
@@ -126,6 +127,48 @@ void main() {
       );
       expect(sheets.supports(IdentityProvider.google), isTrue);
       expect(sheets.supports(IdentityProvider.apple), isFalse);
+    });
+  });
+
+  group('inAppMessagesAvailable', () {
+    test('the Play and App Store phone builds show campaigns', () {
+      expect(
+        inAppMessagesAvailable(capabilities: android, store: StoreKind.play),
+        isTrue,
+      );
+      expect(
+        inAppMessagesAvailable(capabilities: iphone, store: StoreKind.apple),
+        isTrue,
+      );
+    });
+
+    test('Galaxy and Huawei, with no Firebase app of their own, do not', () {
+      for (final store in [StoreKind.galaxy, StoreKind.huawei]) {
+        expect(
+          inAppMessagesAvailable(capabilities: android, store: store),
+          isFalse,
+          reason: store.name,
+        );
+      }
+    });
+
+    test('web and the Mac do not', () {
+      const web = PlatformCapabilities(
+        isWeb: true,
+        platform: TargetPlatform.android,
+      );
+      const mac = PlatformCapabilities(
+        isWeb: false,
+        platform: TargetPlatform.macOS,
+      );
+      expect(
+        inAppMessagesAvailable(capabilities: web, store: StoreKind.play),
+        isFalse,
+      );
+      expect(
+        inAppMessagesAvailable(capabilities: mac, store: StoreKind.apple),
+        isFalse,
+      );
     });
   });
 }

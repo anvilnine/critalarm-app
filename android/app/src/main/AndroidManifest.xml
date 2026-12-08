@@ -58,6 +58,12 @@
         <meta-data
             android:name="firebase_crashlytics_collection_enabled"
             android:value="false" />
+        <!-- Firebase In-App Messaging fetches no campaign before Dart runs.
+             Dart turns fetching on only while analytics may be sent and is
+             on (lib/features/in_app_messages/domain/in_app_messages.dart). -->
+        <meta-data
+            android:name="firebase_inapp_messaging_auto_data_collection_enabled"
+            android:value="false" />
         <activity
             android:name=".MainActivity"
             android:exported="true"

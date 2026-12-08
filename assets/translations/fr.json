@@ -2897,5 +2897,8 @@
     "open_failed": "Impossible d’ouvrir Réglages. Suivez les étapes.",
     "ring_again": "Sonner à nouveau",
     "back_aria": "Retour"
+  },
+  "in_app_messages": {
+    "open_image": "Ouvrir"
   }
 }

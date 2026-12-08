@@ -2971,5 +2971,8 @@
     "open_failed": "Nie udało się otworzyć Ustawień. Wykonaj kroki.",
     "ring_again": "Zadzwoń jeszcze raz",
     "back_aria": "Wstecz"
+  },
+  "in_app_messages": {
+    "open_image": "Otwórz"
   }
 }

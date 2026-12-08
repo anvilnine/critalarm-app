@@ -29,6 +29,7 @@ import 'package:critalarm/design/faces/face_widget.dart';
 import 'package:critalarm/design/faces/pulse_ring_widget.dart';
 import 'package:critalarm/design/fold.dart';
 import 'package:critalarm/design/gallery/glyphs_and_curves_section.dart';
+import 'package:critalarm/design/gallery/in_app_messages_section.dart';
 import 'package:critalarm/design/gallery/passes_section.dart';
 import 'package:critalarm/design/gallery/paywall_extras_previews_section.dart';
 import 'package:critalarm/design/gallery/paywall_limits_previews_section.dart';
@@ -42,12 +43,17 @@ import 'package:critalarm/design/tokens/spacing.dart';
 import 'package:critalarm/design/tokens/typography.dart';
 import 'package:critalarm/gen/locale_keys.g.dart';
 import 'package:easy_localization/easy_localization.dart';
+import 'package:fiam_custom_display/fiam_custom_display.dart';
 import 'package:flutter/material.dart';
 
 /// Full interactive GalleryScreen showcasing every token, face, and component
 /// in the Crit Alarm Design System.
 class GalleryScreen extends StatefulWidget {
-  const GalleryScreen({super.key});
+  const GalleryScreen({this.showInAppMessage, super.key});
+
+  /// Shows a sample Firebase In-App Messaging campaign the way a live one
+  /// shows. Null where campaigns cannot show.
+  final void Function(FiamMessage message)? showInAppMessage;
 
   @override
   State<GalleryScreen> createState() => _GalleryScreenState();
@@ -127,6 +133,8 @@ class _GalleryScreenState extends State<GalleryScreen> {
                         _buildChipsAndBadgesSection(colors),
                         const SizedBox(height: 48),
                         _buildToastsSection(colors),
+                        const SizedBox(height: 48),
+                        InAppMessagesSection(show: widget.showInAppMessage),
                         const SizedBox(height: 48),
                         _buildListRowsSection(colors),
                         const SizedBox(height: 48),
