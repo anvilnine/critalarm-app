@@ -340,9 +340,10 @@ packages:
   fiam_custom_display:
     dependency: "direct main"
     description:
-      path: "../../../../../kuyazee/fiam_custom_display"
-      relative: true
-    source: path
+      name: fiam_custom_display
+      sha256: "194043ce3a42daca8af6f62f9c171e57f20d64266878cddffae79ec77a9b2a38"
+      url: "https://pub.dev"
+    source: hosted
     version: "0.1.0"
   file:
     dependency: transitive
