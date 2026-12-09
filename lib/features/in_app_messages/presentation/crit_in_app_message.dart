@@ -168,6 +168,108 @@ class _CampaignImage extends StatelessWidget {
   }
 }
 
+/// How tall a card's picture is drawn: the card's [width] at the picture's
+/// own [aspectRatio] (width over height), but never taller than [maxHeight].
+@visibleForTesting
+double cardImageHeight({
+  required double width,
+  required double aspectRatio,
+  required double maxHeight,
+}) {
+  if (aspectRatio <= 0) return maxHeight;
+  final natural = width / aspectRatio;
+  return natural < maxHeight ? natural : maxHeight;
+}
+
+/// A campaign picture that always fills the card's width.
+///
+/// The picture's shape is only known once it loads, so a square placeholder
+/// (up to [maxHeight]) holds the space until then.
+class _FullWidthImage extends StatefulWidget {
+  const _FullWidthImage(
+    this.url,
+    this.controller, {
+    required this.maxHeight,
+  });
+
+  final String url;
+  final FiamMessageController controller;
+  final double maxHeight;
+
+  @override
+  State<_FullWidthImage> createState() => _FullWidthImageState();
+}
+
+class _FullWidthImageState extends State<_FullWidthImage> {
+  late final NetworkImage _image = NetworkImage(widget.url);
+  ImageStream? _stream;
+  late final ImageStreamListener _listener = ImageStreamListener(
+    _loaded,
+    onError: (error, stack) => _failed(),
+  );
+  double? _aspectRatio;
+  bool _hasFailed = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final stream = _image.resolve(createLocalImageConfiguration(context));
+    if (stream.key == _stream?.key) return;
+    _stream?.removeListener(_listener);
+    _stream = stream..addListener(_listener);
+  }
+
+  void _loaded(ImageInfo info, bool synchronousCall) {
+    final ratio = info.image.width / info.image.height;
+    info.dispose();
+    if (!mounted || ratio == _aspectRatio) return;
+    setState(() => _aspectRatio = ratio);
+  }
+
+  void _failed() {
+    if (!mounted || _hasFailed) return;
+    setState(() => _hasFailed = true);
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => widget.controller.fail(FiamDisplayError.imageFetch),
+    );
+  }
+
+  @override
+  void dispose() {
+    _stream?.removeListener(_listener);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_hasFailed) return const SizedBox.shrink();
+    final colors = context.appColors;
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final width = constraints.maxWidth;
+        final ratio = _aspectRatio;
+        if (ratio == null) {
+          final side = width < widget.maxHeight ? width : widget.maxHeight;
+          return SizedBox(
+            width: width,
+            height: side,
+            child: ColoredBox(color: colors.canvasGhost),
+          );
+        }
+        return SizedBox(
+          width: width,
+          height: cardImageHeight(
+            width: width,
+            aspectRatio: ratio,
+            maxHeight: widget.maxHeight,
+          ),
+          child: Image(image: _image, fit: BoxFit.cover),
+        );
+      },
+    );
+  }
+}
+
 /// The close cross on a round surface, so it reads over a picture.
 class _CrossOnImage extends StatelessWidget {
   const _CrossOnImage(this.controller);
@@ -254,19 +356,13 @@ class _CardMessage extends StatelessWidget {
                 else if (imageUrl != null)
                   Stack(
                     children: [
-                      // The whole image at its own shape, up to a third
-                      // of the screen tall, so a wide picture keeps its
-                      // edges.
-                      ConstrainedBox(
-                        constraints: BoxConstraints(
-                          minWidth: double.infinity,
-                          maxHeight: MediaQuery.sizeOf(context).height / 3,
-                        ),
-                        child: _CampaignImage(
-                          imageUrl,
-                          controller,
-                          fit: BoxFit.contain,
-                        ),
+                      // As wide as the card. A wide picture keeps its
+                      // whole frame; a tall one is cropped from the centre
+                      // at a third of the screen tall.
+                      _FullWidthImage(
+                        imageUrl,
+                        controller,
+                        maxHeight: MediaQuery.sizeOf(context).height / 3,
                       ),
                       Positioned(
                         top: 0,
