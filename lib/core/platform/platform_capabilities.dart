@@ -81,6 +81,11 @@ class PlatformCapabilities {
   /// has no macOS side, so the Mac has no Manage button for now.
   bool get hasCustomerCenter => _isPhone;
 
+  /// Whether Firebase In-App Messaging campaigns can show. The phones only:
+  /// `fiam_custom_display` has no web or macOS side. Which stores get them
+  /// is decided in `lib/app/di/register_in_app_messages.dart`.
+  bool get hasInAppMessages => _isPhone;
+
   /// Whether the app itself runs a vibration pattern while an alarm rings.
   /// Android only: its alarm is the app's own service. An iPhone alarm is
   /// rung by the system, and the app cannot add a vibration to it.

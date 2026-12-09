@@ -9,6 +9,7 @@ import 'package:critalarm/app/di/register_core.dart';
 import 'package:critalarm/app/di/register_feature_guides.dart';
 import 'package:critalarm/app/di/register_feedback.dart';
 import 'package:critalarm/app/di/register_history.dart';
+import 'package:critalarm/app/di/register_in_app_messages.dart';
 import 'package:critalarm/app/di/register_in_app_notices.dart';
 import 'package:critalarm/app/di/register_incidents.dart';
 import 'package:critalarm/app/di/register_language.dart';
@@ -243,6 +244,7 @@ Future<void> configureDependencies({
   registerPermissionsCubit(getIt);
   registerPaywall(getIt, localStore: localStore);
   registerNotices(getIt);
+  registerInAppMessages(getIt, capabilities: capabilities, store: store);
 
   linkDevSwitchesToMockRelay(getIt, useMockApi: useMockApi);
 }

@@ -2897,5 +2897,8 @@
     "open_failed": "Impossibile aprire Impostazioni. Segui i passi.",
     "ring_again": "Suona di nuovo",
     "back_aria": "Indietro"
+  },
+  "in_app_messages": {
+    "open_image": "Apri"
   }
 }

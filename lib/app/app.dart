@@ -4,6 +4,7 @@ import 'dart:ui' show PlatformDispatcher;
 import 'package:critalarm/app/challenge_flag_sync.dart';
 import 'package:critalarm/app/connect_link_host.dart';
 import 'package:critalarm/app/di.dart';
+import 'package:critalarm/app/di/register_in_app_messages.dart';
 import 'package:critalarm/app/incoming_audio_bindings.dart';
 import 'package:critalarm/app/l10n/easy_localization_language_host.dart';
 import 'package:critalarm/app/local_reminder_bindings.dart';
@@ -260,6 +261,20 @@ class _CritAlarmAppState extends State<CritAlarmApp>
       _checkAppIcon();
       _stopRingsHandledElsewhere();
     });
+    // Firebase In-App Messaging campaigns open on the root navigator, which
+    // is mounted once the first frame is up. A callback of its own, so a
+    // failure in the planning above cannot keep it from starting.
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => unawaited(
+        startInAppMessages(
+          getIt,
+          navigatorKey: _router.routerDelegate.navigatorKey,
+          routeChanges: _router.routerDelegate,
+          currentPath: () =>
+              topPathOf(_router.routerDelegate.currentConfiguration),
+        ),
+      ),
+    );
     _incomingAudio.start();
     getIt<WidgetSync>().start();
     getIt<SoundLockSync>().start();

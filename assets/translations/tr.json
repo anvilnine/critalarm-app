@@ -2897,5 +2897,8 @@
     "open_failed": "Ayarlar açılamadı. Adımları izle.",
     "ring_again": "Tekrar çal",
     "back_aria": "Geri"
+  },
+  "in_app_messages": {
+    "open_image": "Aç"
   }
 }

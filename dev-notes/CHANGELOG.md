@@ -2,6 +2,9 @@
 Changes developers need to know about: new tokens and components, prefs keys, build flags, tooling, tests, refactors and small UI polish too minor for the user changelog. Added with cider (`make devlog`), one line each. Versions match the app's `pubspec.yaml`. This repo is public: no prices, keys, task numbers or planning links.
 
 ## Unreleased
+### Added
+- Firebase In-App Messaging campaigns draw with Crit Alarm's own widgets through fiam\_custom\_display (lib/features/in\_app\_messages/), on the Play and App Store phone builds only. Fetching follows the analytics switch, stays off in debug and desk builds, and is held while an alarm is under way, during onboarding and on the paywall. Custom data picks a layout (`layout: sheet`, `layout: survey`) and a picture drawn in the app (`art`). The debug /gallery route shows seven sample campaigns.
+
 ### Changed
 - The test suite keeps only tests that catch a real bug: 265 test files instead of 740, 4,684 tests instead of 10,673. Widget tests, tests that pin copy, layout numbers or animation timings, dev tool tests and tests that only echo a mock are gone. make test caps parallel test processes at 4 (TEST\_JOBS), and make test-changed runs only the tests that cover the files a branch changed.
 

@@ -23,6 +23,7 @@ import 'package:critalarm/core/storage/device_identity_store.dart';
 import 'package:critalarm/core/store/local_store.dart';
 import 'package:critalarm/core/telemetry/onboarding_funnel.dart';
 import 'package:critalarm/core/telemetry/telemetry_gate.dart';
+import 'package:critalarm/features/in_app_messages/domain/in_app_messages.dart';
 import 'package:critalarm/features/local_reminders/domain/local_reminder_plan_trigger.dart';
 import 'package:critalarm/features/onboarding/domain/usecases/clear_connection_usecase.dart';
 import 'package:critalarm/features/onboarding/domain/usecases/connect_to_server_usecase.dart';
@@ -106,8 +107,13 @@ void registerSettingsRepositories(GetIt getIt) {
     ..registerLazySingleton<PrivacyRepository>(
       () => ObservedPrivacyRepository(
         SharedPrefsPrivacyRepository(getIt<SharedPreferences>()),
-        onAnalyticsChoice: ({required isOn}) =>
-            getIt<OnboardingFunnel>().answered(isOn: isOn),
+        onAnalyticsChoice: ({required isOn}) async {
+          await getIt<OnboardingFunnel>().answered(isOn: isOn);
+          // Campaigns are fetched only while analytics is on.
+          if (getIt.isRegistered<InAppMessages>()) {
+            await getIt<InAppMessages>().analyticsChoice(isOn: isOn);
+          }
+        },
       ),
     )
     ..registerLazySingleton<AlarmSoundRepository>(

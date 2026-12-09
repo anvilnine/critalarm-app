@@ -2897,5 +2897,8 @@
     "open_failed": "Die Einstellungen ließen sich nicht öffnen. Folge den Schritten.",
     "ring_again": "Noch mal klingeln lassen",
     "back_aria": "Zurück"
+  },
+  "in_app_messages": {
+    "open_image": "Öffnen"
   }
 }

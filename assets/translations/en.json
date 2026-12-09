@@ -2897,5 +2897,8 @@
     "open_failed": "Could not open Settings. Follow the steps.",
     "ring_again": "Ring again",
     "back_aria": "Back"
+  },
+  "in_app_messages": {
+    "open_image": "Open"
   }
 }
