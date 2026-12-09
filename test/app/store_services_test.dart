@@ -181,6 +181,8 @@ void main() {
         '/alarm',
         '/incidents/42',
         '/lockscreen',
+        '/ring',
+        '/alarm-loudness',
       ]) {
         expect(screenHoldsCampaigns(path), isTrue, reason: path);
       }

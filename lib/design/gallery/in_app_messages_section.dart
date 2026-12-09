@@ -6,11 +6,11 @@ import 'package:flutter/material.dart';
 
 // Seven sample campaigns, one per real use, shown the way a live campaign
 // is, so the layouts can be looked at and captured with no campaign in
-// Firebase. The copy is the final sample copy, checked against
-// critalarm-planning/features.md. It is dev-only sample data, not app
-// strings, so it stays out of LocaleKeys. Pictures are drawn in the app and
-// picked with the `art` custom data key. Firebase ignores what the samples
-// report, since it did not send their display ids. In a live campaign the
+// Firebase. The copy is the final sample copy. It is dev-only sample
+// data, not app strings, so it stays out of LocaleKeys. Pictures are
+// drawn in the app and picked with the `art` custom data key. Firebase
+// ignores what the samples report, since it did not send their display
+// ids. In a live campaign the
 // tap targets (Settings, Language; the Cloud paywall; Will it wake me?;
 // Reminders; topic tokens; the privacy policy) are the action URLs set in
 // the console.

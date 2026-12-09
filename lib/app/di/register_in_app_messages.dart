@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:critalarm/app/route_top.dart';
 import 'package:critalarm/core/alarm/alarm_focus.dart';
 import 'package:critalarm/core/diagnostics/quietly.dart';
 import 'package:critalarm/core/platform/platform_capabilities.dart';
@@ -12,6 +11,7 @@ import 'package:critalarm/core/usecase/usecase.dart';
 import 'package:critalarm/features/in_app_messages/data/fiam_in_app_message_display.dart';
 import 'package:critalarm/features/in_app_messages/domain/in_app_messages.dart';
 import 'package:critalarm/features/in_app_messages/presentation/crit_in_app_message.dart';
+import 'package:critalarm/features/onboarding/domain/connect/connect_sheet_rules.dart';
 import 'package:critalarm/features/settings/domain/usecases/get_privacy_settings_usecase.dart';
 import 'package:critalarm/gen/locale_keys.g.dart';
 import 'package:easy_localization/easy_localization.dart';
@@ -59,13 +59,14 @@ void registerInAppMessages(
 }
 
 /// Whether the screen at [path] holds campaigns back: onboarding (which is
-/// also every first launch), the paywall, and the alarm screens.
+/// also every first launch), every screen the connect sheet may not cover
+/// (the paywall, the alarm and test ring, the lock screen), and the loudness
+/// screen that opens over the alarm.
 bool screenHoldsCampaigns(String path) =>
     path.startsWith('/onboarding') ||
-    path.startsWith('/plans/') ||
     path.startsWith('/paywall') ||
-    path == '/lockscreen' ||
-    isAlarmPath(path);
+    path == '/alarm-loudness' ||
+    isConnectSheetBlockedPath(path);
 
 /// Hands campaigns to the root navigator under [navigatorKey]. Call it once
 /// the first frame is up: a campaign that arrives before the navigator is
@@ -80,13 +81,16 @@ Future<void> startInAppMessages(
   required String Function() currentPath,
 }) async {
   if (!getIt.isRegistered<InAppMessages>()) return;
-  final messages = getIt<InAppMessages>();
-  void onRoute() => unawaited(
-    messages.screenChanged(holdsCampaigns: screenHoldsCampaigns(currentPath())),
-  );
-  onRoute();
-  routeChanges.addListener(onRoute);
   try {
+    final messages = getIt<InAppMessages>();
+    void onRoute() => unawaited(
+      messages.screenChanged(
+        holdsCampaigns: screenHoldsCampaigns(currentPath()),
+      ),
+    );
+    onRoute();
+    // Lives as long as the app, like the router it listens to.
+    routeChanges.addListener(onRoute);
     final privacy = await getIt<GetPrivacySettingsUsecase>()(const NoParams());
     final analytics = InAppMessageAnalytics(getIt<TelemetryGate>());
     await messages.start(

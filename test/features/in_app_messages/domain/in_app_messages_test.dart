@@ -6,10 +6,17 @@ import 'package:flutter_test/flutter_test.dart';
 
 /// Records every call, in order.
 class _FakeDisplay implements InAppMessageDisplay {
+  _FakeDisplay({this.attachFails = false});
+
+  /// Attach throws, as the plugin does when Firebase is not set up.
+  final bool attachFails;
   final calls = <String>[];
 
   @override
-  Future<void> attach() async => calls.add('attach');
+  Future<void> attach() async {
+    calls.add('attach');
+    if (attachFails) throw StateError('no Firebase app');
+  }
 
   @override
   Future<void> setDataCollection({required bool isOn}) async =>
@@ -21,23 +28,6 @@ class _FakeDisplay implements InAppMessageDisplay {
 }
 
 void main() {
-  group('InAppMessages.collects', () {
-    test('only a build that may send, with analytics on', () {
-      expect(
-        InAppMessages.collects(collectionAllowed: true, isAnalyticsOn: true),
-        isTrue,
-      );
-      expect(
-        InAppMessages.collects(collectionAllowed: true, isAnalyticsOn: false),
-        isFalse,
-      );
-      expect(
-        InAppMessages.collects(collectionAllowed: false, isAnalyticsOn: true),
-        isFalse,
-      );
-    });
-  });
-
   group('InAppMessages.start', () {
     test('sends the fetch answer and the hold before attaching', () async {
       final display = _FakeDisplay();
@@ -66,6 +56,35 @@ void main() {
 
       expect(display.calls, ['collect:false', 'suppress:true', 'attach']);
     });
+
+    test('a plugin that fails to start leaves later calls harmless', () async {
+      final display = _FakeDisplay(attachFails: true);
+      final messages = InAppMessages(collectionAllowed: true);
+      await expectLater(
+        messages.start(display, isAnalyticsOn: true),
+        throwsStateError,
+      );
+      display.calls.clear();
+
+      await messages.analyticsChoice(isOn: false);
+      await messages.screenChanged(holdsCampaigns: true);
+
+      expect(display.calls, isEmpty);
+    });
+
+    test(
+      'an answer given before start beats the stale one start gets',
+      () async {
+        // The caller reads the saved answer, then awaits, then starts. The
+        // user can switch analytics off in between.
+        final display = _FakeDisplay();
+        final messages = InAppMessages(collectionAllowed: true);
+        await messages.analyticsChoice(isOn: false);
+        await messages.start(display, isAnalyticsOn: true);
+
+        expect(display.calls.first, 'collect:false');
+      },
+    );
 
     test('a second start does nothing', () async {
       final display = _FakeDisplay();

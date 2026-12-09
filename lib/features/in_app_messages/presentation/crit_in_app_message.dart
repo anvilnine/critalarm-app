@@ -168,6 +168,10 @@ class _CampaignImage extends StatelessWidget {
   }
 }
 
+/// Whether [button] has words to show. Firebase can send a button with no
+/// text, which would draw a button a screen reader announces as nothing.
+bool hasLabel(FiamButton? button) => (button?.text ?? '').isNotEmpty;
+
 /// How tall a card's picture is drawn: the card's [width] at the picture's
 /// own [aspectRatio] (width over height), but never taller than [maxHeight].
 @visibleForTesting
@@ -289,6 +293,7 @@ class _CrossOnImage extends StatelessWidget {
         child: AppDismissCross(
           label: LocaleKeys.common_close.tr(),
           onPressed: controller.dismiss,
+          tapSize: 48,
         ),
       ),
     );
@@ -320,6 +325,8 @@ class _CardMessage extends StatelessWidget {
     final body = message.body;
     final primary = message.primaryAction?.button;
     final secondary = message.secondaryAction?.button;
+    final hasPrimary = hasLabel(primary);
+    final hasSecondary = hasLabel(secondary);
 
     return Dialog(
       backgroundColor: Colors.transparent,
@@ -445,21 +452,21 @@ class _CardMessage extends StatelessWidget {
                             color: colors.ink2,
                           ),
                         ),
-                      if (primary != null || secondary != null) ...[
+                      if (hasPrimary || hasSecondary) ...[
                         const SizedBox(height: 12),
                         // Full width, the main action first.
-                        if (primary != null)
+                        if (hasPrimary)
                           AppButton(
-                            label: primary.text ?? '',
+                            label: primary!.text ?? '',
                             isFullWidth: true,
                             onPressed: () =>
                                 controller.click(FiamActionKind.primary),
                           ),
-                        if (primary != null && secondary != null)
+                        if (hasPrimary && hasSecondary)
                           const SizedBox(height: 8),
-                        if (secondary != null)
+                        if (hasSecondary)
                           AppButton(
-                            label: secondary.text ?? '',
+                            label: secondary!.text ?? '',
                             variant: AppButtonVariant.ghost,
                             isFullWidth: true,
                             onPressed: () =>
@@ -723,50 +730,55 @@ class _SheetMessage extends StatelessWidget {
           child: Material(
             type: MaterialType.transparency,
             child: AppBottomSheet(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  const Center(child: _PoppingFace()),
-                  const SizedBox(height: 16),
-                  if (title != null && title.isNotEmpty) ...[
-                    Text(
-                      title,
-                      textAlign: TextAlign.center,
-                      style: AppTypography.headline(colors.ink, fontSize: 26),
-                    ),
-                    const SizedBox(height: 8),
+              // Scrolls on a short screen with large text.
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const Center(child: _PoppingFace()),
+                    const SizedBox(height: 16),
+                    if (title != null && title.isNotEmpty) ...[
+                      Text(
+                        title,
+                        textAlign: TextAlign.center,
+                        style: AppTypography.headline(colors.ink, fontSize: 26),
+                      ),
+                      const SizedBox(height: 8),
+                    ],
+                    if (body != null && body.isNotEmpty)
+                      Text(
+                        body,
+                        textAlign: TextAlign.center,
+                        style: AppTypography.body(colors.ink2, fontSize: 15),
+                      ),
+                    const SizedBox(height: 20),
+                    if (hasLabel(primary)) ...[
+                      AppButton(
+                        label: primary!.text ?? '',
+                        isFullWidth: true,
+                        onPressed: () =>
+                            controller.click(FiamActionKind.primary),
+                      ),
+                      const SizedBox(height: 8),
+                    ],
+                    if (hasLabel(secondary))
+                      AppButton(
+                        label: secondary!.text ?? '',
+                        variant: AppButtonVariant.ghost,
+                        isFullWidth: true,
+                        onPressed: () =>
+                            controller.click(FiamActionKind.secondary),
+                      )
+                    else
+                      AppButton(
+                        label: LocaleKeys.common_not_now.tr(),
+                        variant: AppButtonVariant.ghost,
+                        isFullWidth: true,
+                        onPressed: controller.dismiss,
+                      ),
                   ],
-                  if (body != null && body.isNotEmpty)
-                    Text(
-                      body,
-                      textAlign: TextAlign.center,
-                      style: AppTypography.body(colors.ink2, fontSize: 15),
-                    ),
-                  const SizedBox(height: 20),
-                  if (primary != null)
-                    AppButton(
-                      label: primary.text ?? '',
-                      isFullWidth: true,
-                      onPressed: () => controller.click(FiamActionKind.primary),
-                    ),
-                  const SizedBox(height: 8),
-                  if (secondary != null)
-                    AppButton(
-                      label: secondary.text ?? '',
-                      variant: AppButtonVariant.ghost,
-                      isFullWidth: true,
-                      onPressed: () =>
-                          controller.click(FiamActionKind.secondary),
-                    )
-                  else
-                    AppButton(
-                      label: LocaleKeys.common_not_now.tr(),
-                      variant: AppButtonVariant.ghost,
-                      isFullWidth: true,
-                      onPressed: controller.dismiss,
-                    ),
-                ],
+                ),
               ),
             ),
           ),
@@ -838,7 +850,8 @@ class _SurveyMessageState extends State<_SurveyMessage> {
             borderRadius: Radii.xlAll,
             boxShadow: AppShadows.shadowLg(isDark: isDark),
           ),
-          child: Padding(
+          // Scrolls on a short screen with large text.
+          child: SingleChildScrollView(
             padding: const EdgeInsets.fromLTRB(20, 20, 6, 22),
             child: Column(
               mainAxisSize: MainAxisSize.min,

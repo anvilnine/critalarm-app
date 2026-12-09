@@ -86,11 +86,26 @@ class CampaignArt extends StatelessWidget {
           document => (const Size(120, 120), const _Document()),
           _ => (const Size(120, 120), const _Watching()),
         };
-        return ClipRect(
-          child: FittedBox(
-            fit: BoxFit.cover,
-            child: SizedBox.fromSize(size: canvas, child: child),
+        // The picture is drawn to a fixed canvas, so its words must not
+        // grow with the text size. A screen reader skips the decoration and
+        // reads only the December words, which carry the message.
+        final picture = MediaQuery.withNoTextScaling(
+          child: ClipRect(
+            child: FittedBox(
+              fit: BoxFit.cover,
+              child: SizedBox.fromSize(size: canvas, child: child),
+            ),
           ),
+        );
+        if (name != december) return ExcludeSemantics(child: picture);
+        final words = [
+          data[headlineKey],
+          data[cueKey],
+        ].whereType<String>().where((text) => text.isNotEmpty).join('. ');
+        return Semantics(
+          label: words,
+          excludeSemantics: true,
+          child: picture,
         );
       },
     );
@@ -100,7 +115,7 @@ class CampaignArt extends StatelessWidget {
 const AppColors _palette = AppColors.light;
 
 /// The dark terminal of the [CampaignArt.terminal] picture.
-const _terminalInk = Color(0xFF171310);
+final Color _terminalInk = AppColors.dark.canvas;
 
 /// Smiling Crit ringed by speech bubbles, each one greeting in another
 /// script. Bubbles above in a tall box, beside Crit in a wide one.

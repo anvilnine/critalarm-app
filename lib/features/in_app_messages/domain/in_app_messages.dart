@@ -30,8 +30,15 @@ class InAppMessages {
   /// Whether this build may send analytics at all.
   final bool collectionAllowed;
 
+  /// Set only once [start] has attached, so a plugin that fails to start
+  /// leaves every later call a no-op.
   InAppMessageDisplay? _display;
+  bool _isStarting = false;
   bool _isAnalyticsOn = false;
+
+  /// True once the user has answered through [analyticsChoice]. That answer
+  /// is newer than the one [start] was given.
+  bool _hasNewerAnswer = false;
   bool _isAlarmOn;
   bool _isScreenHeld = false;
   StreamSubscription<bool>? _alarmSub;
@@ -50,22 +57,38 @@ class InAppMessages {
   /// Hands campaigns to [display]. Later calls do nothing.
   ///
   /// The answer on fetching and the hold go first, so nothing is fetched or
-  /// shown before they are in place.
+  /// shown before they are in place. If [display] throws, the error reaches
+  /// the caller and campaigns stay off for this launch.
   Future<void> start(
     InAppMessageDisplay display, {
     required bool isAnalyticsOn,
   }) async {
-    if (_display != null) return;
-    _display = display;
-    _isAnalyticsOn = isAnalyticsOn;
-    await display.setDataCollection(isOn: _collects);
-    await display.setSuppressed(isSuppressed: _isHeld);
-    await display.attach();
+    if (_display != null || _isStarting) return;
+    _isStarting = true;
+    if (!_hasNewerAnswer) _isAnalyticsOn = isAnalyticsOn;
+    try {
+      final collects = _collects;
+      final isHeld = _isHeld;
+      await display.setDataCollection(isOn: collects);
+      await display.setSuppressed(isSuppressed: isHeld);
+      await display.attach();
+      _display = display;
+      // The answer or the hold may have changed during the awaits above.
+      if (_collects != collects) {
+        await display.setDataCollection(isOn: _collects);
+      }
+      if (_isHeld != isHeld) {
+        await display.setSuppressed(isSuppressed: _isHeld);
+      }
+    } finally {
+      _isStarting = false;
+    }
   }
 
   /// The user's analytics answer changed.
   Future<void> analyticsChoice({required bool isOn}) async {
     _isAnalyticsOn = isOn;
+    _hasNewerAnswer = true;
     await _display?.setDataCollection(isOn: _collects);
   }
 
