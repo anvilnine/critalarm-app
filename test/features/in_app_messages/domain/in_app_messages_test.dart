@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:critalarm/app/di/register_in_app_messages.dart';
 import 'package:critalarm/features/in_app_messages/domain/in_app_message_display.dart';
 import 'package:critalarm/features/in_app_messages/domain/in_app_messages.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -211,6 +212,29 @@ void main() {
       await messages.start(display, isAnalyticsOn: true);
 
       expect(display.calls, ['collect:true', 'suppress:true', 'attach']);
+    });
+  });
+
+  group('screenHoldsCampaigns', () {
+    test('onboarding, the paywall and the alarm screens hold campaigns', () {
+      for (final path in [
+        '/onboarding/welcome',
+        '/plans/compare',
+        '/paywall',
+        '/alarm',
+        '/incidents/42',
+        '/lockscreen',
+        '/ring',
+        '/alarm-loudness',
+      ]) {
+        expect(screenHoldsCampaigns(path), isTrue, reason: path);
+      }
+    });
+
+    test('everyday screens let campaigns show', () {
+      for (final path in ['/', '/settings', '/history', '/topics/prod']) {
+        expect(screenHoldsCampaigns(path), isFalse, reason: path);
+      }
     });
   });
 }
