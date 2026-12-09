@@ -75,6 +75,9 @@ void _registerSoundPackCredits() {
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // Android 15 and later draw behind the system bars by default. This makes
+  // older Android versions do the same, so every device gets one layout.
+  unawaited(SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge));
   const pseudoRequested = bool.fromEnvironment('PSEUDO_LOCALE');
   final supportedLocales = localesForBuild(
     isDebug: kDebugMode,
