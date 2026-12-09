@@ -1,0 +1,80 @@
+# Crit Alarm Widgetbook
+
+The alarm screen widgets in isolation. Pick a use case on the left, then
+change the device, the text size, light or dark, and the language on the
+right. Every alarm use case reads the same made-up incident from the knobs
+panel, so the ringing screen, the acknowledged screen and the message views
+show one alarm.
+
+## Run it
+
+From the repo root:
+
+| What | Command |
+|---|---|
+| In Chrome | `make widgetbook` |
+| As a Mac app | `make widgetbook-macos` |
+| Static web build in `widgetbook/build/web` | `make widgetbook-build` |
+| Analyze this package | `make widgetbook-analyze` |
+| Pick up a new use case | `make widgetbook-gen` |
+
+`lib/main.directories.g.dart` is generated and git-ignored. Every target above
+runs `make widgetbook-gen` first.
+
+## Known issue: the web build
+
+`make widgetbook` and `make widgetbook-build` fail today with:
+
+```
+foldable_ext/lib/src/division_emulator.dart:266:23:
+Error: The type 'DisplayFeatureState' is not exhaustively matched by the switch cases since it doesn't match 'DisplayFeatureState.postureFlipped'.
+```
+
+The web `dart:ui` has a fourth fold state, `postureFlipped`, that the native
+one does not, and the pinned `foldable_ext` switch lists three. The app's own
+web build fails with the same error. The fix belongs in `foldable_ext`, followed
+by a new pinned ref in the app's `pubspec.yaml`. Until then, to try the web
+build, point `foldable_ext` at a patched copy in a git-ignored
+`widgetbook/pubspec_overrides.yaml`. `make widgetbook-macos` is not affected.
+
+## What is in it
+
+| Folder in the side panel | Use cases | Source |
+|---|---|---|
+| Alarm / today | Ringing, Acknowledged | `lib/use_cases/alarm_screens.dart` |
+| Alarm / messages | Topic screen row, Message card | `lib/use_cases/message_views.dart` |
+| Alarm / next | Bottom bar A and B, Layout slot | `lib/use_cases/next_alarm_layouts.dart` |
+
+Addons: viewport (iPhone, iPad, Android, Mac), text scale 1 to 3, light and
+dark theme, every shipped language, inspector.
+
+## The new layouts and the bottom bars
+
+`Alarm / next` holds placeholders, drawn on the real alarm canvas with the
+real fixture:
+
+- Bottom bar A: Split row, soft edge
+- Bottom bar B: Icon, I'm up, icon
+- Layout slot: one per new alarm layout
+
+The two bars are the arms of an A/B test, and both go on every alarm screen.
+The steps to swap a placeholder for the ported widget are at the top of
+`lib/use_cases/next_alarm_layouts.dart`.
+
+## How it differs from the app
+
+- It runs none of the app's composition root. `lib/fakes.dart` registers the
+  few services the screens read while they build. The buttons call nothing.
+- The app's fonts are declared again in `pubspec.yaml`, because a path
+  dependency registers its fonts under a package prefix the app never asks
+  for. A font added to the app's `pubspec.yaml` needs a line here too.
+- Translations load from `packages/critalarm/assets/translations`. The
+  language addon calls easy_localization's `setLocale`, since `.tr()` reads
+  one global language.
+- The Widgetbook generator's telemetry builder is off in `build.yaml`.
+
+## Rules
+
+The app's `AGENTS.md` applies here. Use cases may hold made-up text without
+`LocaleKeys`, since nothing here ships. No test files: the app tests no
+widgets, and this package is for looking at them.

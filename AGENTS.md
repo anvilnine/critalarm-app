@@ -107,6 +107,7 @@ Service Extension.
 | Android cold start | `make cold-start APK=<path>` |
 | Build another store's app to check it | `make build-store-apk STORE=galaxy` (or `huawei`; `play` is the default), `make build-store-appbundle STORE=...`. Desk builds: no analytics, never uploaded |
 | Store leak check | `make check-store-leaks`, or `sh tool/store_leak_check.sh <apk-or-aab> <play\|galaxy\|huawei> [mapping.txt]` |
+| Look at alarm widgets alone (devices, text sizes, themes, languages) | `make widgetbook` (Chrome) or `make widgetbook-macos`. Own package in `widgetbook/`, read its `README.md` |
 | New worktree | `make worktree-new NAME=<slug>` |
 | Worktree status | `make worktree-list` |
 | Drop merged worktrees | `make worktree-clean` |
