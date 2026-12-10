@@ -7,6 +7,9 @@ analyzer:
     # one, so the analyzer walks into it and reports that branch's problems as
     # if they were ours. See worktrees/README.md.
     - "worktrees/**"
+    # Its own package, analyzed by make widgetbook-analyze. Its generated
+    # files exist only after make widgetbook-gen.
+    - "widgetbook/**"
     - "**/*.g.dart"
     - "**/*.freezed.dart"
     - "**/*.gen.dart"

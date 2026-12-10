@@ -1,0 +1,8 @@
+targets:
+  $default:
+    builders:
+      # Off. The telemetry builder posts a usage report to Mixpanel on every
+      # build, with a hash of the git user email, the first commit SHA and the
+      # GitHub owner. Nothing about this project leaves the machine for it.
+      widgetbook_generator:telemetry:
+        enabled: false

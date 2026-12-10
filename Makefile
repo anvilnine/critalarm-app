@@ -1,4 +1,4 @@
-.PHONY: screens site-paywalls gen regen l10n l10n-pseudo test test-changed run analyze format quality check-layers check-l10n check-access check-store-leaks check-play-leaks doctor hooks sync-contract run-release run-store build-store-apk build-store-appbundle run-quiet build-quiet-apk build-release-apk build-release-ios cold-start worktree-new worktree-list worktree-clean log devlog changelog-release release-ios release-ios-dry release-android release-android-dry release-both release-symbols screens-responsive
+.PHONY: screens site-paywalls gen regen l10n l10n-pseudo test test-changed run analyze format quality check-layers check-l10n check-access check-store-leaks check-play-leaks doctor hooks sync-contract run-release run-store build-store-apk build-store-appbundle run-quiet build-quiet-apk build-release-apk build-release-ios cold-start worktree-new worktree-list worktree-clean log devlog changelog-release release-ios release-ios-dry release-android release-android-dry release-both release-symbols screens-responsive widgetbook widgetbook-macos widgetbook-gen widgetbook-build widgetbook-analyze
 
 # One-shot codegen: freezed, json_serializable, flutter_gen.
 # Generated output is git-ignored, so run this after a clone and after pulls.
@@ -283,6 +283,30 @@ run-macos: google-xcconfig-macos
 #   codesign -d --entitlements - "build/macos/Build/Products/Release/Crit Alarm.app"
 build-macos: google-xcconfig-macos
 	$(MACOS_SIGNING) fvm flutter build macos --release $(ARGS)
+
+# --- Widgetbook ----------------------------------------------------------------
+# The alarm screen widgets in isolation, across devices, text sizes, light and
+# dark, and every shipped language. Its own app in widgetbook/, which depends
+# on this one by path. See widgetbook/README.md.
+
+# pub get and codegen for widgetbook/. The use case list is generated.
+widgetbook-gen:
+	cd widgetbook && fvm flutter pub get && fvm dart run build_runner build --delete-conflicting-outputs
+
+# Run it in Chrome.
+widgetbook: widgetbook-gen
+	cd widgetbook && fvm flutter run -d chrome $(ARGS)
+
+# Run it as a Mac app.
+widgetbook-macos: widgetbook-gen
+	cd widgetbook && fvm flutter run -d macos $(ARGS)
+
+# Static web build at widgetbook/build/web.
+widgetbook-build: widgetbook-gen
+	cd widgetbook && fvm flutter build web $(ARGS)
+
+widgetbook-analyze: widgetbook-gen
+	cd widgetbook && fvm flutter analyze
 
 # --- Store upload -------------------------------------------------------------
 # One command from a clean main to a build sitting in App Store Connect.
