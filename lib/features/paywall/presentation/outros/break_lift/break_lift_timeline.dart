@@ -2,7 +2,7 @@ import 'dart:math' as math;
 import 'dart:ui';
 
 import 'package:critalarm/design/faces/face_state.dart';
-import 'package:critalarm/design_system/haptics.dart';
+import 'package:critalarm/design/haptics.dart';
 import 'package:critalarm/features/paywall/presentation/layouts/kit/paywall_thanks_rules.dart';
 import 'package:critalarm/features/paywall/presentation/outros/break_lift_ring/break_lift_ring_timeline.dart';
 import 'package:critalarm/features/paywall/presentation/outros/outro_lerp.dart';

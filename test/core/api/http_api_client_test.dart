@@ -300,6 +300,7 @@ void main() {
     await client.createTopic(name: 'prod');
 
     expect(jsonDecode(captured.body), isNot(contains('token_name')));
+    expect(jsonDecode(captured.body), {'name': 'prod', 'critical': false});
   });
 
   test('add token sends the name under name and reads it back', () async {

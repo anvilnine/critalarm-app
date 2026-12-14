@@ -307,14 +307,6 @@ List<String> topicsToWatchForFirstMessage(
   return [...critical, ...rest].take(limit).toList();
 }
 
-/// Whether this build has home screen widgets to add: iOS and Android.
-bool homeScreenWidgetsExist({
-  required TargetPlatform platform,
-  required bool isWeb,
-}) =>
-    !isWeb &&
-    (platform == TargetPlatform.iOS || platform == TargetPlatform.android);
-
 /// How this user gets home screen widgets.
 enum HomeWidgetsPlan {
   /// On Crit Alarm Cloud with Pro: widgets work.
@@ -351,7 +343,7 @@ HomeWidgetsPlan homeWidgetsPlanFor(
 ///
 /// - [isChecklistRetired]: the checklist is done, or was never needed.
 /// - [isSeen]: the user opened the how-to sheet or dismissed the card.
-/// - [widgetsExist]: [homeScreenWidgetsExist].
+/// - [widgetsExist]: whether the platform supports home screen widgets.
 /// - [isGuideOfferAnswered]: the Feature Guides offer was taken or
 ///   declined. Until then the card waits, so two things never compete.
 /// - [isGuideActive]: the offer or a guide is on screen.

@@ -1,5 +1,6 @@
 import 'package:critalarm/core/access/feature_decision.dart';
 import 'package:critalarm/core/access/lock_tap_rule.dart';
+import 'package:critalarm/core/platform/platform_capabilities.dart';
 import 'package:critalarm/features/topics/domain/setup_checklist.dart';
 import 'package:flutter/foundation.dart' show TargetPlatform, immutable;
 
@@ -26,7 +27,7 @@ const List<HomeWidgetKind> homeWidgetKinds = HomeWidgetKind.values;
 /// widgets to add. The router sends every other platform back to Personalize
 /// and the root draws no Widgets pass there.
 bool widgetsPageExistsOn(TargetPlatform platform) =>
-    homeScreenWidgetsExist(platform: platform, isWeb: false);
+    PlatformCapabilities(platform: platform, isWeb: false).hasHomeScreenWidgets;
 
 /// A button the page can show.
 enum WidgetsPageButton {

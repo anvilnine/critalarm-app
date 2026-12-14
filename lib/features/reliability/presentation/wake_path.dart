@@ -1,7 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:critalarm/design/design.dart';
-import 'package:critalarm/design_system/screen_clock.dart';
+import 'package:critalarm/design/screen_clock.dart';
 import 'package:critalarm/features/reliability/domain/wake_answer.dart';
 import 'package:critalarm/gen/locale_keys.g.dart';
 import 'package:easy_localization/easy_localization.dart';

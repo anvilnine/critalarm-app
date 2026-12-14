@@ -114,7 +114,7 @@ HomeFacts homeFactsFrom({
 
     final ack = AcknowledgedFact.fromIncident(
       incident,
-      deskTimerS: deskTimerOf[incident.topic] ?? defaultDeskTimerS,
+      deskTimerS: deskTimerOf[incident.topic] ?? Topic.defaultDeskTimerS,
     );
     if (ack != null && now.isBefore(ack.deadline)) {
       final since = incident.ackedAt;

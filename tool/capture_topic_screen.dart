@@ -60,7 +60,7 @@ import 'package:critalarm/design/design.dart';
 import 'package:critalarm/features/challenges/domain/challenge_choices.dart';
 import 'package:critalarm/features/challenges/domain/challenge_kind.dart';
 import 'package:critalarm/features/feature_guides/presentation/feature_guide_examples.dart';
-import 'package:critalarm/features/incidents/data/repositories/in_memory_incident_repository.dart';
+import 'package:critalarm/features/incidents/data/repositories/api_incident_repository.dart';
 import 'package:critalarm/features/incidents/domain/alarm_style/alarm_style_choices.dart';
 import 'package:critalarm/features/incidents/domain/repositories/incident_repository.dart';
 import 'package:critalarm/features/reliability/domain/entities/reliability_check.dart';
@@ -478,7 +478,7 @@ List<(String, Size, ThemeMode, double)> _variants(_Scene scene) => scene.isPane
 /// Answers a poll the way the phone store does: what the server returned
 /// plus what the phone kept. A capture has no documents folder for the real
 /// store.
-class _HeldMessagesRepository extends InMemoryIncidentRepository {
+class _HeldMessagesRepository extends ApiIncidentRepository {
   // The parent names its client `_client`, which a super parameter cannot.
   // ignore: matching_super_parameters
   _HeldMessagesRepository(super.client, this._held);

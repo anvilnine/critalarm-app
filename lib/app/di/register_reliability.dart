@@ -24,7 +24,6 @@ import 'package:critalarm/features/onboarding/domain/real_ring/setup_test_ring.d
 import 'package:critalarm/features/onboarding/domain/usecases/check_notification_permission_usecase.dart';
 import 'package:critalarm/features/onboarding/domain/usecases/device_token_registry.dart';
 import 'package:critalarm/features/onboarding/domain/usecases/get_connection_usecase.dart';
-import 'package:critalarm/features/onboarding/domain/usecases/get_onboarding_completed_usecase.dart';
 import 'package:critalarm/features/permissions/domain/repositories/device_permissions_repository.dart';
 import 'package:critalarm/features/permissions/domain/usecases/open_permission_settings_usecase.dart';
 import 'package:critalarm/features/reliability/data/platform_maker_settings_opener.dart';
@@ -176,11 +175,7 @@ void registerMissedAlarm(GetIt getIt) {
               : null;
         },
         capture: getIt<PlatformPhoneCapture>().take,
-        isSetupDone: () async =>
-            (await getIt<GetOnboardingCompletedUsecase>()(
-              const NoParams(),
-            )).getOrNull() ??
-            false,
+        isSetupDone: onboardingCompletedReader(getIt),
         readServer: () async {
           final conn = (await getIt<GetConnectionUsecase>()(
             const NoParams(),

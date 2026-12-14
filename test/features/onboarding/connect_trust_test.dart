@@ -6,7 +6,7 @@ import 'package:critalarm/core/push/device_token_relay.dart';
 import 'package:critalarm/core/push/push_token_provider.dart';
 import 'package:critalarm/core/storage/device_identity_store.dart';
 import 'package:critalarm/core/storage/shared_prefs_api_session_store.dart';
-import 'package:critalarm/features/onboarding/data/repositories/in_memory_server_repository.dart';
+import 'package:critalarm/features/onboarding/data/repositories/api_server_repository.dart';
 import 'package:critalarm/features/onboarding/data/repositories/shared_prefs_connection_repository.dart';
 import 'package:critalarm/features/onboarding/domain/usecases/connect_to_server_usecase.dart';
 import 'package:critalarm/features/onboarding/domain/usecases/establish_api_session_usecase.dart';
@@ -146,7 +146,7 @@ Future<_Phone> _connectedPhone(
   final establish = EstablishApiSessionUsecase(sessions, register, identity);
   final connections = SharedPrefsConnectionRepository(prefs);
   final connect = ConnectToServerUsecase(
-    GetServerInfoUsecase(InMemoryServerRepository(client)),
+    GetServerInfoUsecase(ApiServerRepository(client)),
     establish,
     SaveConnectionUsecase(connections),
     readSavedServerUrl: () async =>

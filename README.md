@@ -110,8 +110,8 @@ The Mac reads `GOOGLE_IOS_CLIENT_ID` from `.env` through
 - `docs/api.md` is a generated copy of the server's contract. Do not edit it
   here. The source is `critalarm-server/docs/api.md`.
 - `docs/ARCHITECTURE.md` is a generated copy too.
-- `docs/design-system/` is the look the app has to implement. `lib/design_system/`
-  does not implement it yet.
+- See [Feature architecture](docs/features/architecture.md) for code examples
+  and [the design system](docs/design-system/NOTES.md) for components in `lib/design/`.
 
 ## Firebase Setup & Privacy Architecture
 

@@ -1,7 +1,7 @@
 import 'package:bloc_test/bloc_test.dart';
 import 'package:critalarm/core/api/mock_api_client.dart';
 import 'package:critalarm/core/api/mock_server.dart';
-import 'package:critalarm/features/topics/data/repositories/in_memory_topic_repository.dart';
+import 'package:critalarm/features/topics/data/repositories/api_topic_repository.dart';
 import 'package:critalarm/features/topics/domain/repositories/topic_repository.dart';
 import 'package:critalarm/features/topics/domain/usecases/create_topic_usecase.dart';
 import 'package:critalarm/features/topics/presentation/cubits/create_topic_cubit.dart';
@@ -17,7 +17,7 @@ void main() {
   setUp(() {
     server = MockServer();
     apiClient = MockApiClient(server);
-    topicRepo = InMemoryTopicRepository(apiClient);
+    topicRepo = ApiTopicRepository(apiClient);
     createTopicUsecase = CreateTopicUsecase(topicRepo);
   });
 
@@ -292,17 +292,19 @@ void main() {
       expect(cubit.state.criticalRemaining, 1);
     });
 
-    test('making a topic that is not critical leaves the count alone',
-        () async {
-      final cubit = CreateTopicCubit(createTopicUsecase)
-        ..nameChanged('prod-api')
-        ..nextStep();
+    test(
+      'making a topic that is not critical leaves the count alone',
+      () async {
+        final cubit = CreateTopicCubit(createTopicUsecase)
+          ..nameChanged('prod-api')
+          ..nextStep();
 
-      await cubit.createTopic();
+        await cubit.createTopic();
 
-      expect(cubit.state.status, CreateTopicStatus.success);
-      expect(cubit.state.criticalUsed, 0);
-    });
+        expect(cubit.state.status, CreateTopicStatus.success);
+        expect(cubit.state.criticalUsed, 0);
+      },
+    );
 
     test('criticalRemaining helper computes correctly', () {
       const freeState = CreateTopicState(

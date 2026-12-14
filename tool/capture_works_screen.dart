@@ -37,8 +37,8 @@ import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:critalarm/app/di.dart';
+import 'package:critalarm/core/models/incident.dart';
 import 'package:critalarm/design/design.dart';
-import 'package:critalarm/features/incidents/domain/entities/incident.dart';
 import 'package:critalarm/features/incidents/presentation/alarm_style/alarm_style.dart';
 import 'package:critalarm/features/incidents/presentation/alarm_style/alarm_style_scope.dart';
 import 'package:critalarm/features/incidents/presentation/alarm_style/standard_alarm_style.dart';

@@ -12,13 +12,13 @@ import 'package:critalarm/design/faces/face_tap_play.dart';
 import 'package:critalarm/design/faces/face_widget.dart';
 import 'package:critalarm/design/faces/refresh_face.dart';
 import 'package:critalarm/design/faces/refresh_face_controller.dart';
+import 'package:critalarm/design/motion.dart';
+import 'package:critalarm/design/screen_clock.dart';
 import 'package:critalarm/design/size_class.dart';
 import 'package:critalarm/design/tokens/colors.dart';
 import 'package:critalarm/design/tokens/curves.dart';
 import 'package:critalarm/design/tokens/spacing.dart';
 import 'package:critalarm/design/tokens/typography.dart';
-import 'package:critalarm/design_system/motion.dart';
-import 'package:critalarm/design_system/screen_clock.dart';
 import 'package:flutter/material.dart';
 
 export 'package:critalarm/design/ambient/hero_tone.dart' show AppHeroTone;

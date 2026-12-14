@@ -5,9 +5,9 @@ import 'package:critalarm/app/state/topics_cubit.dart';
 import 'package:critalarm/core/api/mock_api_client.dart';
 import 'package:critalarm/core/api/mock_server.dart';
 import 'package:critalarm/core/failures/failure.dart';
-import 'package:critalarm/features/incidents/domain/entities/incident.dart';
+import 'package:critalarm/core/models/incident.dart';
 import 'package:critalarm/features/incidents/domain/usecases/get_incidents_usecase.dart';
-import 'package:critalarm/features/topics/data/repositories/in_memory_topic_repository.dart';
+import 'package:critalarm/features/topics/data/repositories/api_topic_repository.dart';
 import 'package:critalarm/features/topics/domain/repositories/topic_repository.dart';
 import 'package:critalarm/features/topics/domain/usecases/get_topics_usecase.dart';
 import 'package:critalarm/features/topics/domain/usecases/update_topic_usecase.dart';
@@ -29,7 +29,7 @@ void main() {
 
   Future<void> build() async {
     final api = MockApiClient(MockServer()..seedCalm());
-    final TopicRepository topics = InMemoryTopicRepository(api);
+    final TopicRepository topics = ApiTopicRepository(api);
     incidents = IncidentsCubit(GetIncidentsUsecase(repository));
     addTearDown(incidents.close);
     final topicsCubit = TopicsCubit(GetTopicsUsecase(topics));

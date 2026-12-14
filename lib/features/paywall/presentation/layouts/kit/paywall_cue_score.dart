@@ -1,7 +1,7 @@
 import 'package:critalarm/app/di.dart';
 import 'package:critalarm/core/ui_sound/paywall_cues.dart';
+import 'package:critalarm/design/screen_clock.dart';
 import 'package:critalarm/features/paywall/presentation/layouts/kit/hero/hero_player.dart';
-import 'package:critalarm/features/paywall/presentation/layouts/kit/paywall_clock.dart';
 import 'package:critalarm/features/paywall/presentation/layouts/kit/paywall_cue_rules.dart';
 import 'package:critalarm/features/paywall/presentation/layouts/kit/paywall_intro.dart';
 import 'package:critalarm/features/paywall/presentation/layouts/kit/paywall_layout_scope.dart';

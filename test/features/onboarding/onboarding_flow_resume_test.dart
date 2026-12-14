@@ -1,3 +1,4 @@
+import 'package:critalarm/core/platform/platform_capabilities.dart';
 import 'package:critalarm/features/in_app_notices/domain/repositories/in_app_notice_repository.dart';
 import 'package:critalarm/features/onboarding/data/repositories/shared_prefs_onboarding_flow_repository.dart';
 import 'package:critalarm/features/onboarding/domain/flow/onboarding_flow.dart';
@@ -8,6 +9,7 @@ import 'package:critalarm/features/onboarding/presentation/flow/onboarding_step_
 import 'package:critalarm/features/onboarding/presentation/onboarding_navigation.dart';
 import 'package:critalarm/features/permissions/domain/entities/device_permission_type.dart';
 import 'package:critalarm/features/topics/domain/first_message/first_message_store.dart';
+import 'package:flutter/foundation.dart' show TargetPlatform;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -34,6 +36,28 @@ void main() {
     h.progress.completed = true;
     return h;
   }
+
+  test('setup keeps native steps separate from phone-only steps', () {
+    const mac = PlatformCapabilities(
+      platform: TargetPlatform.macOS,
+      isWeb: false,
+    );
+    for (final (on, native, phone) in [
+      (iPhone, true, true),
+      (androidPhone, true, true),
+      (mac, true, false),
+      (web, false, false),
+    ]) {
+      final registry = OnboardingStepRegistry(
+        on: on,
+        facts: FakeOnboardingStepFacts(),
+      );
+      expect(registry.isAvailable(OnboardingStepId.permissions), native);
+      expect(registry.isAvailable(OnboardingStepId.offer), native);
+      expect(registry.isAvailable(OnboardingStepId.widgets), phone);
+      expect(registry.isAvailable(OnboardingStepId.hookUp), phone);
+    }
+  });
 
   group('resume', () {
     test('nothing pinned opens welcome and saves nothing', () async {
@@ -595,7 +619,6 @@ void main() {
     // The engine asks the same reader the permissions screen draws from,
     // so "satisfied" and "nothing left to show" are one answer.
     Future<bool> satisfied(PermissionPhone phone) => DeviceOnboardingStepFacts(
-      on: OnboardingPlatform(platform: phone.platform, isWeb: phone.isWeb),
       getConnection: _NoConnection(),
       readPermissionSetup: phone.read,
       notices: _NoNotices(),
@@ -660,7 +683,7 @@ void main() {
 
   group('a relaunch after connecting', () {
     EngineHarness connected(
-      OnboardingPlatform on, {
+      PlatformCapabilities on, {
       required bool permissions,
     }) => EngineHarness(
       on: on,

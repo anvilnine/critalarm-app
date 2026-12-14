@@ -24,7 +24,7 @@ import 'package:critalarm/features/onboarding/domain/usecases/get_connection_use
 import 'package:critalarm/features/reliability/presentation/cubits/reliability_cubit.dart';
 import 'package:critalarm/features/topics/data/api_first_message_source.dart';
 import 'package:critalarm/features/topics/data/prefs_setup_checklist_store.dart';
-import 'package:critalarm/features/topics/data/repositories/in_memory_topic_repository.dart';
+import 'package:critalarm/features/topics/data/repositories/api_topic_repository.dart';
 import 'package:critalarm/features/topics/data/repositories/shared_prefs_topic_list_prefs_repository.dart';
 import 'package:critalarm/features/topics/domain/first_message/first_message_store.dart';
 import 'package:critalarm/features/topics/domain/first_message/first_message_watcher.dart';
@@ -64,7 +64,7 @@ void registerTopicListPrefs(GetIt getIt) {
 /// The topic repository.
 void registerTopicRepository(GetIt getIt) {
   getIt.registerLazySingleton<TopicRepository>(
-    () => InMemoryTopicRepository(
+    () => ApiTopicRepository(
       getIt<ApiClient>(),
       sessions: getIt<ApiSessionStore>(),
       identity: getIt<DeviceIdentityStore>(),

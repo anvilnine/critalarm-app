@@ -31,7 +31,7 @@ import 'package:critalarm/core/ui_sound/paywall_cues.dart';
 import 'package:critalarm/core/ui_sound/playing_paywall_cues.dart';
 import 'package:critalarm/core/ui_sound/ui_sound_host.dart';
 import 'package:critalarm/core/version/app_version.dart';
-import 'package:critalarm/design_system/haptics.dart';
+import 'package:critalarm/design/haptics.dart';
 import 'package:critalarm/features/onboarding/domain/real_ring/alarm_arrivals.dart';
 import 'package:critalarm/features/onboarding/domain/real_ring/setup_test_ring.dart';
 import 'package:critalarm/features/onboarding/domain/usecases/register_device_usecase.dart';

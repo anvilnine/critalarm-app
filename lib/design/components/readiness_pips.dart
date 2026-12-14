@@ -1,9 +1,9 @@
 import 'dart:math' as math;
 
+import 'package:critalarm/design/motion.dart';
 import 'package:critalarm/design/tokens/colors.dart';
 import 'package:critalarm/design/tokens/curves.dart';
 import 'package:critalarm/design/tokens/durations.dart';
-import 'package:critalarm/design_system/motion.dart';
 import 'package:flutter/material.dart';
 
 /// What one pip says about one check.

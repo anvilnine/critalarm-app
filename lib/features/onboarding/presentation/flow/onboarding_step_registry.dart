@@ -1,4 +1,5 @@
 import 'package:critalarm/app/di.dart';
+import 'package:critalarm/core/platform/platform_capabilities.dart';
 import 'package:critalarm/features/onboarding/domain/flow/developer_onboarding.dart';
 import 'package:critalarm/features/onboarding/domain/flow/onboarding_flow.dart';
 import 'package:critalarm/features/onboarding/domain/flow/onboarding_step_catalog.dart';
@@ -33,7 +34,7 @@ class OnboardingStepEntry {
     this.requires = const {},
     this.handlesMissingServer = false,
     this.hasTopBar = true,
-    this.isAvailable = _onEveryPhone,
+    this.isAvailable = _alwaysAvailable,
     this.isSatisfied = _onlyOnceCompleted,
   });
 
@@ -63,7 +64,7 @@ class OnboardingStepEntry {
   final bool hasTopBar;
 
   /// Whether the step exists on this phone.
-  final bool Function(OnboardingPlatform on) isAvailable;
+  final bool Function(PlatformCapabilities on) isAvailable;
 
   /// Whether the step is already true for this user, so a resume skips it.
   /// Local reads only.
@@ -72,7 +73,7 @@ class OnboardingStepEntry {
   /// What the canvas behind the screen shows when the route opens.
   final OnboardingAmbientStep ambientStep;
 
-  static bool _onEveryPhone(OnboardingPlatform on) => true;
+  static bool _alwaysAvailable(PlatformCapabilities on) => true;
 
   /// For steps that are something the user watches or does once, with
   /// nothing to look up: they count only when completed.
@@ -86,19 +87,7 @@ bool _isForcedUnsatisfied(String stepId) =>
     getIt.isRegistered<DeveloperOnboardingOverrides>() &&
     getIt<DeveloperOnboardingOverrides>().forcedUnsatisfied.contains(stepId);
 
-bool _onMobileOnly(OnboardingPlatform on) => !on.isWeb;
-
-/// The home screen widgets exist on iOS and Android only.
-bool _whereWidgetsExist(OnboardingPlatform on) =>
-    !on.isWeb &&
-    (on.platform == TargetPlatform.iOS ||
-        on.platform == TargetPlatform.android);
-
-/// iOS and Android, the phones a server can ring.
-bool _wherePushRings(OnboardingPlatform on) =>
-    !on.isWeb &&
-    (on.platform == TargetPlatform.iOS ||
-        on.platform == TargetPlatform.android);
+bool _onNativeApp(PlatformCapabilities on) => !on.isWeb;
 
 /// Every setup step, bound to this phone and this user.
 ///
@@ -107,7 +96,7 @@ bool _wherePushRings(OnboardingPlatform on) =>
 class OnboardingStepRegistry implements OnboardingStepCatalog {
   OnboardingStepRegistry({required this.on, required this.facts});
 
-  final OnboardingPlatform on;
+  final PlatformCapabilities on;
   final OnboardingStepFacts facts;
 
   static final List<OnboardingStepEntry> entries = List.unmodifiable([
@@ -147,7 +136,7 @@ class OnboardingStepRegistry implements OnboardingStepCatalog {
       route: '/onboarding',
       routeName: 'onboarding',
       ambientStep: OnboardingAmbientStep.notifications,
-      isAvailable: _onMobileOnly,
+      isAvailable: _onNativeApp,
       isSatisfied: (facts) => facts.hasEveryPermission(),
       screen: (context, state) => OnboardingPermissionsScreen(
         replayForDemo:
@@ -209,8 +198,7 @@ class OnboardingStepRegistry implements OnboardingStepCatalog {
       // is only seen as it glides in and out.
       ambientStep: OnboardingAmbientStep.offer,
       hasTopBar: false,
-      // The stores sell on a phone only.
-      isAvailable: _onMobileOnly,
+      isAvailable: _onNativeApp,
       // Switched off, or with nothing to offer this user, it counts as
       // done and a run never opens it.
       isSatisfied: (facts) => facts.hasNoOfferToShow(),
@@ -231,7 +219,7 @@ class OnboardingStepRegistry implements OnboardingStepCatalog {
       routeName: 'onboardingWidgets',
       ambientStep: OnboardingAmbientStep.widgets,
       hasTopBar: false,
-      isAvailable: _whereWidgetsExist,
+      isAvailable: (on) => on.hasHomeScreenWidgets,
       screen: (context, state) => const OnboardingWidgetsScreen(),
     ),
     OnboardingStepEntry(
@@ -244,7 +232,7 @@ class OnboardingStepRegistry implements OnboardingStepCatalog {
       // is always there, so the shell does not stand in for it.
       handlesMissingServer: true,
       // A curl line is for a phone that can ring from a push.
-      isAvailable: _wherePushRings,
+      isAvailable: (on) => on.canRunAlarm,
       isSatisfied: (facts) => facts.hasReceivedFirstMessage(),
       screen: (context, state) => const HookUpScreen(),
     ),

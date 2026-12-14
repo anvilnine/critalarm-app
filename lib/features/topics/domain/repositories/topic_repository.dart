@@ -1,6 +1,6 @@
+import 'package:critalarm/core/models/topic.dart';
 import 'package:critalarm/core/models/topic_token.dart';
 import 'package:critalarm/core/result/result.dart';
-import 'package:critalarm/features/topics/domain/entities/topic.dart';
 
 /// Domain contract for managing topics on the server.
 abstract interface class TopicRepository {
@@ -8,11 +8,11 @@ abstract interface class TopicRepository {
 
   Future<AppResult<Topic>> createTopic({
     required String name,
-    bool critical = false,
-    int repeatIntervalS = 30,
-    int maxRingS = 1800,
-    int deskTimerS = 600,
-    String relayContent = 'none',
+    bool critical = Topic.defaultCritical,
+    int repeatIntervalS = Topic.defaultRepeatIntervalS,
+    int maxRingS = Topic.defaultMaxRingS,
+    int deskTimerS = Topic.defaultDeskTimerS,
+    String relayContent = Topic.defaultRelayContent,
     String? tokenName,
   });
 

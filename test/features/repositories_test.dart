@@ -1,14 +1,16 @@
 import 'package:critalarm/app/di.dart';
 import 'package:critalarm/core/api/api_client.dart';
+import 'package:critalarm/core/api/api_exception.dart';
 import 'package:critalarm/core/api/mock_api_client.dart';
 import 'package:critalarm/core/api/mock_server.dart';
 import 'package:critalarm/core/failures/failure.dart';
 import 'package:critalarm/core/models/device_registration.dart';
 import 'package:critalarm/core/models/incident.dart';
-import 'package:critalarm/features/incidents/data/repositories/in_memory_incident_repository.dart';
+import 'package:critalarm/core/models/topic.dart';
+import 'package:critalarm/features/incidents/data/repositories/api_incident_repository.dart';
 import 'package:critalarm/features/incidents/domain/repositories/incident_repository.dart';
 import 'package:critalarm/features/incidents/domain/usecases/trigger_test_alarm_usecase.dart';
-import 'package:critalarm/features/onboarding/data/repositories/in_memory_server_repository.dart';
+import 'package:critalarm/features/onboarding/data/repositories/api_server_repository.dart';
 import 'package:critalarm/features/onboarding/domain/repositories/server_repository.dart';
 import 'package:critalarm/features/onboarding/domain/usecases/get_server_info_usecase.dart';
 import 'package:critalarm/features/onboarding/presentation/cubits/onboarding_welcome_cubit.dart';
@@ -16,7 +18,7 @@ import 'package:critalarm/features/permissions/domain/repositories/device_permis
 import 'package:critalarm/features/permissions/domain/usecases/get_device_permissions_usecase.dart';
 import 'package:critalarm/features/permissions/domain/usecases/open_permission_settings_usecase.dart';
 import 'package:critalarm/features/permissions/presentation/cubits/device_permissions_cubit.dart';
-import 'package:critalarm/features/topics/data/repositories/in_memory_topic_repository.dart';
+import 'package:critalarm/features/topics/data/repositories/api_topic_repository.dart';
 import 'package:critalarm/features/topics/domain/repositories/topic_repository.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -31,12 +33,52 @@ void main() {
   setUp(() {
     server = MockServer();
     apiClient = MockApiClient(server);
-    topicRepo = InMemoryTopicRepository(apiClient);
-    incidentRepo = InMemoryIncidentRepository(apiClient);
-    serverRepo = InMemoryServerRepository(apiClient);
+    topicRepo = ApiTopicRepository(apiClient);
+    incidentRepo = ApiIncidentRepository(apiClient);
+    serverRepo = ApiServerRepository(apiClient);
   });
 
-  group('InMemoryTopicRepository', () {
+  group('ApiTopicRepository', () {
+    test('a duplicate name in the mock becomes a topic conflict', () async {
+      await topicRepo.createTopic(name: 'nas');
+      final duplicate = await topicRepo.createTopic(name: 'nas');
+      expect(duplicate.exceptionOrNull(), isA<TopicAlreadyExistsFailure>());
+    });
+
+    test('retains API details used to report a limit', () async {
+      final repo = ApiTopicRepository(
+        _FailingTopicsClient(
+          const ApiException(
+            statusCode: 429,
+            message: 'cap',
+            code: 42901,
+            cap: 'critical_topics',
+          ),
+        ),
+      );
+
+      final result = await repo.getTopics();
+      expect(
+        result.exceptionOrNull(),
+        const Failure.api(
+          statusCode: 429,
+          message: 'cap',
+          code: 42901,
+          cap: 'critical_topics',
+        ),
+      );
+    });
+
+    test('keeps a transport failure distinct from a server answer', () async {
+      final error = Exception('offline');
+      final repo = ApiTopicRepository(_FailingTopicsClient(error));
+      final result = await repo.getTopics();
+      expect(
+        result.exceptionOrNull(),
+        Failure.unexpected(message: error.toString()),
+      );
+    });
+
     test('createTopic returns Success with Topic and token', () async {
       final result = await topicRepo.createTopic(name: 'prod-db');
 
@@ -82,7 +124,7 @@ void main() {
       setUp(() {
         synced = [];
         cancelled = [];
-        repo = InMemoryTopicRepository(
+        repo = ApiTopicRepository(
           apiClient,
           syncAlarmChains: (topics) async => synced.add(topics),
           cancelAlarmChains: (topic) async => cancelled.add(topic),
@@ -124,7 +166,7 @@ void main() {
       });
 
       test('an alarm call that throws never fails the topic call', () async {
-        final throwing = InMemoryTopicRepository(
+        final throwing = ApiTopicRepository(
           apiClient,
           syncAlarmChains: (_) async => throw StateError('no alarm'),
           cancelAlarmChains: (_) async => throw StateError('no alarm'),
@@ -153,7 +195,7 @@ void main() {
     );
   });
 
-  group('InMemoryIncidentRepository', () {
+  group('ApiIncidentRepository', () {
     test('publishMessage and lifecycle transitions return Success', () async {
       await topicRepo.createTopic(name: 'alerts', critical: true);
 
@@ -214,7 +256,7 @@ void main() {
     );
   });
 
-  group('InMemoryServerRepository', () {
+  group('ApiServerRepository', () {
     test('getServerInfo returns Success with ServerInfo', () async {
       final result = await serverRepo.getServerInfo();
 
@@ -271,4 +313,13 @@ void main() {
       expect(topics.isSuccess(), isTrue);
     });
   });
+}
+
+class _FailingTopicsClient extends MockApiClient {
+  _FailingTopicsClient(this.error);
+
+  final Exception error;
+
+  @override
+  Future<List<Topic>> getTopics() async => throw error;
 }

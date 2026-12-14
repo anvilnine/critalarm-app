@@ -6,7 +6,7 @@ import 'package:critalarm/core/models/device_registration.dart';
 import 'package:critalarm/core/storage/device_identity_store.dart';
 import 'package:critalarm/design/design.dart';
 import 'package:critalarm/features/topics/data/prefs_first_topic_handoff.dart';
-import 'package:critalarm/features/topics/data/repositories/in_memory_topic_repository.dart';
+import 'package:critalarm/features/topics/data/repositories/api_topic_repository.dart';
 import 'package:critalarm/features/topics/domain/first_topic_rules.dart';
 import 'package:critalarm/features/topics/domain/tool_template.dart';
 import 'package:critalarm/features/topics/domain/usecases/create_topic_usecase.dart';
@@ -25,7 +25,7 @@ void main() {
 
   setUp(() {
     cubit = CreateTopicCubit(
-      CreateTopicUsecase(InMemoryTopicRepository(MockApiClient(MockServer()))),
+      CreateTopicUsecase(ApiTopicRepository(MockApiClient(MockServer()))),
     );
   });
 
@@ -106,7 +106,7 @@ void main() {
       final plan = PlanChanges();
       final withPlan = CreateTopicCubit(
         CreateTopicUsecase(
-          InMemoryTopicRepository(MockApiClient(MockServer())),
+          ApiTopicRepository(MockApiClient(MockServer())),
         ),
         null,
         identity,
@@ -278,7 +278,7 @@ void main() {
       setup =
           CreateTopicCubit(
               CreateTopicUsecase(
-                InMemoryTopicRepository(MockApiClient(server)),
+                ApiTopicRepository(MockApiClient(server)),
               ),
             )
             ..handoff = handoff
@@ -336,7 +336,7 @@ void main() {
     test('leaves the name to the server when no tool is picked', () async {
       final plain = CreateTopicCubit(
         CreateTopicUsecase(
-          InMemoryTopicRepository(MockApiClient(MockServer())),
+          ApiTopicRepository(MockApiClient(MockServer())),
         ),
       )..nameChanged('same-name');
       addTearDown(plain.close);

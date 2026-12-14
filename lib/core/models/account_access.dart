@@ -50,8 +50,9 @@ class AccountAccess {
   /// [isUnlimited] is `FeatureAccess.can(AppFeature.unlimitedCriticalTopics)`.
   /// Feature access says who is past the cap. The registration says what
   /// the cap is.
-  int? freeCriticalCap({required bool isUnlimited}) =>
-      isUnlimited ? null : (caps?.criticalTopics ?? 2);
+  int? freeCriticalCap({required bool isUnlimited}) => isUnlimited
+      ? null
+      : (caps?.criticalTopics ?? AccountCaps.freeCriticalTopics);
 
   int criticalCount(Iterable<Topic> topics) =>
       topics.where((topic) => topic.critical).length;

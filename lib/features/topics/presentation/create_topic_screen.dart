@@ -6,6 +6,7 @@ import 'package:critalarm/app/state/topics_cubit.dart';
 import 'package:critalarm/core/access/app_feature.dart';
 import 'package:critalarm/core/alarm/ring_claim.dart';
 import 'package:critalarm/core/constants/legal_links.dart';
+import 'package:critalarm/core/models/topic.dart';
 import 'package:critalarm/core/telemetry/local_reminder_analytics.dart';
 import 'package:critalarm/design/design.dart';
 import 'package:critalarm/design/haptics.dart';
@@ -28,7 +29,6 @@ import 'package:critalarm/features/paywall/domain/lock_source.dart';
 import 'package:critalarm/features/paywall/domain/paywall_lead_facts.dart';
 import 'package:critalarm/features/paywall/presentation/widgets/access_lock.dart';
 import 'package:critalarm/features/topics/domain/count_card_layout.dart';
-import 'package:critalarm/features/topics/domain/entities/topic.dart';
 import 'package:critalarm/features/topics/domain/first_topic_rules.dart';
 import 'package:critalarm/features/topics/domain/tool_template.dart';
 import 'package:critalarm/features/topics/presentation/cubits/create_topic_cubit.dart';
@@ -435,7 +435,7 @@ class _CreateTopicScreenContentState extends State<_CreateTopicScreenContent>
     return LocaleKeys.account_critical_usage.tr(
       namedArgs: {
         'count': '${state.criticalUsed}',
-        'limit': '${state.criticalLimit ?? 2}',
+        'limit': '${state.freeCriticalLimit}',
       },
     );
   }
@@ -693,7 +693,7 @@ class _CreateTopicScreenContentState extends State<_CreateTopicScreenContent>
                   plan: state.isFreeTier
                       ? (
                           used: state.criticalUsed + 1,
-                          limit: state.criticalLimit ?? 2,
+                          limit: state.freeCriticalLimit,
                         )
                       : null,
                   onChanged: isSubmitting ? null : _onCriticalChanged,

@@ -8,7 +8,7 @@ import 'package:critalarm/core/models/server_info.dart';
 import 'package:critalarm/core/push/push_token_provider.dart';
 import 'package:critalarm/core/storage/device_identity_store.dart';
 import 'package:critalarm/core/storage/shared_prefs_api_session_store.dart';
-import 'package:critalarm/features/onboarding/data/repositories/in_memory_server_repository.dart';
+import 'package:critalarm/features/onboarding/data/repositories/api_server_repository.dart';
 import 'package:critalarm/features/onboarding/data/repositories/shared_prefs_connection_repository.dart';
 import 'package:critalarm/features/onboarding/domain/connect/background_connect.dart';
 import 'package:critalarm/features/onboarding/domain/connect/connect_intent_store.dart';
@@ -98,7 +98,7 @@ void main() {
     final identity = DeviceIdentityStore(prefs);
     final connect = BackgroundConnect(
       intents: intents,
-      getServerInfo: GetServerInfoUsecase(InMemoryServerRepository(api)),
+      getServerInfo: GetServerInfoUsecase(ApiServerRepository(api)),
       establishSession: EstablishApiSessionUsecase(
         SharedPrefsApiSessionStore(prefs),
         RegisterDeviceUsecase(

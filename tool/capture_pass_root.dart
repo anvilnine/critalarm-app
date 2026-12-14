@@ -59,7 +59,7 @@ import 'package:critalarm/core/platform/platform_capabilities.dart';
 import 'package:critalarm/core/sound/alarm_sound.dart';
 import 'package:critalarm/core/sound/sound_host.dart';
 import 'package:critalarm/design/design.dart';
-import 'package:critalarm/design_system/screen_clock.dart';
+import 'package:critalarm/design/screen_clock.dart';
 import 'package:critalarm/features/challenges/domain/challenge_choices.dart';
 import 'package:critalarm/features/challenges/domain/challenge_kind.dart';
 import 'package:critalarm/features/incidents/domain/alarm_style/alarm_style_choices.dart';

@@ -1,5 +1,7 @@
 import 'package:critalarm/app/router.dart';
 import 'package:critalarm/core/links/app_link.dart';
+import 'package:critalarm/features/paywall/domain/history_own.dart';
+import 'package:critalarm/features/paywall/domain/paywall_lead_facts.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
@@ -37,6 +39,22 @@ Set<String> _fixedWordsUnder(String prefix) => {
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+
+  test('paywall queries normalize valid topic names and drop invalid ones', () {
+    final longest = 'a' * 64;
+    for (final (value, expected) in [
+      (' DB_1-X ', 'db_1-x'),
+      (longest, longest),
+      ('${longest}a', null),
+      ('bad name', null),
+      ('', null),
+    ]) {
+      final lead = PaywallLeadFacts.fromQuery({'topic': value});
+      final history = HistoryOwn.fromQuery({'hbe': '$value:12'});
+      expect(lead.topicName, expected);
+      expect(history?.beyond.single.topic, expected);
+    }
+  });
 
   group('names an app link must not mistake for a topic or an incident', () {
     test('the router does have /topics/new and /topics/:name', () {

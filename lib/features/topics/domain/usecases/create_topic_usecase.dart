@@ -1,6 +1,6 @@
+import 'package:critalarm/core/models/topic.dart';
 import 'package:critalarm/core/result/result.dart';
 import 'package:critalarm/core/usecase/usecase.dart';
-import 'package:critalarm/features/topics/domain/entities/topic.dart';
 import 'package:critalarm/features/topics/domain/repositories/topic_repository.dart';
 import 'package:flutter/foundation.dart';
 
@@ -11,11 +11,11 @@ import 'package:flutter/foundation.dart';
 class CreateTopicParams {
   const CreateTopicParams({
     required this.name,
-    this.critical = false,
-    this.repeatIntervalS = 30,
-    this.maxRingS = 1800,
-    this.deskTimerS = 600,
-    this.relayContent = 'none',
+    this.critical = Topic.defaultCritical,
+    this.repeatIntervalS = Topic.defaultRepeatIntervalS,
+    this.maxRingS = Topic.defaultMaxRingS,
+    this.deskTimerS = Topic.defaultDeskTimerS,
+    this.relayContent = Topic.defaultRelayContent,
     this.tokenName,
   });
 

@@ -1,7 +1,7 @@
 import 'package:critalarm/core/ui_sound/paywall_cues.dart';
 import 'package:critalarm/design/design.dart';
-import 'package:critalarm/design_system/haptics.dart';
-import 'package:critalarm/features/paywall/presentation/layouts/kit/paywall_clock.dart';
+import 'package:critalarm/design/haptics.dart';
+import 'package:critalarm/design/screen_clock.dart';
 import 'package:critalarm/features/paywall/presentation/layouts/kit/paywall_outro.dart';
 import 'package:critalarm/features/paywall/presentation/layouts/kit/paywall_thanks.dart';
 import 'package:critalarm/features/paywall/presentation/outros/cloud_climb/cloud_climb_painters.dart';

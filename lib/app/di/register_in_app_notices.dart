@@ -14,7 +14,6 @@ import 'package:critalarm/core/store/services/store_billing.dart';
 import 'package:critalarm/core/telemetry/analytics_events.dart';
 import 'package:critalarm/core/telemetry/cancel_reason_analytics.dart';
 import 'package:critalarm/core/telemetry/telemetry_gate.dart';
-import 'package:critalarm/core/usecase/usecase.dart';
 import 'package:critalarm/core/version/app_version.dart';
 import 'package:critalarm/features/account/domain/repositories/account_repository.dart';
 import 'package:critalarm/features/account/domain/repositories/identity_repository.dart';
@@ -38,11 +37,9 @@ import 'package:critalarm/features/local_reminders/domain/local_reminder_store.d
 import 'package:critalarm/features/local_reminders/domain/plan_status_source.dart';
 import 'package:critalarm/features/onboarding/domain/real_ring/setup_test_ring.dart';
 import 'package:critalarm/features/onboarding/domain/usecases/get_connection_usecase.dart';
-import 'package:critalarm/features/onboarding/domain/usecases/get_onboarding_completed_usecase.dart';
 import 'package:critalarm/features/onboarding/domain/usecases/register_device_usecase.dart';
 import 'package:critalarm/features/settings/domain/repositories/privacy_repository.dart';
 import 'package:critalarm/features/topics/domain/first_message/first_message_store.dart';
-import 'package:critalarm/features/topics/domain/usecases/get_topics_usecase.dart';
 import 'package:get_it/get_it.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -94,12 +91,7 @@ void registerNoticeRules(GetIt getIt) {
   getIt
     ..registerLazySingleton<SetupGate>(
       () => SetupGate(
-        isOnboardingDone: () async {
-          final done = await getIt<GetOnboardingCompletedUsecase>()(
-            const NoParams(),
-          );
-          return done.getOrNull() ?? false;
-        },
+        isOnboardingDone: onboardingCompletedReader(getIt),
         hasSeenFeatureGuide: () => getIt<FeatureGuideCubit>().hasSeenFirstGuide,
         isFeatureGuideActive: () => getIt<FeatureGuideCubit>().state.isActive,
       ),
@@ -180,8 +172,7 @@ void registerNotices(GetIt getIt) {
         identityRepository: getIt<IdentityRepository>(),
         accountRepository: getIt<AccountRepository>(),
         noticeRepository: getIt<InAppNoticeRepository>(),
-        readTopics: () async =>
-            (await getIt<GetTopicsUsecase>()(const NoParams())).getOrNull(),
+        readTopics: repositoryTopicsReader(getIt),
         proEnding: getIt<ProEnding>(),
         identityChanges: appAccountIdentityChanges,
         isSetupDone: () => getIt<SetupGate>().isDone(),

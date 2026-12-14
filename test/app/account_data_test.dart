@@ -11,6 +11,7 @@ import 'package:critalarm/core/api/mock_server.dart';
 import 'package:critalarm/core/models/incident.dart';
 import 'package:critalarm/core/models/message.dart';
 import 'package:critalarm/core/models/server_info.dart';
+import 'package:critalarm/core/models/topic.dart';
 import 'package:critalarm/core/push/device_token_relay.dart';
 import 'package:critalarm/core/result/result.dart';
 import 'package:critalarm/core/sound/own_sound_lock_flag.dart';
@@ -34,7 +35,6 @@ import 'package:critalarm/features/reliability/data/shared_prefs_proof_log_store
 import 'package:critalarm/features/reliability/domain/proof/proof_log.dart';
 import 'package:critalarm/features/search/data/repositories/shared_prefs_recent_searches_repository.dart';
 import 'package:critalarm/features/search/domain/repositories/recent_searches_repository.dart';
-import 'package:critalarm/features/topics/domain/entities/topic.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:shared_preferences/shared_preferences.dart';

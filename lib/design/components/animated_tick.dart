@@ -1,10 +1,10 @@
 import 'dart:async';
 
 import 'package:critalarm/design/components/radios.dart';
+import 'package:critalarm/design/motion.dart';
 import 'package:critalarm/design/tokens/colors.dart';
 import 'package:critalarm/design/tokens/curves.dart';
 import 'package:critalarm/design/tokens/durations.dart';
-import 'package:critalarm/design_system/motion.dart';
 import 'package:flutter/material.dart';
 
 /// How long the whole tick takes: two base transitions.

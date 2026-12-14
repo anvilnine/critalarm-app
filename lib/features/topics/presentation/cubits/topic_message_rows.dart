@@ -1,10 +1,11 @@
 import 'package:critalarm/core/access/app_feature.dart';
 import 'package:critalarm/core/access/feature_access.dart';
 import 'package:critalarm/core/format/when_label.dart';
+import 'package:critalarm/core/models/device_registration.dart';
+import 'package:critalarm/core/models/message.dart';
+import 'package:critalarm/core/models/topic.dart';
 import 'package:critalarm/core/storage/device_identity_store.dart';
 import 'package:critalarm/features/history/domain/history_window.dart';
-import 'package:critalarm/features/incidents/domain/entities/message.dart';
-import 'package:critalarm/features/topics/domain/entities/topic.dart';
 import 'package:critalarm/features/topics/domain/topic_message_order.dart';
 import 'package:critalarm/features/topics/presentation/cubits/topic_detail_state.dart';
 import 'package:critalarm/features/topics/presentation/cubits/topic_glances.dart';
@@ -38,7 +39,7 @@ class TopicMessageWindow {
     return HistoryWindow.lowerBound(
       hasLongHistory:
           await featureAccess?.usableOnceReady(AppFeature.longHistory) ?? false,
-      historyDays: identity.caps.historyDays ?? 7,
+      historyDays: identity.caps.historyDays ?? AccountCaps.freeHistoryDays,
       now: _now(),
     );
   }

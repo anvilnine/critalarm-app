@@ -1,13 +1,13 @@
 import 'package:critalarm/design/components/glyphs.dart';
 import 'package:critalarm/design/components/highlight_card.dart';
 import 'package:critalarm/design/components/tap_target.dart';
+import 'package:critalarm/design/motion.dart';
 import 'package:critalarm/design/tokens/colors.dart';
 import 'package:critalarm/design/tokens/curves.dart';
 import 'package:critalarm/design/tokens/durations.dart';
 import 'package:critalarm/design/tokens/radii.dart';
 import 'package:critalarm/design/tokens/shadows.dart';
 import 'package:critalarm/design/tokens/typography.dart';
-import 'package:critalarm/design_system/motion.dart';
 import 'package:critalarm/gen/locale_keys.g.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';

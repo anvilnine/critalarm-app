@@ -9,15 +9,15 @@ import 'package:critalarm/core/api/mock_server.dart';
 import 'package:critalarm/core/failures/failure.dart';
 import 'package:critalarm/core/models/incident.dart';
 import 'package:critalarm/core/models/message.dart';
+import 'package:critalarm/core/models/topic.dart';
 import 'package:critalarm/core/result/result.dart';
 import 'package:critalarm/core/store/held_scope.dart';
 import 'package:critalarm/core/store/local_store.dart';
 import 'package:critalarm/design/faces/face_state.dart';
 import 'package:critalarm/design/tokens/colors.dart';
-import 'package:critalarm/features/incidents/data/repositories/in_memory_incident_repository.dart';
+import 'package:critalarm/features/incidents/data/repositories/api_incident_repository.dart';
 import 'package:critalarm/features/incidents/domain/usecases/get_incidents_usecase.dart';
-import 'package:critalarm/features/topics/data/repositories/in_memory_topic_repository.dart';
-import 'package:critalarm/features/topics/domain/entities/topic.dart';
+import 'package:critalarm/features/topics/data/repositories/api_topic_repository.dart';
 import 'package:critalarm/features/topics/domain/repositories/topic_repository.dart';
 import 'package:critalarm/features/topics/domain/usecases/get_topics_usecase.dart';
 import 'package:critalarm/features/topics/domain/usecases/update_topic_usecase.dart';
@@ -50,7 +50,7 @@ class _GatedTopics implements TopicRepository {
 }
 
 /// Counts the per-topic message polls a build makes.
-class _CountingIncidents extends InMemoryIncidentRepository {
+class _CountingIncidents extends ApiIncidentRepository {
   _CountingIncidents(super._client, this.counter);
 
   final List<String> counter;
@@ -99,7 +99,7 @@ void main() {
     polled.clear();
     incidentRepo = _CountingIncidents(api, polled);
     incidents = IncidentsCubit(GetIncidentsUsecase(incidentRepo));
-    gatedTopics = _GatedTopics(InMemoryTopicRepository(api));
+    gatedTopics = _GatedTopics(ApiTopicRepository(api));
     topics = TopicsCubit(
       GetTopicsUsecase(gatedTopics),
       held: store.topics,
@@ -157,7 +157,7 @@ void main() {
     final cubit = TopicDetailCubit(
       incidents,
       topics,
-      UpdateTopicUsecase(InMemoryTopicRepository(api)),
+      UpdateTopicUsecase(ApiTopicRepository(api)),
       incidentRepo,
     );
     addTearDown(cubit.close);

@@ -1,6 +1,6 @@
+import 'package:critalarm/design/components/edge_effect.dart';
+import 'package:critalarm/design/components/progressive_blur.dart';
 import 'package:critalarm/design/tokens/colors.dart';
-import 'package:critalarm/design_system/edge_effect.dart';
-import 'package:critalarm/design_system/widgets/progressive_blur.dart';
 import 'package:flutter/material.dart';
 
 /// Which edge the fade sits on.

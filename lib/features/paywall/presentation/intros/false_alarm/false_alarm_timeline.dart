@@ -1,6 +1,6 @@
 import 'dart:math' as math;
 
-import 'package:critalarm/features/paywall/presentation/layouts/kit/paywall_clock.dart';
+import 'package:critalarm/design/screen_clock.dart';
 
 // The false alarm intro, as numbers. The alarm red floods out from where
 // the mascot stands, the mascot pops up and the big word lands. The screen

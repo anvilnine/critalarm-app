@@ -1,9 +1,11 @@
 import 'dart:math' as math;
 
 import 'package:critalarm/design/ambient/ambient_scope.dart';
+import 'package:critalarm/design/components/bar_backing.dart';
 import 'package:critalarm/design/components/card_shadow.dart';
 import 'package:critalarm/design/components/floating_tab_bar.dart';
 import 'package:critalarm/design/components/nav_rail.dart';
+import 'package:critalarm/design/components/progressive_blur.dart';
 import 'package:critalarm/design/components/scroll_fade.dart';
 import 'package:critalarm/design/components/top_bar.dart';
 import 'package:critalarm/design/faces/ghost_field.dart';
@@ -13,8 +15,6 @@ import 'package:critalarm/design/size_class.dart';
 import 'package:critalarm/design/tokens/colors.dart';
 import 'package:critalarm/design/tokens/radii.dart';
 import 'package:critalarm/design/tokens/shadows.dart';
-import 'package:critalarm/design_system/bar_backing.dart';
-import 'package:critalarm/design_system/widgets/progressive_blur.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';

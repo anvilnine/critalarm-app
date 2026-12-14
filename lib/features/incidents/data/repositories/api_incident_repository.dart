@@ -1,12 +1,11 @@
 import 'package:critalarm/core/api/api_client.dart';
-import 'package:critalarm/core/api/api_exception.dart';
+import 'package:critalarm/core/api/repository_failure.dart';
 import 'package:critalarm/core/api/stale_account_exception.dart';
-import 'package:critalarm/core/failures/failure.dart';
+import 'package:critalarm/core/models/incident.dart';
+import 'package:critalarm/core/models/message.dart';
 import 'package:critalarm/core/models/send_result.dart';
 import 'package:critalarm/core/result/result.dart';
 import 'package:critalarm/core/store/local_store.dart';
-import 'package:critalarm/features/incidents/domain/entities/incident.dart';
-import 'package:critalarm/features/incidents/domain/entities/message.dart';
 import 'package:critalarm/features/incidents/domain/repositories/held_archive.dart';
 import 'package:critalarm/features/incidents/domain/repositories/incident_repository.dart';
 
@@ -18,8 +17,8 @@ import 'package:critalarm/features/incidents/domain/repositories/incident_reposi
 /// [LocalStore] and the network call only adds what the phone has not seen.
 /// Without a store it behaves exactly as it did before, which is what the
 /// tests that build it with an [ApiClient] alone rely on.
-class InMemoryIncidentRepository implements IncidentRepository, HeldArchive {
-  InMemoryIncidentRepository(this._client, {this.store});
+class ApiIncidentRepository implements IncidentRepository, HeldArchive {
+  ApiIncidentRepository(this._client, {this.store});
 
   final ApiClient _client;
 
@@ -77,10 +76,8 @@ class InMemoryIncidentRepository implements IncidentRepository, HeldArchive {
           since: since,
         );
         return incidents.toSuccess();
-      } on ApiException catch (e) {
-        return _apiFailure(e);
       } on Exception catch (e) {
-        return Failure.unexpected(message: e.toString()).toFailure();
+        return repositoryFailure(e).toFailure();
       }
     }
 
@@ -113,35 +110,19 @@ class InMemoryIncidentRepository implements IncidentRepository, HeldArchive {
       // The server being down is not an empty history any more.
       final held = await local();
       if (held.isNotEmpty) return held.toSuccess();
-      return e is ApiException
-          ? _apiFailure(e)
-          : Failure.unexpected(message: e.toString()).toFailure();
+      return repositoryFailure(e).toFailure();
     }
 
     return (await local()).toSuccess();
   }
-
-  AppResult<T> _apiFailure<T extends Object>(ApiException e) => Failure.api(
-    statusCode: e.statusCode,
-    message: e.message,
-    code: e.code,
-    cap: e.cap,
-  ).toFailure();
 
   @override
   Future<AppResult<Incident>> getIncident(String id) async {
     try {
       final incident = await _client.getIncident(id);
       return incident.toSuccess();
-    } on ApiException catch (e) {
-      return Failure.api(
-        statusCode: e.statusCode,
-        message: e.message,
-        code: e.code,
-        cap: e.cap,
-      ).toFailure();
     } on Exception catch (e) {
-      return Failure.unexpected(message: e.toString()).toFailure();
+      return repositoryFailure(e).toFailure();
     }
   }
 
@@ -152,15 +133,8 @@ class InMemoryIncidentRepository implements IncidentRepository, HeldArchive {
       final incident = await _client.ackIncident(id);
       await store?.incidents.upsertAll([incident], ticket: ticket);
       return incident.toSuccess();
-    } on ApiException catch (e) {
-      return Failure.api(
-        statusCode: e.statusCode,
-        message: e.message,
-        code: e.code,
-        cap: e.cap,
-      ).toFailure();
     } on Exception catch (e) {
-      return Failure.unexpected(message: e.toString()).toFailure();
+      return repositoryFailure(e).toFailure();
     }
   }
 
@@ -171,15 +145,8 @@ class InMemoryIncidentRepository implements IncidentRepository, HeldArchive {
       final incident = await _client.closeIncident(id);
       await store?.incidents.upsertAll([incident], ticket: ticket);
       return incident.toSuccess();
-    } on ApiException catch (e) {
-      return Failure.api(
-        statusCode: e.statusCode,
-        message: e.message,
-        code: e.code,
-        cap: e.cap,
-      ).toFailure();
     } on Exception catch (e) {
-      return Failure.unexpected(message: e.toString()).toFailure();
+      return repositoryFailure(e).toFailure();
     }
   }
 
@@ -193,15 +160,8 @@ class InMemoryIncidentRepository implements IncidentRepository, HeldArchive {
     try {
       final incidentId = await _client.triggerTest(topic: topic);
       return incidentId.toSuccess();
-    } on ApiException catch (e) {
-      return Failure.api(
-        statusCode: e.statusCode,
-        message: e.message,
-        code: e.code,
-        cap: e.cap,
-      ).toFailure();
     } on Exception catch (e) {
-      return Failure.unexpected(message: e.toString()).toFailure();
+      return repositoryFailure(e).toFailure();
     }
   }
 
@@ -222,15 +182,8 @@ class InMemoryIncidentRepository implements IncidentRepository, HeldArchive {
         tags: tags,
       );
       return msg.toSuccess();
-    } on ApiException catch (e) {
-      return Failure.api(
-        statusCode: e.statusCode,
-        message: e.message,
-        code: e.code,
-        cap: e.cap,
-      ).toFailure();
     } on Exception catch (e) {
-      return Failure.unexpected(message: e.toString()).toFailure();
+      return repositoryFailure(e).toFailure();
     }
   }
 
@@ -259,9 +212,7 @@ class InMemoryIncidentRepository implements IncidentRepository, HeldArchive {
       } on Exception catch (e) {
         final held = await local();
         if (held.isNotEmpty) return held.toSuccess();
-        return e is ApiException
-            ? _apiFailure(e)
-            : Failure.unexpected(message: e.toString()).toFailure();
+        return repositoryFailure(e).toFailure();
       }
       return (await local()).toSuccess();
     }
@@ -273,15 +224,8 @@ class InMemoryIncidentRepository implements IncidentRepository, HeldArchive {
         since: since,
       );
       return messages.toSuccess();
-    } on ApiException catch (e) {
-      return Failure.api(
-        statusCode: e.statusCode,
-        message: e.message,
-        code: e.code,
-        cap: e.cap,
-      ).toFailure();
     } on Exception catch (e) {
-      return Failure.unexpected(message: e.toString()).toFailure();
+      return repositoryFailure(e).toFailure();
     }
   }
 }

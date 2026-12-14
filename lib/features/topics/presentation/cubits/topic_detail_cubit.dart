@@ -11,13 +11,13 @@ import 'package:critalarm/core/alarm/alarm_signal_store.dart';
 import 'package:critalarm/core/api/network_failure_message.dart';
 import 'package:critalarm/core/failures/cap_reached.dart';
 import 'package:critalarm/core/failures/failure.dart';
+import 'package:critalarm/core/models/incident.dart';
+import 'package:critalarm/core/models/message.dart';
+import 'package:critalarm/core/models/topic.dart';
 import 'package:critalarm/core/storage/device_identity_store.dart';
 import 'package:critalarm/design/faces/face_state.dart';
 import 'package:critalarm/design/tokens/colors.dart';
-import 'package:critalarm/features/incidents/domain/entities/incident.dart';
-import 'package:critalarm/features/incidents/domain/entities/message.dart';
 import 'package:critalarm/features/incidents/domain/repositories/incident_repository.dart';
-import 'package:critalarm/features/topics/domain/entities/topic.dart';
 import 'package:critalarm/features/topics/domain/topic_message_order.dart';
 import 'package:critalarm/features/topics/domain/usecases/update_topic_usecase.dart';
 import 'package:critalarm/features/topics/presentation/cubits/topic_detail_state.dart';
@@ -195,7 +195,7 @@ class TopicDetailCubit extends Cubit<TopicDetailState> {
         : host.lastKnownAuthorization;
     final glance = glances?.of(topic.name, createdAt: topic.createdAt);
     final openIncidents = incidents
-        .where((i) => i.topic == topic.name && i.state == 'open')
+        .where((i) => i.topic == topic.name && i.isOpen)
         .toList();
     _copyOpen = _incidents.state.isReady ? const [] : openIncidents;
     final stage = _stageOf(
@@ -279,7 +279,7 @@ class TopicDetailCubit extends Cubit<TopicDetailState> {
         for (final i in _copyOpen)
           if (!ids.contains(i.id)) i,
       for (final i in ofTopic)
-        if (i.state == 'open') i,
+        if (i.isOpen) i,
     ];
     final openIds = [for (final i in open) i.id];
     if (listEquals(openIds, state.openIncidentIds)) return;
@@ -432,7 +432,7 @@ class TopicDetailCubit extends Cubit<TopicDetailState> {
 
     final openIncidents = _incidents.state
         .forTopic(topicName)
-        .where((i) => i.state == 'open')
+        .where((i) => i.isOpen)
         .toList();
 
     final stage = _stageOf(

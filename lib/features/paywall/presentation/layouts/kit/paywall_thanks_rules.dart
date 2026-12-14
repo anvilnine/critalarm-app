@@ -1,5 +1,5 @@
 import 'package:critalarm/core/ui_sound/paywall_cues.dart';
-import 'package:critalarm/design_system/haptics.dart';
+import 'package:critalarm/design/haptics.dart';
 import 'package:critalarm/features/paywall/presentation/layouts/kit/paywall_buy_cubit.dart';
 import 'package:flutter/foundation.dart';
 

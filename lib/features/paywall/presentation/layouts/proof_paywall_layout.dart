@@ -1,4 +1,4 @@
-import 'package:critalarm/design_system/motion.dart';
+import 'package:critalarm/design/motion.dart';
 import 'package:critalarm/features/paywall/domain/entities/paywall_benefit.dart';
 import 'package:critalarm/features/paywall/domain/history_own.dart';
 import 'package:critalarm/features/paywall/presentation/layouts/kit/paywall_frame.dart';

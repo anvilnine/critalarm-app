@@ -24,7 +24,6 @@ class SettingsState {
     this.quietHoursStartMinutes = QuietHours.defaultStartMinutes,
     this.quietHoursEndMinutes = QuietHours.defaultEndMinutes,
     this.criticalRingsQuietHours = true,
-    this.escalationCallEnabled = false,
     this.serverUrl = '',
     this.adminToken,
     this.isConnected = false,
@@ -62,7 +61,6 @@ class SettingsState {
   /// Minutes from local midnight. 07:00 is 420.
   final int quietHoursEndMinutes;
   final bool criticalRingsQuietHours;
-  final bool escalationCallEnabled;
   final String serverUrl;
   final String? adminToken;
   final bool isConnected;
@@ -106,7 +104,6 @@ class SettingsState {
     int? quietHoursStartMinutes,
     int? quietHoursEndMinutes,
     bool? criticalRingsQuietHours,
-    bool? escalationCallEnabled,
     String? serverUrl,
     String? adminToken,
     bool? isConnected,
@@ -133,8 +130,6 @@ class SettingsState {
       quietHoursEndMinutes: quietHoursEndMinutes ?? this.quietHoursEndMinutes,
       criticalRingsQuietHours:
           criticalRingsQuietHours ?? this.criticalRingsQuietHours,
-      escalationCallEnabled:
-          escalationCallEnabled ?? this.escalationCallEnabled,
       serverUrl: serverUrl ?? this.serverUrl,
       adminToken: adminToken ?? this.adminToken,
       isConnected: isConnected ?? this.isConnected,
@@ -165,7 +160,6 @@ class SettingsState {
           quietHoursStartMinutes == other.quietHoursStartMinutes &&
           quietHoursEndMinutes == other.quietHoursEndMinutes &&
           criticalRingsQuietHours == other.criticalRingsQuietHours &&
-          escalationCallEnabled == other.escalationCallEnabled &&
           serverUrl == other.serverUrl &&
           adminToken == other.adminToken &&
           isConnected == other.isConnected &&
@@ -188,7 +182,6 @@ class SettingsState {
     quietHoursStartMinutes,
     quietHoursEndMinutes,
     criticalRingsQuietHours,
-    escalationCallEnabled,
     serverUrl,
     adminToken,
     isConnected,

@@ -205,11 +205,11 @@ final class HttpApiClient
   @override
   Future<Topic> createTopic({
     required String name,
-    bool critical = false,
-    int repeatIntervalS = 30,
-    int maxRingS = 1800,
-    int deskTimerS = 600,
-    String relayContent = 'none',
+    bool critical = Topic.defaultCritical,
+    int repeatIntervalS = Topic.defaultRepeatIntervalS,
+    int maxRingS = Topic.defaultMaxRingS,
+    int deskTimerS = Topic.defaultDeskTimerS,
+    String relayContent = Topic.defaultRelayContent,
     String? tokenName,
   }) async {
     final (session, uri) = await _sessionUri(const ['topics']);

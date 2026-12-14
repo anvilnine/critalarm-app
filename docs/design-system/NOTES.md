@@ -110,7 +110,7 @@ Two more came later and are listed after them.
   while a row is under it. A screen that fits looks the same with or without it.
   `topBarMaxTextScale` caps how far the system text size grows what is in the top bar, which has
   one fixed height. A screen that passes `barBacking` keeps its own solid one.
-- `BarBackingConfig` (`lib/design_system/bar_backing.dart`): how that backing is drawn, one
+- `BarBackingConfig` (`lib/design/components/bar_backing.dart`): how that backing is drawn, one
   `BarBackingStyle` for the top bar and one for the pinned bottom bar. Each has a mode (`blur`,
   `blurAndGradient`, `gradient`, `solid`, `none`), the blur sigma at the screen edge, the fade
   length past the bar, the canvas fade's opacity at the screen edge, and a plateau (the share of

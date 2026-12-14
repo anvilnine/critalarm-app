@@ -38,7 +38,7 @@ import 'package:critalarm/core/storage/device_identity_store.dart';
 import 'package:critalarm/core/store/local_store.dart';
 import 'package:critalarm/core/store/play_apple/play_apple_store_services.dart';
 import 'package:critalarm/core/store/services/store_services.dart';
-import 'package:critalarm/design_system/edge_effect.dart';
+import 'package:critalarm/design/components/edge_effect.dart';
 import 'package:critalarm/features/feedback/domain/feedback_links.dart';
 import 'package:critalarm/features/onboarding/data/repositories/shared_prefs_connection_repository.dart';
 import 'package:critalarm/features/reliability/data/platform_phone_capture.dart';

@@ -1,9 +1,9 @@
 import 'dart:async';
 
 import 'package:critalarm/core/failures/failure.dart';
+import 'package:critalarm/core/models/incident.dart';
+import 'package:critalarm/core/models/message.dart';
 import 'package:critalarm/core/result/result.dart';
-import 'package:critalarm/features/incidents/domain/entities/incident.dart';
-import 'package:critalarm/features/incidents/domain/entities/message.dart';
 import 'package:critalarm/features/incidents/domain/repositories/incident_repository.dart';
 
 /// An incident server a test can hold still.

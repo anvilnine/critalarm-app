@@ -2,22 +2,23 @@ import 'dart:async';
 
 import 'package:critalarm/core/api/api_client.dart';
 import 'package:critalarm/core/api/api_exception.dart';
+import 'package:critalarm/core/api/repository_failure.dart';
 import 'package:critalarm/core/diagnostics/quietly.dart';
 import 'package:critalarm/core/failures/failure.dart';
 import 'package:critalarm/core/models/server_info_validator.dart';
+import 'package:critalarm/core/models/topic.dart';
 import 'package:critalarm/core/models/topic_token.dart';
 import 'package:critalarm/core/notifications/topic_timer_cache.dart';
 import 'package:critalarm/core/result/result.dart';
 import 'package:critalarm/core/storage/api_session_store.dart';
 import 'package:critalarm/core/storage/device_identity_store.dart';
-import 'package:critalarm/features/topics/domain/entities/topic.dart';
 import 'package:critalarm/features/topics/domain/repositories/topic_repository.dart';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// In-memory implementation of [TopicRepository] backed by [ApiClient].
-class InMemoryTopicRepository implements TopicRepository {
-  InMemoryTopicRepository(
+/// Keeps relay subscriptions in sync with topics from [ApiClient].
+class ApiTopicRepository implements TopicRepository {
+  ApiTopicRepository(
     this._client, {
     this.sessions,
     this.identity,
@@ -231,26 +232,19 @@ class InMemoryTopicRepository implements TopicRepository {
       // move is retried on the next list anyway.
       unawaited(_moveToRelayNames(topics));
       return topics.toSuccess();
-    } on ApiException catch (e) {
-      return Failure.api(
-        statusCode: e.statusCode,
-        message: e.message,
-        code: e.code,
-        cap: e.cap,
-      ).toFailure();
     } on Exception catch (e) {
-      return Failure.unexpected(message: e.toString()).toFailure();
+      return repositoryFailure(e).toFailure();
     }
   }
 
   @override
   Future<AppResult<Topic>> createTopic({
     required String name,
-    bool critical = false,
-    int repeatIntervalS = 30,
-    int maxRingS = 1800,
-    int deskTimerS = 600,
-    String relayContent = 'none',
+    bool critical = Topic.defaultCritical,
+    int repeatIntervalS = Topic.defaultRepeatIntervalS,
+    int maxRingS = Topic.defaultMaxRingS,
+    int deskTimerS = Topic.defaultDeskTimerS,
+    String relayContent = Topic.defaultRelayContent,
     String? tokenName,
   }) async {
     try {
@@ -286,18 +280,11 @@ class InMemoryTopicRepository implements TopicRepository {
       }
       _rememberRelayNames([topic]);
       return topic.toSuccess();
-    } on ApiException catch (e) {
-      if (e.statusCode == 409 && e.code == 40901) {
+    } on Exception catch (e) {
+      if (e is ApiException && e.statusCode == 409 && e.code == 40901) {
         return Failure.topicAlreadyExists(message: e.message).toFailure();
       }
-      return Failure.api(
-        statusCode: e.statusCode,
-        message: e.message,
-        code: e.code,
-        cap: e.cap,
-      ).toFailure();
-    } on Exception catch (e) {
-      return Failure.unexpected(message: e.toString()).toFailure();
+      return repositoryFailure(e).toFailure();
     }
   }
 
@@ -321,15 +308,8 @@ class InMemoryTopicRepository implements TopicRepository {
         unawaited(_quietly(() async => cancelAlarmChains?.call(topic.name)));
       }
       return topic.toSuccess();
-    } on ApiException catch (e) {
-      return Failure.api(
-        statusCode: e.statusCode,
-        message: e.message,
-        code: e.code,
-        cap: e.cap,
-      ).toFailure();
     } on Exception catch (e) {
-      return Failure.unexpected(message: e.toString()).toFailure();
+      return repositoryFailure(e).toFailure();
     }
   }
 
@@ -364,15 +344,8 @@ class InMemoryTopicRepository implements TopicRepository {
       if (target != null) await _forgetMoved(target.baseUrl, name);
       unawaited(_quietly(() async => cancelAlarmChains?.call(name)));
       return unit.toSuccess();
-    } on ApiException catch (e) {
-      return Failure.api(
-        statusCode: e.statusCode,
-        message: e.message,
-        code: e.code,
-        cap: e.cap,
-      ).toFailure();
     } on Exception catch (e) {
-      return Failure.unexpected(message: e.toString()).toFailure();
+      return repositoryFailure(e).toFailure();
     }
   }
 
@@ -381,15 +354,8 @@ class InMemoryTopicRepository implements TopicRepository {
     try {
       final tokens = await _client.getTopicTokens(name);
       return tokens.toSuccess();
-    } on ApiException catch (e) {
-      return Failure.api(
-        statusCode: e.statusCode,
-        message: e.message,
-        code: e.code,
-        cap: e.cap,
-      ).toFailure();
     } on Exception catch (e) {
-      return Failure.unexpected(message: e.toString()).toFailure();
+      return repositoryFailure(e).toFailure();
     }
   }
 
@@ -401,15 +367,8 @@ class InMemoryTopicRepository implements TopicRepository {
     try {
       final token = await _client.createTopicToken(name, tokenName: tokenName);
       return token.toSuccess();
-    } on ApiException catch (e) {
-      return Failure.api(
-        statusCode: e.statusCode,
-        message: e.message,
-        code: e.code,
-        cap: e.cap,
-      ).toFailure();
     } on Exception catch (e) {
-      return Failure.unexpected(message: e.toString()).toFailure();
+      return repositoryFailure(e).toFailure();
     }
   }
 
@@ -422,15 +381,8 @@ class InMemoryTopicRepository implements TopicRepository {
     try {
       final renamed = await _client.renameTopicToken(name, tokenId, tokenName);
       return renamed.toSuccess();
-    } on ApiException catch (e) {
-      return Failure.api(
-        statusCode: e.statusCode,
-        message: e.message,
-        code: e.code,
-        cap: e.cap,
-      ).toFailure();
     } on Exception catch (e) {
-      return Failure.unexpected(message: e.toString()).toFailure();
+      return repositoryFailure(e).toFailure();
     }
   }
 
@@ -439,15 +391,8 @@ class InMemoryTopicRepository implements TopicRepository {
     try {
       await _client.deleteTopicToken(name, tokenId);
       return unit.toSuccess();
-    } on ApiException catch (e) {
-      return Failure.api(
-        statusCode: e.statusCode,
-        message: e.message,
-        code: e.code,
-        cap: e.cap,
-      ).toFailure();
     } on Exception catch (e) {
-      return Failure.unexpected(message: e.toString()).toFailure();
+      return repositoryFailure(e).toFailure();
     }
   }
 }

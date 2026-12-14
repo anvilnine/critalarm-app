@@ -1,5 +1,5 @@
-import 'package:critalarm/features/incidents/domain/entities/incident.dart';
-import 'package:critalarm/features/incidents/domain/entities/message.dart';
+import 'package:critalarm/core/models/incident.dart';
+import 'package:critalarm/core/models/message.dart';
 
 /// What the phone already holds of the alarms and messages, read without a
 /// request.

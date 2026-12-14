@@ -1,7 +1,7 @@
 import 'dart:ui' as ui;
 
+import 'package:critalarm/design/components/edge_effect.dart';
 import 'package:critalarm/design/size_class.dart';
-import 'package:critalarm/design_system/edge_effect.dart';
 import 'package:flutter/material.dart';
 import 'package:foldable_ext/foldable_ext.dart';
 

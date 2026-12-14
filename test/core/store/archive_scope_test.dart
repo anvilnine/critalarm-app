@@ -14,7 +14,7 @@ import 'package:critalarm/core/result/result.dart';
 import 'package:critalarm/core/storage/device_identity_store.dart';
 import 'package:critalarm/core/store/local_store.dart';
 import 'package:critalarm/features/history/presentation/cubits/history_cubit.dart';
-import 'package:critalarm/features/incidents/data/repositories/in_memory_incident_repository.dart';
+import 'package:critalarm/features/incidents/data/repositories/api_incident_repository.dart';
 import 'package:critalarm/features/incidents/domain/repositories/incident_repository.dart';
 import 'package:critalarm/features/incidents/domain/usecases/get_incidents_usecase.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -707,11 +707,11 @@ void main() {
 
   group('the repository', () {
     late _Spy api;
-    late InMemoryIncidentRepository repository;
+    late ApiIncidentRepository repository;
 
     setUp(() {
       api = _Spy(MockServer());
-      repository = InMemoryIncidentRepository(api, store: store);
+      repository = ApiIncidentRepository(api, store: store);
     });
 
     test('another account asks the server for its whole window and is '
@@ -790,7 +790,7 @@ void main() {
         'the first', () async {
       await store.incidents.upsertAll([_incident('inc_a', daysAgo: 3)]);
       phone.moveTo('acc_b');
-      final down = InMemoryIncidentRepository(
+      final down = ApiIncidentRepository(
         _Down(MockServer()),
         store: store,
       );
@@ -851,14 +851,14 @@ void main() {
     // runs on, which checks every answer against the account that asked.
     Future<
       ({
-        InMemoryIncidentRepository repository,
+        ApiIncidentRepository repository,
         IncidentsCubit shared,
         _Spy api,
       })
     >
     alarmedPhone() async {
       final api = _Spy(MockServer())..server.seedAlarmed();
-      final repository = InMemoryIncidentRepository(
+      final repository = ApiIncidentRepository(
         ScopedApiClient(api, readScope: phone.scope),
         store: store,
       );
@@ -996,7 +996,7 @@ void main() {
         const Message(id: 'm_a', topic: 'prod', time: 5),
       ]);
       final api = _Spy(MockServer());
-      final repository = InMemoryIncidentRepository(api, store: store);
+      final repository = ApiIncidentRepository(api, store: store);
       final shared = IncidentsCubit(
         GetIncidentsUsecase(repository),
         identityChanges: phone.changes,

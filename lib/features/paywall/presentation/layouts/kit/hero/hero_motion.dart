@@ -1,7 +1,7 @@
 import 'dart:math' as math;
 
+import 'package:critalarm/design/screen_clock.dart';
 import 'package:critalarm/design/tokens/curves.dart';
-import 'package:critalarm/features/paywall/presentation/layouts/kit/paywall_clock.dart';
 import 'package:flutter/animation.dart';
 import 'package:flutter/foundation.dart';
 

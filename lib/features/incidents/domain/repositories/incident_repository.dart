@@ -1,7 +1,7 @@
+import 'package:critalarm/core/models/incident.dart';
+import 'package:critalarm/core/models/message.dart';
 import 'package:critalarm/core/models/send_result.dart';
 import 'package:critalarm/core/result/result.dart';
-import 'package:critalarm/features/incidents/domain/entities/incident.dart';
-import 'package:critalarm/features/incidents/domain/entities/message.dart';
 
 /// Domain contract for managing incidents and alarm messages on the server.
 abstract interface class IncidentRepository {

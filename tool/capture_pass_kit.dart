@@ -30,10 +30,10 @@ import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:critalarm/core/access/dev_access_switches.dart';
+import 'package:critalarm/design/components/edge_effect.dart';
 import 'package:critalarm/design/components/pass_header_geometry.dart';
 import 'package:critalarm/design/design.dart';
 import 'package:critalarm/design/size_class.dart';
-import 'package:critalarm/design_system/edge_effect.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';

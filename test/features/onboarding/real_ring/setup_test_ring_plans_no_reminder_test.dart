@@ -1,7 +1,7 @@
 import 'package:critalarm/core/api/mock_api_client.dart';
 import 'package:critalarm/core/api/mock_server.dart';
 import 'package:critalarm/features/in_app_notices/domain/setup_gate.dart';
-import 'package:critalarm/features/incidents/data/repositories/in_memory_incident_repository.dart';
+import 'package:critalarm/features/incidents/data/repositories/api_incident_repository.dart';
 import 'package:critalarm/features/incidents/domain/usecases/trigger_test_alarm_usecase.dart';
 import 'package:critalarm/features/local_reminders/data/shared_prefs_local_reminder_store.dart';
 import 'package:critalarm/features/local_reminders/domain/local_reminder_copy.dart';
@@ -54,7 +54,7 @@ void main() {
       clock: () => DateTime.utc(2026, 9, 22, 12),
     );
     return TriggerTestAlarmUsecase(
-      InMemoryIncidentRepository(MockApiClient(MockServer()..seedCalm())),
+      ApiIncidentRepository(MockApiClient(MockServer()..seedCalm())),
       localReminderStore: store,
       onTested: (_) => passes.add(pass.run()),
     );

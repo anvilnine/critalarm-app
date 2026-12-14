@@ -39,7 +39,7 @@ import 'package:critalarm/core/store/services/store_links.dart';
 import 'package:critalarm/core/telemetry/local_reminder_analytics.dart';
 import 'package:critalarm/design/components/floating_tab_bar.dart';
 import 'package:critalarm/design/size_class.dart';
-import 'package:critalarm/design_system/theme.dart';
+import 'package:critalarm/design/theme/theme.dart';
 import 'package:critalarm/features/account/domain/repositories/account_repository.dart';
 import 'package:critalarm/features/challenges/domain/challenge_gate.dart';
 import 'package:critalarm/features/feature_guides/presentation/cubits/feature_guide_cubit.dart';

@@ -18,7 +18,7 @@ To add a step:
      router makes one route per entry inside the onboarding `ShellRoute`, so
      there is nothing to add in `router.dart` except the `AppRoute` name.
    - `isAvailable`: whether the step exists on this phone. It gets the
-     platform as values (`OnboardingPlatform`). No `Platform.isIOS`, no
+     platform as values (`PlatformCapabilities`). No `Platform.isIOS`, no
      `kIsWeb`.
    - `isSatisfied`: whether the step is already true for this user, read
      through `OnboardingStepFacts`. Local reads only, because launch waits on

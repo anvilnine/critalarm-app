@@ -1,4 +1,5 @@
 import 'package:critalarm/core/models/incident.dart';
+import 'package:critalarm/core/models/topic.dart';
 import 'package:critalarm/features/topics/domain/home_card/home_card_input.dart';
 import 'package:flutter/foundation.dart';
 
@@ -43,7 +44,7 @@ InboxRowKind rowKindFor({
   required Iterable<Incident> incidents,
   required Set<String> warningTopics,
   required DateTime now,
-  int deskTimerS = defaultDeskTimerS,
+  int deskTimerS = Topic.defaultDeskTimerS,
 }) {
   final own = incidents.where((i) => i.topic == topic).toList();
 

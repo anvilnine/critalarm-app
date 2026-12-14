@@ -1,6 +1,6 @@
 import 'package:critalarm/core/ui_sound/intro_sound_flavour.dart';
 import 'package:critalarm/core/ui_sound/ui_sound_host.dart';
-import 'package:critalarm/design_system/haptics.dart';
+import 'package:critalarm/design/haptics.dart';
 
 /// Every small moment a paywall can mark, by name.
 ///

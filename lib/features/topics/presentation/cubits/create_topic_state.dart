@@ -1,6 +1,7 @@
 import 'package:critalarm/core/alarm/alarm_host.dart';
 import 'package:critalarm/core/failures/cap_reached.dart';
-import 'package:critalarm/features/topics/domain/entities/topic.dart';
+import 'package:critalarm/core/models/device_registration.dart';
+import 'package:critalarm/core/models/topic.dart';
 import 'package:critalarm/features/topics/domain/first_topic_rules.dart';
 import 'package:critalarm/features/topics/domain/tool_template.dart';
 import 'package:flutter/foundation.dart';
@@ -23,14 +24,14 @@ class CreateTopicState {
     this.step = CreateTopicStep.topic,
     this.name = '',
     this.tokenName = '',
-    this.isCritical = false,
+    this.isCritical = Topic.defaultCritical,
     this.alarm = AlarmAuthorization.notDetermined,
     this.createdToken,
     this.createdTopic,
     this.errorMessage,
     this.serverUrl = '',
     this.isFreeTier = true,
-    this.criticalLimit = 2,
+    this.criticalLimit = AccountCaps.freeCriticalTopics,
     this.criticalUsed = 0,
     this.existingNames = const <String>{},
     this.isPlanConfirming = false,
@@ -106,6 +107,8 @@ class CreateTopicState {
     final trimmed = name.trim().toLowerCase();
     return trimmed.isNotEmpty && existingNames.contains(trimmed);
   }
+
+  int get freeCriticalLimit => criticalLimit ?? AccountCaps.freeCriticalTopics;
 
   /// Remaining critical topics allowance, or null if unlimited.
   int? get criticalRemaining => criticalLimit == null

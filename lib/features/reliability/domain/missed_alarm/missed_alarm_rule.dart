@@ -1,4 +1,4 @@
-import 'package:critalarm/features/incidents/domain/entities/incident.dart';
+import 'package:critalarm/core/models/incident.dart';
 import 'package:flutter/foundation.dart';
 
 /// Why this phone thinks it missed an alarm. Most specific first.

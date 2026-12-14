@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:critalarm/app/route_top.dart';
 import 'package:critalarm/app/state/incidents_cubit.dart';
 import 'package:critalarm/app/state/topics_cubit.dart';
 import 'package:critalarm/core/alarm/alarm_focus.dart';
@@ -67,11 +68,11 @@ class AppPushBindings {
   void _onTap(String location) {
     // While an alarm is under way, a tap may only open the alarm screen or
     // another incident. Anything else would navigate away from it.
-    if (_focus.on && !_isAlarmRoute(location)) {
+    if (_focus.on && !isAlarmPath(location)) {
       debugPrint('nav_dropped_alarm_focus location=$location');
       return;
     }
-    final incidentId = _incidentIdFrom(location);
+    final incidentId = PushDeepLink.incidentIdIn(location);
     final isMarked = switch (Uri.tryParse(location)) {
       final Uri uri => PushDeepLink.cameFromDone(uri),
       null => false,
@@ -86,24 +87,13 @@ class AppPushBindings {
     // With no alarm under way, a native Done opens its own screen: the
     // marker is read by the route, and a swap on the screen already up
     // would lose it.
-    if (incidentId != null && _onAlarm() && !cameFromDone) {
+    if (incidentId != null &&
+        isAlarmPath(_currentLocation()) &&
+        !cameFromDone) {
       _selectIncident(incidentId);
       return;
     }
     _navigate(PushDeepLink.tagged(target));
-  }
-
-  bool _isAlarmRoute(String location) =>
-      location == '/alarm' || location.startsWith('/incidents/');
-
-  /// The incident id a tap route points at, or null when it points elsewhere.
-  String? _incidentIdFrom(String location) =>
-      PushDeepLink.incidentIdIn(location);
-
-  /// True when the alarm screen is what the user is looking at.
-  bool _onAlarm() {
-    final path = _currentLocation();
-    return path == '/alarm' || path.startsWith('/incidents/');
   }
 
   /// Coming back to the app, in the order that matters.

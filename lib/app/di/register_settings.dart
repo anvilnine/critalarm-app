@@ -27,9 +27,7 @@ import 'package:critalarm/features/in_app_messages/domain/in_app_messages.dart';
 import 'package:critalarm/features/local_reminders/domain/local_reminder_plan_trigger.dart';
 import 'package:critalarm/features/onboarding/domain/usecases/clear_connection_usecase.dart';
 import 'package:critalarm/features/onboarding/domain/usecases/connect_to_server_usecase.dart';
-import 'package:critalarm/features/onboarding/domain/usecases/establish_api_session_usecase.dart';
 import 'package:critalarm/features/onboarding/domain/usecases/get_connection_usecase.dart';
-import 'package:critalarm/features/onboarding/domain/usecases/get_server_info_usecase.dart';
 import 'package:critalarm/features/onboarding/domain/usecases/save_connection_usecase.dart';
 import 'package:critalarm/features/settings/data/repositories/observed_privacy_repository.dart';
 import 'package:critalarm/features/settings/data/repositories/shared_prefs_alarm_sound_repository.dart';
@@ -221,8 +219,6 @@ void registerSettingsCubit(GetIt getIt) {
       holdings: getIt<Holdings>(),
       identityStore: getIt<DeviceIdentityStore>(),
       apiSessions: getIt<ApiSessionStore>(),
-      getServerInfo: getIt<GetServerInfoUsecase>(),
-      establishSession: getIt<EstablishApiSessionUsecase>(),
       connectToServer: getIt<ConnectToServerUsecase>(),
       getTopics: getIt<GetTopicsUsecase>(),
       getConnectionUsecase: getIt<GetConnectionUsecase>(),

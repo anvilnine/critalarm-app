@@ -1,8 +1,8 @@
 import 'dart:ui' as ui;
 
 import 'package:critalarm/core/ui_sound/paywall_cues.dart';
+import 'package:critalarm/design/screen_clock.dart';
 import 'package:critalarm/features/paywall/domain/entities/paywall_product.dart';
-import 'package:critalarm/features/paywall/presentation/layouts/kit/paywall_clock.dart';
 import 'package:critalarm/features/paywall/presentation/layouts/kit/paywall_thanks_rules.dart';
 import 'package:flutter/widgets.dart';
 

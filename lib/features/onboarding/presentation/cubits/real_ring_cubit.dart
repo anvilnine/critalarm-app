@@ -3,9 +3,9 @@ import 'dart:async';
 import 'package:critalarm/core/alarm/alarm_host.dart';
 import 'package:critalarm/core/alarm/ring_claim.dart';
 import 'package:critalarm/core/models/topic.dart';
+import 'package:critalarm/core/platform/platform_capabilities.dart';
 import 'package:critalarm/features/incidents/domain/usecases/trigger_test_alarm_usecase.dart';
 import 'package:critalarm/features/onboarding/domain/connect/background_connect.dart';
-import 'package:critalarm/features/onboarding/domain/flow/onboarding_step_facts.dart';
 import 'package:critalarm/features/onboarding/domain/real_ring/alarm_arrivals.dart';
 import 'package:critalarm/features/onboarding/domain/real_ring/real_ring_rules.dart';
 import 'package:critalarm/features/onboarding/domain/real_ring/send_countdown.dart';
@@ -54,7 +54,7 @@ class RealRingCubit extends Cubit<RealRingState> {
     this.readServerUrl,
     this.sendDelay = realRingSendDelay,
     this.isReplay = false,
-    this.on = const OnboardingPlatform(
+    this.on = const PlatformCapabilities(
       platform: TargetPlatform.android,
       isWeb: false,
     ),
@@ -126,7 +126,7 @@ class RealRingCubit extends Cubit<RealRingState> {
   final Duration sendDelay;
 
   /// The phone the step runs on, handed in as values.
-  final OnboardingPlatform on;
+  final PlatformCapabilities on;
 
   /// Opened from Settings to look at the screen. Nothing is read, sent or
   /// saved.

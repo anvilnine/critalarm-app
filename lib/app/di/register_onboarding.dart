@@ -18,6 +18,7 @@ import 'package:critalarm/core/device/device_maker.dart';
 import 'package:critalarm/core/device/platform_device_maker_reader.dart';
 import 'package:critalarm/core/models/account_access.dart';
 import 'package:critalarm/core/paywall/paywall_build_mode.dart';
+import 'package:critalarm/core/platform/platform_capabilities.dart';
 import 'package:critalarm/core/push/push_host.dart';
 import 'package:critalarm/core/push/push_token_provider.dart';
 import 'package:critalarm/core/storage/api_session_store.dart';
@@ -35,7 +36,7 @@ import 'package:critalarm/features/incidents/domain/usecases/acknowledge_inciden
 import 'package:critalarm/features/incidents/domain/usecases/close_incident_usecase.dart';
 import 'package:critalarm/features/incidents/domain/usecases/trigger_test_alarm_usecase.dart';
 import 'package:critalarm/features/local_reminders/domain/incident_kinds.dart';
-import 'package:critalarm/features/onboarding/data/repositories/in_memory_server_repository.dart';
+import 'package:critalarm/features/onboarding/data/repositories/api_server_repository.dart';
 import 'package:critalarm/features/onboarding/data/repositories/keychain_mirror_connection_repository.dart';
 import 'package:critalarm/features/onboarding/data/repositories/observed_connection_repository.dart';
 import 'package:critalarm/features/onboarding/data/repositories/platform_alarm_arrivals.dart';
@@ -116,7 +117,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 void registerOnboardingRepositories(GetIt getIt) {
   getIt
     ..registerLazySingleton<ServerRepository>(
-      () => InMemoryServerRepository(getIt<ApiClient>()),
+      () => ApiServerRepository(getIt<ApiClient>()),
     )
     // The iOS extension reads the server and the token out of the keychain,
     // so saving a connection has to land there too.
@@ -333,15 +334,10 @@ void registerOnboardingFlow(GetIt getIt) {
         builtLayoutKeys: () => {
           for (final layout in paywallLayoutBuilders.keys) layout.key,
         },
-        readAccountId: () async =>
-            (await getIt<DeviceIdentityStore>().readOrCreate()).accountId,
+        readAccountId: deviceAccountIdReader(getIt),
         holdsPro: () => getIt<Holdings>().holdsConfirmed(Holding.pro),
         readHoldsHosted: holdsHostedReader(getIt),
-        isSetupComplete: () async =>
-            (await getIt<GetOnboardingCompletedUsecase>()(
-              const NoParams(),
-            )).getOrNull() ??
-            false,
+        isSetupComplete: onboardingCompletedReader(getIt),
         readFlowSteps: () => getIt<OnboardingFlowEngine>().runningFlow().steps,
         readCompletedSteps: () =>
             getIt<OnboardingFlowRepository>().read().completed,
@@ -405,14 +401,13 @@ void registerOnboardingFlow(GetIt getIt) {
     )
     ..registerLazySingleton<OnboardingStepCatalog>(
       () {
-        final on = OnboardingPlatform(
+        final on = PlatformCapabilities(
           platform: defaultTargetPlatform,
           isWeb: kIsWeb,
         );
         final registry = OnboardingStepRegistry(
           on: on,
           facts: DeviceOnboardingStepFacts(
-            on: on,
             getConnection: getIt<GetConnectionUsecase>(),
             readPermissionSetup: getIt<ReadPermissionSetupUsecase>(),
             notices: getIt<InAppNoticeRepository>(),
@@ -602,18 +597,8 @@ void registerOnboardingStepCubits(GetIt getIt) {
       (isReplay, _) => RealRingCubit(
         triggerTest: getIt<TriggerTestAlarmUsecase>(),
         updateTopic: getIt<UpdateTopicUsecase>(),
-        // The app's one topic list. Loaded once if this step is the first
-        // to need it, never fetched again here.
-        readTopics: () async {
-          final topics = getIt<TopicsCubit>();
-          await topics.ensureLoaded();
-          return topics.state.topics;
-        },
-        refreshTopics: () async {
-          final topics = getIt<TopicsCubit>();
-          await topics.refresh();
-          return topics.state.topics;
-        },
+        readTopics: sharedTopicsReader(getIt),
+        refreshTopics: refreshedTopicsReader(getIt),
         hasConnection: () async =>
             (await getIt<GetConnectionUsecase>()(
               const NoParams(),
@@ -626,9 +611,7 @@ void registerOnboardingStepCubits(GetIt getIt) {
         arrivals: getIt<AlarmArrivals>(),
         alarmHost: getIt<AlarmHost>(),
         onTopicUpdated: (topic) => getIt<TopicsCubit>().applyTopic(topic),
-        readServerUrl: () async => (await getIt<GetConnectionUsecase>()(
-          const NoParams(),
-        )).getOrNull()?.serverUrl,
+        readServerUrl: serverUrlReader(getIt),
         // The same reads the create-topic screen makes for its plan line: a
         // paid plan and a server of the user's own have no cap to state.
         readCriticalLimit: () async {
@@ -641,7 +624,10 @@ void registerOnboardingStepCubits(GetIt getIt) {
           );
         },
         isReplay: isReplay ?? false,
-        on: OnboardingPlatform(platform: defaultTargetPlatform, isWeb: kIsWeb),
+        on: PlatformCapabilities(
+          platform: defaultTargetPlatform,
+          isWeb: kIsWeb,
+        ),
       ),
     )
     ..registerFactoryParam<HookUpCubit, bool?, void>(
@@ -649,34 +635,23 @@ void registerOnboardingStepCubits(GetIt getIt) {
         handoff: getIt<FirstTopicHandoff>(),
         templates: getIt<ToolTemplateStore>(),
         createToken: getIt<CreateTopicTokenUsecase>(),
-        readTopics: () async {
-          final topics = getIt<TopicsCubit>();
-          await topics.ensureLoaded();
-          return topics.state.topics;
-        },
-        refreshTopics: () async {
-          final topics = getIt<TopicsCubit>();
-          await topics.refresh();
-          return topics.state.topics;
-        },
-        readServerUrl: () async => (await getIt<GetConnectionUsecase>()(
-          const NoParams(),
-        )).getOrNull()?.serverUrl,
+        readTopics: sharedTopicsReader(getIt),
+        refreshTopics: refreshedTopicsReader(getIt),
+        readServerUrl: serverUrlReader(getIt),
         watcher: getIt<FirstMessageWatcher>(),
         consent: getIt<SetupStatsConsent>(),
         revokeToken: getIt<RevokeTopicTokenUsecase>(),
         ring: getIt<SetupTestRing>(),
-        isSetupComplete: () async =>
-            (await getIt<GetOnboardingCompletedUsecase>()(
-              const NoParams(),
-            )).getOrNull() ??
-            false,
+        isSetupComplete: onboardingCompletedReader(getIt),
         alarmArrivals: getIt<AlarmArrivals>().incidentIds,
         readIncidentTopic: (incidentId) async =>
             (await getIt<ApiClient>().getIncident(incidentId)).topic,
         alarmHost: getIt<AlarmHost>(),
         isReplay: isReplay ?? false,
-        on: OnboardingPlatform(platform: defaultTargetPlatform, isWeb: kIsWeb),
+        on: PlatformCapabilities(
+          platform: defaultTargetPlatform,
+          isWeb: kIsWeb,
+        ),
       ),
     );
 }

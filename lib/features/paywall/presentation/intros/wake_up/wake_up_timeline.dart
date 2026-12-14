@@ -1,8 +1,8 @@
 import 'dart:math' as math;
 
 import 'package:critalarm/design/design.dart';
+import 'package:critalarm/design/screen_clock.dart';
 import 'package:critalarm/features/paywall/presentation/intros/intro_parts.dart';
-import 'package:critalarm/features/paywall/presentation/layouts/kit/paywall_clock.dart';
 
 // The rude awakening, as numbers. It is night and the mascot is asleep. A
 // small message drops on its head, it wakes with a start, and the night

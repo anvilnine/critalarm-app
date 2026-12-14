@@ -1,8 +1,8 @@
 import 'dart:async';
 
 import 'package:critalarm/app/state/incidents_cubit.dart';
+import 'package:critalarm/core/models/incident.dart';
 import 'package:critalarm/core/result/result.dart';
-import 'package:critalarm/features/incidents/domain/entities/incident.dart';
 import 'package:critalarm/features/incidents/domain/repositories/incident_repository.dart';
 import 'package:critalarm/features/incidents/domain/usecases/get_incidents_usecase.dart';
 import 'package:flutter_test/flutter_test.dart';
