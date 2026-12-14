@@ -68,6 +68,8 @@ class PlatformCapabilities {
   /// icon). The phones only. The Mac gets Dock items instead, later.
   bool get hasQuickActions => _isPhone;
 
+  bool get hasHomeScreenWidgets => _isPhone;
+
   /// Whether the home screen icon can be swapped for an alternate one. The
   /// phones only. macOS has no alternate app icons.
   bool get hasAlternateAppIcons => _isPhone;

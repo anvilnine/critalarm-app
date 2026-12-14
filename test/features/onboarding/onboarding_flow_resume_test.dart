@@ -1,3 +1,4 @@
+import 'package:critalarm/core/platform/platform_capabilities.dart';
 import 'package:critalarm/features/in_app_notices/domain/repositories/in_app_notice_repository.dart';
 import 'package:critalarm/features/onboarding/data/repositories/shared_prefs_onboarding_flow_repository.dart';
 import 'package:critalarm/features/onboarding/domain/flow/onboarding_flow.dart';
@@ -37,7 +38,7 @@ void main() {
   }
 
   test('setup keeps native steps separate from phone-only steps', () {
-    const mac = OnboardingPlatform(
+    const mac = PlatformCapabilities(
       platform: TargetPlatform.macOS,
       isWeb: false,
     );
@@ -618,7 +619,6 @@ void main() {
     // The engine asks the same reader the permissions screen draws from,
     // so "satisfied" and "nothing left to show" are one answer.
     Future<bool> satisfied(PermissionPhone phone) => DeviceOnboardingStepFacts(
-      on: OnboardingPlatform(platform: phone.platform, isWeb: phone.isWeb),
       getConnection: _NoConnection(),
       readPermissionSetup: phone.read,
       notices: _NoNotices(),
@@ -683,7 +683,7 @@ void main() {
 
   group('a relaunch after connecting', () {
     EngineHarness connected(
-      OnboardingPlatform on, {
+      PlatformCapabilities on, {
       required bool permissions,
     }) => EngineHarness(
       on: on,

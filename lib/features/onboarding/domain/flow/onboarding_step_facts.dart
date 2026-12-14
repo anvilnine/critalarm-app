@@ -4,17 +4,6 @@ import 'package:critalarm/features/onboarding/domain/offer/onboarding_offer_rule
 import 'package:critalarm/features/onboarding/domain/usecases/get_connection_usecase.dart';
 import 'package:critalarm/features/onboarding/domain/usecases/read_permission_setup_usecase.dart';
 import 'package:critalarm/features/topics/domain/first_message/first_message_store.dart';
-import 'package:flutter/foundation.dart';
-
-/// The phone a flow runs on, passed in as values so nothing in the registry
-/// asks the platform itself.
-@immutable
-class OnboardingPlatform {
-  const OnboardingPlatform({required this.platform, required this.isWeb});
-
-  final TargetPlatform platform;
-  final bool isWeb;
-}
 
 /// What is already true for this user. Every answer is a local read, so
 /// launch never waits on the network.
@@ -40,7 +29,6 @@ abstract interface class OnboardingStepFacts {
 /// Reads the facts from what the phone already holds.
 class DeviceOnboardingStepFacts implements OnboardingStepFacts {
   const DeviceOnboardingStepFacts({
-    required this.on,
     required this.getConnection,
     required this.readPermissionSetup,
     required this.notices,
@@ -49,7 +37,6 @@ class DeviceOnboardingStepFacts implements OnboardingStepFacts {
   });
 
   final OnboardingOfferGate offer;
-  final OnboardingPlatform on;
   final GetConnectionUsecase getConnection;
   final ReadPermissionSetupUsecase readPermissionSetup;
   final InAppNoticeRepository notices;

@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:critalarm/core/platform/platform_capabilities.dart';
 import 'package:critalarm/features/topics/domain/first_message/first_message_source.dart';
 import 'package:critalarm/features/topics/domain/first_message/first_message_store.dart';
 import 'package:critalarm/features/topics/domain/first_message/first_message_watcher.dart';
@@ -48,10 +49,10 @@ class HomeSetupCubit extends Cubit<HomeSetupState> {
     this.celebrationHold = const Duration(milliseconds: 3600),
   }) : _timer = timer ?? Timer.new,
        _now = now ?? DateTime.now,
-       _widgetsExist = homeScreenWidgetsExist(
+       _widgetsExist = PlatformCapabilities(
          platform: platform,
          isWeb: isWeb,
-       ),
+       ).hasHomeScreenWidgets,
        super(const HomeSetupState()) {
     _planSub = widgetsPlanChanges?.listen(
       (_) => unawaited(_refreshWidgetsPlan()),

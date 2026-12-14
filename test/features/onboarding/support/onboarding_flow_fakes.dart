@@ -1,4 +1,5 @@
 import 'package:critalarm/core/api/api_session.dart';
+import 'package:critalarm/core/platform/platform_capabilities.dart';
 import 'package:critalarm/core/result/result.dart';
 import 'package:critalarm/features/onboarding/domain/entities/onboarding_draft.dart';
 import 'package:critalarm/features/onboarding/domain/flow/onboarding_flow.dart';
@@ -166,18 +167,18 @@ class FakeOnboardingFlowSource implements OnboardingFlowSource {
   OnboardingFlow? current() => flow;
 }
 
-const iPhone = OnboardingPlatform(platform: TargetPlatform.iOS, isWeb: false);
-const androidPhone = OnboardingPlatform(
+const iPhone = PlatformCapabilities(platform: TargetPlatform.iOS, isWeb: false);
+const androidPhone = PlatformCapabilities(
   platform: TargetPlatform.android,
   isWeb: false,
 );
-const web = OnboardingPlatform(platform: TargetPlatform.android, isWeb: true);
+const web = PlatformCapabilities(platform: TargetPlatform.android, isWeb: true);
 
 /// The real registry and the real engine over fakes for everything that
 /// touches the phone.
 class EngineHarness {
   EngineHarness({
-    OnboardingPlatform on = iPhone,
+    PlatformCapabilities on = iPhone,
     FakeOnboardingStepFacts? facts,
     FakeOnboardingFlowRepository? repository,
     List<OnboardingFlowSource>? sources,

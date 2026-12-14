@@ -18,6 +18,7 @@ import 'package:critalarm/core/device/device_maker.dart';
 import 'package:critalarm/core/device/platform_device_maker_reader.dart';
 import 'package:critalarm/core/models/account_access.dart';
 import 'package:critalarm/core/paywall/paywall_build_mode.dart';
+import 'package:critalarm/core/platform/platform_capabilities.dart';
 import 'package:critalarm/core/push/push_host.dart';
 import 'package:critalarm/core/push/push_token_provider.dart';
 import 'package:critalarm/core/storage/api_session_store.dart';
@@ -400,14 +401,13 @@ void registerOnboardingFlow(GetIt getIt) {
     )
     ..registerLazySingleton<OnboardingStepCatalog>(
       () {
-        final on = OnboardingPlatform(
+        final on = PlatformCapabilities(
           platform: defaultTargetPlatform,
           isWeb: kIsWeb,
         );
         final registry = OnboardingStepRegistry(
           on: on,
           facts: DeviceOnboardingStepFacts(
-            on: on,
             getConnection: getIt<GetConnectionUsecase>(),
             readPermissionSetup: getIt<ReadPermissionSetupUsecase>(),
             notices: getIt<InAppNoticeRepository>(),
@@ -624,7 +624,10 @@ void registerOnboardingStepCubits(GetIt getIt) {
           );
         },
         isReplay: isReplay ?? false,
-        on: OnboardingPlatform(platform: defaultTargetPlatform, isWeb: kIsWeb),
+        on: PlatformCapabilities(
+          platform: defaultTargetPlatform,
+          isWeb: kIsWeb,
+        ),
       ),
     )
     ..registerFactoryParam<HookUpCubit, bool?, void>(
@@ -645,7 +648,10 @@ void registerOnboardingStepCubits(GetIt getIt) {
             (await getIt<ApiClient>().getIncident(incidentId)).topic,
         alarmHost: getIt<AlarmHost>(),
         isReplay: isReplay ?? false,
-        on: OnboardingPlatform(platform: defaultTargetPlatform, isWeb: kIsWeb),
+        on: PlatformCapabilities(
+          platform: defaultTargetPlatform,
+          isWeb: kIsWeb,
+        ),
       ),
     );
 }

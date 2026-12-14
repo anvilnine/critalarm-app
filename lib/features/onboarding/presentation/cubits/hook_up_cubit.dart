@@ -4,8 +4,8 @@ import 'package:critalarm/core/alarm/alarm_host.dart';
 import 'package:critalarm/core/alarm/ring_claim.dart';
 import 'package:critalarm/core/failures/failure.dart';
 import 'package:critalarm/core/models/topic.dart';
+import 'package:critalarm/core/platform/platform_capabilities.dart';
 import 'package:critalarm/features/incidents/domain/setup_test_kind.dart';
-import 'package:critalarm/features/onboarding/domain/flow/onboarding_step_facts.dart';
 import 'package:critalarm/features/onboarding/domain/real_ring/setup_test_ring.dart';
 import 'package:critalarm/features/onboarding/domain/setup_stats_consent.dart';
 import 'package:critalarm/features/onboarding/presentation/cubits/hook_up_state.dart';
@@ -51,7 +51,7 @@ class HookUpCubit extends Cubit<HookUpState> {
     this.readIncidentTopic,
     this.alarmHost,
     this.isReplay = false,
-    this.on = const OnboardingPlatform(
+    this.on = const PlatformCapabilities(
       platform: TargetPlatform.android,
       isWeb: false,
     ),
@@ -95,7 +95,7 @@ class HookUpCubit extends Cubit<HookUpState> {
   final AlarmHost? alarmHost;
 
   /// The phone the step runs on, handed in as values.
-  final OnboardingPlatform on;
+  final PlatformCapabilities on;
   final bool isReplay;
 
   /// What a replay shows in place of a real address, topic and token.
