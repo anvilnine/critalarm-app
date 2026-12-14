@@ -8,6 +8,7 @@ import 'package:critalarm/features/onboarding/presentation/flow/onboarding_step_
 import 'package:critalarm/features/onboarding/presentation/onboarding_navigation.dart';
 import 'package:critalarm/features/permissions/domain/entities/device_permission_type.dart';
 import 'package:critalarm/features/topics/domain/first_message/first_message_store.dart';
+import 'package:flutter/foundation.dart' show TargetPlatform;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -34,6 +35,28 @@ void main() {
     h.progress.completed = true;
     return h;
   }
+
+  test('setup keeps native steps separate from phone-only steps', () {
+    const mac = OnboardingPlatform(
+      platform: TargetPlatform.macOS,
+      isWeb: false,
+    );
+    for (final (on, native, phone) in [
+      (iPhone, true, true),
+      (androidPhone, true, true),
+      (mac, true, false),
+      (web, false, false),
+    ]) {
+      final registry = OnboardingStepRegistry(
+        on: on,
+        facts: FakeOnboardingStepFacts(),
+      );
+      expect(registry.isAvailable(OnboardingStepId.permissions), native);
+      expect(registry.isAvailable(OnboardingStepId.offer), native);
+      expect(registry.isAvailable(OnboardingStepId.widgets), phone);
+      expect(registry.isAvailable(OnboardingStepId.hookUp), phone);
+    }
+  });
 
   group('resume', () {
     test('nothing pinned opens welcome and saves nothing', () async {
