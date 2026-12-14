@@ -12,7 +12,10 @@ import 'package:critalarm/features/settings/data/repositories/observed_privacy_r
 import 'package:critalarm/features/settings/data/repositories/shared_prefs_privacy_repository.dart';
 import 'package:critalarm/features/settings/domain/entities/privacy_settings.dart';
 import 'package:critalarm/features/settings/domain/repositories/privacy_repository.dart';
+import 'package:critalarm/features/settings/domain/usecases/get_privacy_settings_usecase.dart';
 import 'package:critalarm/features/settings/domain/usecases/set_analytics_enabled_usecase.dart';
+import 'package:critalarm/features/settings/domain/usecases/set_crash_reporting_enabled_usecase.dart';
+import 'package:critalarm/features/settings/presentation/cubits/settings_cubit.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -29,6 +32,11 @@ class _Gate extends NoopTelemetryGate {
   Future<void> setAnalyticsEnabled(bool enabled) async {
     calls.add('setAnalyticsEnabled');
     this.enabled = enabled;
+  }
+
+  @override
+  Future<void> setCrashlyticsEnabled(bool enabled) async {
+    calls.add('setCrashlyticsEnabled($enabled)');
   }
 
   @override
@@ -223,6 +231,58 @@ void main() {
       expect(funnel.state, OnboardingFunnelState.optedOut);
       expect(gate.sent, isEmpty);
       expect(hasBuffer(), isFalse);
+    });
+
+    test('Settings restores both choices and saves opt-outs', () async {
+      await privacy.setAnalyticsEnabled(enabled: true);
+      await privacy.setCrashReportingEnabled(enabled: true);
+      gate.calls.clear();
+      final settings = SettingsCubit(
+        getPrivacySettingsUsecase: GetPrivacySettingsUsecase(privacy),
+        setAnalyticsEnabledUsecase: SetAnalyticsEnabledUsecase(privacy),
+        setCrashReportingEnabledUsecase: SetCrashReportingEnabledUsecase(
+          privacy,
+        ),
+        telemetryGate: gate,
+      );
+      addTearDown(settings.close);
+
+      await settings.load();
+
+      expect(settings.state.analyticsEnabled, isTrue);
+      expect(settings.state.crashReportingEnabled, isTrue);
+      expect(gate.calls, ['setAnalyticsEnabled', 'setCrashlyticsEnabled(true)']);
+
+      await settings.toggleAnalytics(isEnabled: false);
+      await settings.toggleCrashReporting(isEnabled: false);
+
+      final saved = (await privacy.getPrivacySettings()).getOrNull()!;
+      expect(saved.analyticsEnabled, isFalse);
+      expect(saved.crashReportingEnabled, isFalse);
+      expect(gate.enabled, isFalse);
+      expect(gate.calls.last, 'setCrashlyticsEnabled(false)');
+      expect(funnel.state, OnboardingFunnelState.optedOut);
+    });
+
+    test('a failed Settings save leaves queued events unsent', () async {
+      await runToHookUp();
+      final failing = ObservedPrivacyRepository(
+        _FailingPrivacy(),
+        onAnalyticsChoice: ({required isOn}) => funnel.answered(isOn: isOn),
+      );
+      final settings = SettingsCubit(
+        setAnalyticsEnabledUsecase: SetAnalyticsEnabledUsecase(failing),
+        telemetryGate: gate,
+      );
+      addTearDown(settings.close);
+
+      await settings.toggleAnalytics(isEnabled: true);
+
+      expect(settings.state.analyticsEnabled, isTrue);
+      expect(gate.enabled, isTrue);
+      expect(gate.sent, isEmpty);
+      expect(funnel.state, OnboardingFunnelState.unanswered);
+      expect(hasBuffer(), isTrue);
     });
 
     test('Settings > Privacy answers it, either way', () async {

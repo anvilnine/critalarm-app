@@ -1,6 +1,7 @@
 import 'package:critalarm/core/access/dev_access_switches.dart';
 import 'package:critalarm/core/models/account_access.dart';
 import 'package:critalarm/core/models/device_identity.dart';
+import 'package:critalarm/core/models/device_registration.dart';
 import 'package:critalarm/core/paywall/dev_pro_switch.dart';
 import 'package:critalarm/core/paywall/paywall_build_mode.dart';
 import 'package:critalarm/core/paywall/pro_override.dart';
@@ -28,6 +29,20 @@ void main() {
     accountId: 'acc_test',
     tier: 'hosted',
   );
+
+  test('unlimited access overrides both known and missing topic caps', () {
+    for (final limit in [4, null]) {
+      final access = AccountAccess(
+        DeviceIdentity(
+          deviceId: 'dev_test',
+          accountId: 'acc_test',
+          caps: AccountCaps(criticalTopics: limit),
+        ),
+      );
+      expect(access.freeCriticalCap(isUnlimited: true), isNull);
+      expect(access.freeCriticalCap(isUnlimited: false), limit ?? 2);
+    }
+  });
 
   group('a build that skips the paywall', () {
     test('reads as paid while the switch is on', () async {

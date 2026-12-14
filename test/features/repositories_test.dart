@@ -1,10 +1,12 @@
 import 'package:critalarm/app/di.dart';
 import 'package:critalarm/core/api/api_client.dart';
+import 'package:critalarm/core/api/api_exception.dart';
 import 'package:critalarm/core/api/mock_api_client.dart';
 import 'package:critalarm/core/api/mock_server.dart';
 import 'package:critalarm/core/failures/failure.dart';
 import 'package:critalarm/core/models/device_registration.dart';
 import 'package:critalarm/core/models/incident.dart';
+import 'package:critalarm/core/models/topic.dart';
 import 'package:critalarm/features/incidents/data/repositories/in_memory_incident_repository.dart';
 import 'package:critalarm/features/incidents/domain/repositories/incident_repository.dart';
 import 'package:critalarm/features/incidents/domain/usecases/trigger_test_alarm_usecase.dart';
@@ -37,6 +39,46 @@ void main() {
   });
 
   group('InMemoryTopicRepository', () {
+    test('only a duplicate name becomes a topic conflict', () async {
+      await topicRepo.createTopic(name: 'nas');
+      final duplicate = await topicRepo.createTopic(name: 'nas');
+      expect(duplicate.exceptionOrNull(), isA<TopicAlreadyExistsFailure>());
+    });
+
+    test('retains API details used to report a limit', () async {
+      final repo = InMemoryTopicRepository(
+        _FailingTopicsClient(
+          const ApiException(
+            statusCode: 429,
+            message: 'cap',
+            code: 42901,
+            cap: 'critical_topics',
+          ),
+        ),
+      );
+
+      final result = await repo.getTopics();
+      expect(
+        result.exceptionOrNull(),
+        const Failure.api(
+          statusCode: 429,
+          message: 'cap',
+          code: 42901,
+          cap: 'critical_topics',
+        ),
+      );
+    });
+
+    test('keeps a transport failure distinct from a server answer', () async {
+      final error = Exception('offline');
+      final repo = InMemoryTopicRepository(_FailingTopicsClient(error));
+      final result = await repo.getTopics();
+      expect(
+        result.exceptionOrNull(),
+        Failure.unexpected(message: error.toString()),
+      );
+    });
+
     test('createTopic returns Success with Topic and token', () async {
       final result = await topicRepo.createTopic(name: 'prod-db');
 
@@ -271,4 +313,13 @@ void main() {
       expect(topics.isSuccess(), isTrue);
     });
   });
+}
+
+class _FailingTopicsClient extends MockApiClient {
+  _FailingTopicsClient(this.error);
+
+  final Exception error;
+
+  @override
+  Future<List<Topic>> getTopics() async => throw error;
 }

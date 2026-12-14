@@ -130,6 +130,22 @@ void main() {
       return (history, identity);
     }
 
+    test('free history falls back only when history_days is missing', () async {
+      final (history, identity) = await historyOn('free');
+      for (final days in [3, null]) {
+        await identity.saveRegistration(
+          deviceToken: 'dv_1',
+          accountId: 'acc_1',
+          tier: 'free',
+          caps: AccountCaps(historyDays: days),
+        );
+        await history.load();
+
+        expect(history.state.shownDays, days ?? 7);
+        expect(history.state.entries, hasLength(days ?? 7));
+      }
+    });
+
     test('buying Pro unhides the old rows in the same cubit', () async {
       final (history, identity) = await historyOn('free');
       expect(history.state.entries, hasLength(7));
