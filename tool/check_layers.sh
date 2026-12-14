@@ -42,6 +42,16 @@ fi
 # lib/core/features/ package is not a false positive.
 check "import .*package:critalarm/features/" "core must not import features" \
   lib/core
+check "^[[:space:]]*(import|export)[[:space:]].*(package:get_it/|/app/di(\.dart|/))" \
+  "inject dependencies into core, domain and data" \
+  -E lib/core lib/features/*/domain lib/features/*/data
+check "^[[:space:]]*export[[:space:]].*/core/models/" \
+  "import shared models directly from core/models" \
+  -E lib/features/*/domain
+check "^[[:space:]]*(import|export)[[:space:]].*design_system/" \
+  "use lib/design for shared UI" -E lib
+check "(^|[^[:alnum:]_])Platform\.is(Android|IOS|MacOS|Windows|Linux|Fuchsia)" \
+  "features must ask PlatformCapabilities" -E lib/features
 # No exception list. A comment that names the global counts too.
 check "kIsWeb" \
   "features must ask PlatformCapabilities (lib/core/platform/platform_capabilities.dart), the capabilities service, and never read kIsWeb" \

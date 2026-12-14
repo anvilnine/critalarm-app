@@ -63,7 +63,7 @@ Ask of every motion: what does it show that a still picture could not? If nothin
 6. **Every animation has a resting frame that is complete.** Reduce motion shows that frame
    and nothing moves. Remove the animation. Never pause it half way. Read
    `context.reduceMotion`; use `context.motion(duration)` for implicit animations
-   (`lib/design_system/motion.dart`).
+   (`lib/design/motion.dart`).
 7. **Small things do not move.** At thumbnail size (about 56 points and under) draw one mark on
    one shared tile shape. Motion starts at about 120 points.
    **Exception: Personalize pass thumbnails.** On the Personalize root the Look and Sound passes
@@ -81,8 +81,8 @@ Ask of every motion: what does it show that a still picture could not? If nothin
 10. **Let the hand in.** If a hero cycles through several things, a swipe moves to the next
     and a tap on the matching line jumps to it. After a touch, hold on what the user chose
     for a few seconds before the loop carries on. Give one light haptic per change through
-    `AppHaptics`. Gestures are never the only way: the lines do the same job, and each is a
-    labelled button.
+    `AppHaptics` in `lib/design/haptics.dart`. Each line also needs a labelled button
+    for people who cannot swipe.
 11. **No sound that could be an alarm, ever.** The app generates no alarm. A miniature of a
     ringing screen stays a small silent picture on a card.
 12. **No new dependency.** No Lottie, no Rive, no video. The face rig, painters and the design
@@ -94,15 +94,12 @@ Ask of every motion: what does it show that a still picture could not? If nothin
 every position, fade and face from it with pure functions. That is what makes motion testable
 and capturable.
 
-- The clock and helpers are in `lib/design_system/screen_clock.dart` (the paywall's
-  `kit/paywall_clock.dart` re-exports it, so its old imports still work):
+- The clock and helpers are in `lib/design/screen_clock.dart`. Reuse
   `PaywallClockState` (a `State` base with a ticker, `t` and `restAt`),
   `PaywallClockBuilder`, `PaywallStill`, and the helpers `phase(t, start, end)`,
   `loopT(t, period)` and `stagger(i, t)`.
 - A small scene that must work inside a layout and alone in the gallery uses
   `PaywallPreviewClock` (`kit/paywall_preview_clock.dart`).
-- They moved out of the paywall feature when a second screen needed them. Import from
-  `lib/design_system/screen_clock.dart` in new code. Do not copy them.
 - The welcome heroes in `onboarding_welcome_screen.dart` are the older, private form of the
   same idea. Read them for examples. Do not import from them.
 

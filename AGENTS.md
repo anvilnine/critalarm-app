@@ -95,7 +95,7 @@ Service Extension.
 
 | What | Command |
 |---|---|
-| Test | `make test` |
+| Test changed code | `make test-changed` |
 | Analyze | `make analyze` |
 | Codegen | `make gen`, then `make l10n` |
 | Layer check | `make check-layers` |
@@ -152,9 +152,8 @@ Each rule carries its reason. Detail sits behind the link.
 7. **Never commit** a `.p8`, a keystore, `google-services.json`, `GoogleService-Info.plist`, a
    `.env`, a RevenueCat key or a price.
    Why: the repo is public. Signing identities live in the Apple developer account.
-8. **Build screens from `lib/design/`.** Never add components to `lib/design_system/` (the older
-   folder, which re-exports `lib/design/`). `docs/design-system/NOTES.md` lists the components.
-   The debug route `/gallery` shows every one.
+8. **Build screens from `lib/design/`.** Read [the feature guide](docs/features/architecture.md)
+   before adding a feature. Find components in `docs/design-system/NOTES.md` and `/gallery`.
 9. **The Crit face is always yellow (`#FFC93C`)** with dark outline and features, in both themes
    and on every canvas. Tell faces apart by expression, size, tilt or a ring, never by head colour.
 10. **Read the `motion` skill before adding or changing an animation**
