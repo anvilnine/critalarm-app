@@ -2,6 +2,7 @@ import 'package:critalarm/core/api/api_client.dart';
 import 'package:critalarm/core/api/api_exception.dart';
 import 'package:critalarm/core/api/management_credential_probe.dart';
 import 'package:critalarm/core/api/network_fault.dart';
+import 'package:critalarm/core/api/repository_failure.dart';
 import 'package:critalarm/core/failures/failure.dart';
 import 'package:critalarm/core/result/result.dart';
 import 'package:critalarm/features/onboarding/domain/entities/device_registration.dart';
@@ -20,12 +21,7 @@ class InMemoryServerRepository implements ServerRepository {
       final info = await _client.getServerInfo(candidateBaseUri);
       return info.toSuccess();
     } on ApiException catch (e) {
-      return Failure.api(
-        statusCode: e.statusCode,
-        message: e.message,
-        code: e.code,
-        cap: e.cap,
-      ).toFailure();
+      return repositoryFailure(e).toFailure();
     } on Exception catch (e) {
       // Only the kind of the error is kept, as a stand-in text that
       // failureMessage reads back. The exception's own text can quote what
@@ -53,15 +49,8 @@ class InMemoryServerRepository implements ServerRepository {
     try {
       final response = await _client.registerDevice(registration);
       return response.toSuccess();
-    } on ApiException catch (e) {
-      return Failure.api(
-        statusCode: e.statusCode,
-        message: e.message,
-        code: e.code,
-        cap: e.cap,
-      ).toFailure();
     } on Exception catch (e) {
-      return Failure.unexpected(message: e.toString()).toFailure();
+      return repositoryFailure(e).toFailure();
     }
   }
 }
