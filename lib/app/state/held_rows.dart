@@ -5,6 +5,7 @@ import 'package:critalarm/app/state/topics_cubit.dart';
 import 'package:critalarm/core/access/app_feature.dart';
 import 'package:critalarm/core/access/feature_access.dart';
 import 'package:critalarm/core/account/account_identity_changes.dart';
+import 'package:critalarm/core/models/device_registration.dart';
 import 'package:critalarm/core/storage/device_identity_store.dart';
 import 'package:critalarm/features/history/domain/history_window.dart';
 import 'package:critalarm/features/incidents/domain/entities/incident.dart';
@@ -45,7 +46,7 @@ Future<HeldPlan?> heldPlanFrom({
   if (identity.accountId == null) return null;
   return HeldPlan(
     hasLongHistory: access.decide(AppFeature.longHistory).isUsable,
-    historyDays: identity.caps.historyDays ?? 7,
+    historyDays: identity.caps.historyDays ?? AccountCaps.freeHistoryDays,
   );
 }
 

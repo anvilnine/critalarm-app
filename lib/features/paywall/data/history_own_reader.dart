@@ -19,15 +19,16 @@ class HistoryOwnReader {
     if (store == null) return null;
     try {
       final now = _now();
-      final free = AccountCaps.free.historyDays ?? 7;
-      final windowStart = now.subtract(Duration(days: free));
+      final windowStart = now.subtract(
+        const Duration(days: AccountCaps.freeHistoryDays),
+      );
       return historyOwnFrom(
         rows: [
           ...await store.newestSince(windowStart, limit: 50),
           ...await store.newestBefore(windowStart),
         ],
         now: now,
-        freeDays: free,
+        freeDays: AccountCaps.freeHistoryDays,
       );
     } on Object catch (_) {
       return null;

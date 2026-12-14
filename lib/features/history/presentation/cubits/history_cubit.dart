@@ -164,7 +164,7 @@ class HistoryCubit extends Cubit<HistoryState> {
         state.copyWith(
           shownDays: HistoryWindow.shownDays(
             hasLongHistory: _hasLongHistory,
-            historyDays: _caps.historyDays ?? 7,
+            historyDays: _caps.historyDays ?? AccountCaps.freeHistoryDays,
           ),
         ),
       );
@@ -198,7 +198,7 @@ class HistoryCubit extends Cubit<HistoryState> {
   /// The oldest alarm this tier may show, or null for "everything held".
   DateTime? get window => HistoryWindow.lowerBound(
     hasLongHistory: _hasLongHistory,
-    historyDays: _caps.historyDays ?? 7,
+    historyDays: _caps.historyDays ?? AccountCaps.freeHistoryDays,
     now: _now(),
   );
 

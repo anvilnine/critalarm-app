@@ -311,7 +311,7 @@ PaywallOpening paywallOpeningFor({
       place == PaywallPlace.planEnding &&
       leaving != null) {
     final held = leaving.historyDaysHeld;
-    final hasWeek = held == null || held >= (AccountCaps.free.historyDays ?? 7);
+    final showHistory = held == null || held >= AccountCaps.freeHistoryDays;
     row = leaving.showsReceipt
         ? const PaywallPlaceRow(
             PaywallLayoutId.receipt,
@@ -319,7 +319,9 @@ PaywallOpening paywallOpeningFor({
           )
         : PaywallPlaceRow(
             PaywallLayoutId.wipe,
-            lead: hasWeek ? PaywallBenefitId.history : PaywallBenefitId.topics,
+            lead: showHistory
+                ? PaywallBenefitId.history
+                : PaywallBenefitId.topics,
             headline: PaywallHeadlineVariant.leaving,
           );
   }
