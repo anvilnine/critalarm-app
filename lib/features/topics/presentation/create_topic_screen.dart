@@ -435,7 +435,7 @@ class _CreateTopicScreenContentState extends State<_CreateTopicScreenContent>
     return LocaleKeys.account_critical_usage.tr(
       namedArgs: {
         'count': '${state.criticalUsed}',
-        'limit': '${state.criticalLimit ?? 2}',
+        'limit': '${state.freeCriticalLimit}',
       },
     );
   }
@@ -693,7 +693,7 @@ class _CreateTopicScreenContentState extends State<_CreateTopicScreenContent>
                   plan: state.isFreeTier
                       ? (
                           used: state.criticalUsed + 1,
-                          limit: state.criticalLimit ?? 2,
+                          limit: state.freeCriticalLimit,
                         )
                       : null,
                   onChanged: isSubmitting ? null : _onCriticalChanged,
