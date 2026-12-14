@@ -7,7 +7,7 @@ import 'package:critalarm/core/api/mock_api_client.dart';
 import 'package:critalarm/core/api/mock_server.dart';
 import 'package:critalarm/core/failures/failure.dart';
 import 'package:critalarm/core/result/result.dart';
-import 'package:critalarm/features/incidents/data/repositories/in_memory_incident_repository.dart';
+import 'package:critalarm/features/incidents/data/repositories/api_incident_repository.dart';
 import 'package:critalarm/features/incidents/domain/usecases/get_incidents_usecase.dart';
 import 'package:critalarm/features/topics/domain/entities/topic.dart';
 import 'package:critalarm/features/topics/domain/repositories/topic_repository.dart';
@@ -297,7 +297,7 @@ void main() {
       final server = MockServer()..seedAlarmed();
       final api = MockApiClient(server);
       final incidents = IncidentsCubit(
-        GetIncidentsUsecase(InMemoryIncidentRepository(api)),
+        GetIncidentsUsecase(ApiIncidentRepository(api)),
       );
       addTearDown(incidents.close);
       await incidents.ensureLoaded();
@@ -331,7 +331,7 @@ void main() {
       final server = MockServer()..seedAlarmed();
       final api = MockApiClient(server);
       final incidents = IncidentsCubit(
-        GetIncidentsUsecase(InMemoryIncidentRepository(api)),
+        GetIncidentsUsecase(ApiIncidentRepository(api)),
       );
       addTearDown(incidents.close);
       await incidents.ensureLoaded();

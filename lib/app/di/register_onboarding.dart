@@ -35,7 +35,7 @@ import 'package:critalarm/features/incidents/domain/usecases/acknowledge_inciden
 import 'package:critalarm/features/incidents/domain/usecases/close_incident_usecase.dart';
 import 'package:critalarm/features/incidents/domain/usecases/trigger_test_alarm_usecase.dart';
 import 'package:critalarm/features/local_reminders/domain/incident_kinds.dart';
-import 'package:critalarm/features/onboarding/data/repositories/in_memory_server_repository.dart';
+import 'package:critalarm/features/onboarding/data/repositories/api_server_repository.dart';
 import 'package:critalarm/features/onboarding/data/repositories/keychain_mirror_connection_repository.dart';
 import 'package:critalarm/features/onboarding/data/repositories/observed_connection_repository.dart';
 import 'package:critalarm/features/onboarding/data/repositories/platform_alarm_arrivals.dart';
@@ -116,7 +116,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 void registerOnboardingRepositories(GetIt getIt) {
   getIt
     ..registerLazySingleton<ServerRepository>(
-      () => InMemoryServerRepository(getIt<ApiClient>()),
+      () => ApiServerRepository(getIt<ApiClient>()),
     )
     // The iOS extension reads the server and the token out of the keychain,
     // so saving a connection has to land there too.

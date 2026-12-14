@@ -3,7 +3,7 @@ import 'package:critalarm/core/api/mock_server.dart';
 import 'package:critalarm/core/failures/failure.dart';
 import 'package:critalarm/core/models/topic_token.dart';
 import 'package:critalarm/core/result/result.dart';
-import 'package:critalarm/features/topics/data/repositories/in_memory_topic_repository.dart';
+import 'package:critalarm/features/topics/data/repositories/api_topic_repository.dart';
 import 'package:critalarm/features/topics/domain/repositories/topic_repository.dart';
 import 'package:critalarm/features/topics/domain/usecases/topic_token_usecases.dart';
 import 'package:critalarm/features/topics/presentation/cubits/topic_tokens_cubit.dart';
@@ -38,7 +38,7 @@ void main() {
 
   setUp(() {
     server = MockServer()..seedCalm();
-    repository = InMemoryTopicRepository(MockApiClient(server));
+    repository = ApiTopicRepository(MockApiClient(server));
     cubit = TopicTokensCubit(
       GetTopicTokensUsecase(repository),
       CreateTopicTokenUsecase(repository),

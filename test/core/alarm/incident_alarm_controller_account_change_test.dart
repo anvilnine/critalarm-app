@@ -8,7 +8,7 @@ import 'package:critalarm/core/api/mock_server.dart';
 import 'package:critalarm/core/api/scoped_api_client.dart';
 import 'package:critalarm/core/models/incident.dart';
 import 'package:critalarm/core/store/local_store.dart';
-import 'package:critalarm/features/incidents/data/repositories/in_memory_incident_repository.dart';
+import 'package:critalarm/features/incidents/data/repositories/api_incident_repository.dart';
 import 'package:critalarm/features/incidents/domain/usecases/get_incidents_usecase.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
@@ -75,7 +75,7 @@ void main() {
     );
     spy = _SlowLookups(MockServer())..gate = Completer<void>();
     final api = ScopedApiClient(spy, readScope: () async => account);
-    final repository = InMemoryIncidentRepository(api, store: store);
+    final repository = ApiIncidentRepository(api, store: store);
     shared = IncidentsCubit(
       GetIncidentsUsecase(repository),
       saveIncident: repository.saveIncident,

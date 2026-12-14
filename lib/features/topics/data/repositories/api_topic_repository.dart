@@ -16,9 +16,9 @@ import 'package:critalarm/features/topics/domain/repositories/topic_repository.d
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// In-memory implementation of [TopicRepository] backed by [ApiClient].
-class InMemoryTopicRepository implements TopicRepository {
-  InMemoryTopicRepository(
+/// Keeps relay subscriptions in sync with topics from [ApiClient].
+class ApiTopicRepository implements TopicRepository {
+  ApiTopicRepository(
     this._client, {
     this.sessions,
     this.identity,

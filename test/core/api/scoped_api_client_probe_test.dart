@@ -3,7 +3,7 @@ import 'package:critalarm/core/api/management_credential_probe.dart';
 import 'package:critalarm/core/api/mock_api_client.dart';
 import 'package:critalarm/core/api/mock_server.dart';
 import 'package:critalarm/core/api/scoped_api_client.dart';
-import 'package:critalarm/features/onboarding/data/repositories/in_memory_server_repository.dart';
+import 'package:critalarm/features/onboarding/data/repositories/api_server_repository.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// Accepts one credential and answers 401 to any other.
@@ -24,12 +24,12 @@ final class _OneTokenServer extends MockApiClient {
 void main() {
   final base = Uri.parse('https://alarm.example.com');
   late _OneTokenServer inner;
-  late InMemoryServerRepository repository;
+  late ApiServerRepository repository;
 
   setUp(() {
     inner = _OneTokenServer();
     // The same wrapping the app registers for a real server.
-    repository = InMemoryServerRepository(
+    repository = ApiServerRepository(
       ScopedApiClient(inner, readScope: () async => null),
     );
   });

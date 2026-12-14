@@ -1,6 +1,6 @@
 import 'package:critalarm/core/api/mock_api_client.dart';
 import 'package:critalarm/core/api/mock_server.dart';
-import 'package:critalarm/features/incidents/data/repositories/in_memory_incident_repository.dart';
+import 'package:critalarm/features/incidents/data/repositories/api_incident_repository.dart';
 import 'package:critalarm/features/incidents/domain/repositories/incident_repository.dart';
 import 'package:critalarm/features/incidents/domain/usecases/acknowledge_incident_usecase.dart';
 import 'package:critalarm/features/incidents/domain/usecases/close_incident_usecase.dart';
@@ -20,7 +20,7 @@ void main() {
 
   setUp(() {
     server = MockServer()..seedAlarmed();
-    repository = InMemoryIncidentRepository(MockApiClient(server));
+    repository = ApiIncidentRepository(MockApiClient(server));
     alarm = FakeAlarmHost();
     alarm.answers['rearmAlarm'] = 30;
     cubit = CriticalAlarmCubit(

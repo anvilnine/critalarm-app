@@ -19,9 +19,9 @@ import 'package:critalarm/core/store/local_store.dart';
 import 'package:critalarm/design/tokens/colors.dart';
 import 'package:critalarm/features/history/presentation/cubits/history_cubit.dart';
 import 'package:critalarm/features/history/presentation/cubits/history_state.dart';
-import 'package:critalarm/features/incidents/data/repositories/in_memory_incident_repository.dart';
+import 'package:critalarm/features/incidents/data/repositories/api_incident_repository.dart';
 import 'package:critalarm/features/incidents/domain/usecases/get_incidents_usecase.dart';
-import 'package:critalarm/features/topics/data/repositories/in_memory_topic_repository.dart';
+import 'package:critalarm/features/topics/data/repositories/api_topic_repository.dart';
 import 'package:critalarm/features/topics/domain/entities/topic.dart';
 import 'package:critalarm/features/topics/domain/home_card/inbox_order.dart';
 import 'package:critalarm/features/topics/domain/repositories/topic_repository.dart';
@@ -82,7 +82,7 @@ class _GatedUpdate implements TopicRepository {
 }
 
 /// Counts every request that goes to the server per topic.
-class _CountingIncidents extends InMemoryIncidentRepository {
+class _CountingIncidents extends ApiIncidentRepository {
   _CountingIncidents(super._client, this.polled, {super.store});
 
   final List<String> polled;
@@ -177,7 +177,7 @@ void main() {
       identityChanges: identity,
       now: () => DateTime.utc(2030).add(Duration(seconds: tick++)),
     );
-    gatedTopics = _GatedTopics(InMemoryTopicRepository(api));
+    gatedTopics = _GatedTopics(ApiTopicRepository(api));
     topics = TopicsCubit(
       GetTopicsUsecase(gatedTopics),
       held: store.topics,
@@ -420,7 +420,7 @@ void main() {
         final cubit = TopicDetailCubit(
           incidents,
           topics,
-          UpdateTopicUsecase(InMemoryTopicRepository(api)),
+          UpdateTopicUsecase(ApiTopicRepository(api)),
           repo,
           glances: glances,
           held: held,
@@ -519,7 +519,7 @@ void main() {
       final cubit = TopicDetailCubit(
         incidents,
         topics,
-        UpdateTopicUsecase(InMemoryTopicRepository(api)),
+        UpdateTopicUsecase(ApiTopicRepository(api)),
         repo,
         glances: glances,
         held: held,
@@ -553,7 +553,7 @@ void main() {
       final cubit = TopicDetailCubit(
         incidents,
         topics,
-        UpdateTopicUsecase(InMemoryTopicRepository(api)),
+        UpdateTopicUsecase(ApiTopicRepository(api)),
         repo,
         glances: glances,
         held: held,

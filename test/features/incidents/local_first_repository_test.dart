@@ -4,7 +4,7 @@ import 'package:critalarm/core/api/mock_server.dart';
 import 'package:critalarm/core/models/incident.dart';
 import 'package:critalarm/core/models/message.dart';
 import 'package:critalarm/core/store/local_store.dart';
-import 'package:critalarm/features/incidents/data/repositories/in_memory_incident_repository.dart';
+import 'package:critalarm/features/incidents/data/repositories/api_incident_repository.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
@@ -76,7 +76,7 @@ void main() {
 
   late LocalStore store;
   late _SpyApiClient api;
-  late InMemoryIncidentRepository repository;
+  late ApiIncidentRepository repository;
 
   setUp(() async {
     store = await LocalStore.open(
@@ -84,7 +84,7 @@ void main() {
       path: inMemoryDatabasePath,
     );
     api = _SpyApiClient(MockServer());
-    repository = InMemoryIncidentRepository(api, store: store);
+    repository = ApiIncidentRepository(api, store: store);
   });
 
   tearDown(() async => store.close());

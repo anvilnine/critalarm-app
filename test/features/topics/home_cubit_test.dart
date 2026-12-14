@@ -9,13 +9,13 @@ import 'package:critalarm/core/failures/failure.dart';
 import 'package:critalarm/core/models/incident.dart';
 import 'package:critalarm/core/models/message.dart';
 import 'package:critalarm/core/result/result.dart';
-import 'package:critalarm/features/incidents/data/repositories/in_memory_incident_repository.dart';
+import 'package:critalarm/features/incidents/data/repositories/api_incident_repository.dart';
 import 'package:critalarm/features/incidents/domain/repositories/incident_repository.dart';
 import 'package:critalarm/features/incidents/domain/usecases/get_incidents_usecase.dart';
 import 'package:critalarm/features/onboarding/domain/entities/server_connection.dart';
 import 'package:critalarm/features/onboarding/domain/repositories/connection_repository.dart';
 import 'package:critalarm/features/onboarding/domain/usecases/get_connection_usecase.dart';
-import 'package:critalarm/features/topics/data/repositories/in_memory_topic_repository.dart';
+import 'package:critalarm/features/topics/data/repositories/api_topic_repository.dart';
 import 'package:critalarm/features/topics/domain/entities/topic.dart';
 import 'package:critalarm/features/topics/domain/home_card/home_facts.dart';
 import 'package:critalarm/features/topics/domain/home_card/inbox_order.dart';
@@ -123,8 +123,8 @@ void main() {
   setUp(() {
     server = MockServer();
     apiClient = MockApiClient(server);
-    topicRepo = InMemoryTopicRepository(apiClient);
-    incidentRepo = InMemoryIncidentRepository(apiClient);
+    topicRepo = ApiTopicRepository(apiClient);
+    incidentRepo = ApiIncidentRepository(apiClient);
     incidentsCubit = IncidentsCubit(GetIncidentsUsecase(incidentRepo));
     topicsCubit = TopicsCubit(GetTopicsUsecase(topicRepo));
   });

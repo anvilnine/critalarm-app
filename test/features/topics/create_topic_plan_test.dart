@@ -5,7 +5,7 @@ import 'package:critalarm/core/api/mock_api_client.dart';
 import 'package:critalarm/core/api/mock_server.dart';
 import 'package:critalarm/core/models/device_registration.dart';
 import 'package:critalarm/core/storage/device_identity_store.dart';
-import 'package:critalarm/features/topics/data/repositories/in_memory_topic_repository.dart';
+import 'package:critalarm/features/topics/data/repositories/api_topic_repository.dart';
 import 'package:critalarm/features/topics/domain/usecases/create_topic_usecase.dart';
 import 'package:critalarm/features/topics/presentation/cubits/create_topic_cubit.dart';
 import 'package:critalarm/features/topics/presentation/cubits/create_topic_state.dart';
@@ -22,7 +22,7 @@ void main() {
 
   setUp(() {
     createTopic = CreateTopicUsecase(
-      InMemoryTopicRepository(MockApiClient(MockServer())),
+      ApiTopicRepository(MockApiClient(MockServer())),
     );
   });
 

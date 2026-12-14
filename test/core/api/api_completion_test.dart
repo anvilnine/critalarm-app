@@ -7,7 +7,7 @@ import 'package:critalarm/core/failures/failure.dart';
 import 'package:critalarm/core/models/device_registration.dart';
 import 'package:critalarm/core/storage/device_identity_store.dart';
 import 'package:critalarm/core/storage/shared_prefs_api_session_store.dart';
-import 'package:critalarm/features/topics/data/repositories/in_memory_topic_repository.dart';
+import 'package:critalarm/features/topics/data/repositories/api_topic_repository.dart';
 import 'package:crypto/crypto.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -21,7 +21,7 @@ void main() {
   late HttpApiClient client;
   late List<http.Request> requests;
   late String deviceToken;
-  late InMemoryTopicRepository repository;
+  late ApiTopicRepository repository;
 
   setUp(() async {
     SharedPreferences.setMockInitialValues({'device_id': 'dev_phone'});
@@ -61,7 +61,7 @@ void main() {
       tier: registration.tier,
       caps: registration.caps,
     );
-    repository = InMemoryTopicRepository(
+    repository = ApiTopicRepository(
       client,
       sessions: sessions,
       identity: identity,

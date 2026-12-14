@@ -14,10 +14,10 @@ import 'package:critalarm/core/result/result.dart';
 import 'package:critalarm/core/storage/device_identity_store.dart';
 import 'package:critalarm/design/faces/face_state.dart';
 import 'package:critalarm/design/tokens/colors.dart';
-import 'package:critalarm/features/incidents/data/repositories/in_memory_incident_repository.dart';
+import 'package:critalarm/features/incidents/data/repositories/api_incident_repository.dart';
 import 'package:critalarm/features/incidents/domain/repositories/incident_repository.dart';
 import 'package:critalarm/features/incidents/domain/usecases/get_incidents_usecase.dart';
-import 'package:critalarm/features/topics/data/repositories/in_memory_topic_repository.dart';
+import 'package:critalarm/features/topics/data/repositories/api_topic_repository.dart';
 import 'package:critalarm/features/topics/domain/entities/topic.dart';
 import 'package:critalarm/features/topics/domain/repositories/topic_repository.dart';
 import 'package:critalarm/features/topics/domain/usecases/get_topics_usecase.dart';
@@ -105,8 +105,8 @@ void main() {
   setUp(() {
     server = MockServer();
     apiClient = MockApiClient(server);
-    topicRepo = InMemoryTopicRepository(apiClient);
-    incidentRepo = InMemoryIncidentRepository(apiClient);
+    topicRepo = ApiTopicRepository(apiClient);
+    incidentRepo = ApiIncidentRepository(apiClient);
     updateTopicUsecase = UpdateTopicUsecase(topicRepo);
     incidentsCubit = IncidentsCubit(GetIncidentsUsecase(incidentRepo));
     topicsCubit = TopicsCubit(GetTopicsUsecase(topicRepo));
@@ -132,8 +132,8 @@ void main() {
                 cap: code == null ? null : 'devices',
                 message: 'An unknown English server sentence.',
               );
-            final topics = InMemoryTopicRepository(api);
-            final incidents = InMemoryIncidentRepository(api);
+            final topics = ApiTopicRepository(api);
+            final incidents = ApiIncidentRepository(api);
             final cubit = TopicDetailCubit(
               incidentsCubit,
               topicsCubit,
@@ -178,7 +178,7 @@ void main() {
       final cubit = TopicDetailCubit(
         incidentsCubit,
         topicsCubit,
-        UpdateTopicUsecase(InMemoryTopicRepository(api)),
+        UpdateTopicUsecase(ApiTopicRepository(api)),
         incidentRepo,
       );
       addTearDown(cubit.close);

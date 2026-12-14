@@ -5,7 +5,7 @@ import 'package:critalarm/core/usecase/usecase.dart';
 import 'package:critalarm/features/onboarding/domain/repositories/onboarding_progress_repository.dart';
 import 'package:critalarm/features/onboarding/domain/usecases/complete_onboarding_usecase.dart';
 import 'package:critalarm/features/topics/data/prefs_first_topic_handoff.dart';
-import 'package:critalarm/features/topics/data/repositories/in_memory_topic_repository.dart';
+import 'package:critalarm/features/topics/data/repositories/api_topic_repository.dart';
 import 'package:critalarm/features/topics/data/shared_prefs_tool_template_store.dart';
 import 'package:critalarm/features/topics/domain/first_topic_handoff.dart';
 import 'package:critalarm/features/topics/domain/tool_template.dart';
@@ -30,7 +30,7 @@ void main() {
     cubit =
         CreateTopicCubit(
             CreateTopicUsecase(
-              InMemoryTopicRepository(MockApiClient(MockServer())),
+              ApiTopicRepository(MockApiClient(MockServer())),
             ),
           )
           ..toolTemplates = SharedPrefsToolTemplateStore(prefs)

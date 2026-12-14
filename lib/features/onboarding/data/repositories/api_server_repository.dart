@@ -9,9 +9,9 @@ import 'package:critalarm/features/onboarding/domain/entities/device_registratio
 import 'package:critalarm/features/onboarding/domain/entities/server_info.dart';
 import 'package:critalarm/features/onboarding/domain/repositories/server_repository.dart';
 
-/// In-memory implementation of [ServerRepository] backed by [ApiClient].
-class InMemoryServerRepository implements ServerRepository {
-  const InMemoryServerRepository(this._client);
+/// Reads server info and registers devices through [ApiClient].
+class ApiServerRepository implements ServerRepository {
+  const ApiServerRepository(this._client);
 
   final ApiClient _client;
 

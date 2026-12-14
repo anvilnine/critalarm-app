@@ -13,7 +13,7 @@ import 'package:critalarm/core/store/local_store.dart';
 import 'package:critalarm/features/incidents/data/own_look/file_own_look_store.dart';
 import 'package:critalarm/features/incidents/data/own_look/platform_own_photo_picker.dart';
 import 'package:critalarm/features/incidents/data/own_look/ui_own_photo_codec.dart';
-import 'package:critalarm/features/incidents/data/repositories/in_memory_incident_repository.dart';
+import 'package:critalarm/features/incidents/data/repositories/api_incident_repository.dart';
 import 'package:critalarm/features/incidents/data/shared_prefs_alarm_style_choices.dart';
 import 'package:critalarm/features/incidents/domain/alarm_style/alarm_style_choices.dart';
 import 'package:critalarm/features/incidents/domain/alarm_style/alarm_style_gate.dart';
@@ -50,14 +50,14 @@ void registerIncidentRepository(
 }) {
   getIt
     ..registerLazySingleton<IncidentRepository>(
-      () => InMemoryIncidentRepository(getIt<ApiClient>(), store: localStore),
+      () => ApiIncidentRepository(getIt<ApiClient>(), store: localStore),
     )
     // The phone's own alarms and messages, read with no request. The same
     // store the repository above reads and writes.
     ..registerLazySingleton<HeldArchive>(() {
       final repository = getIt<IncidentRepository>();
       if (repository is HeldArchive) return repository as HeldArchive;
-      return InMemoryIncidentRepository(getIt<ApiClient>(), store: localStore);
+      return ApiIncidentRepository(getIt<ApiClient>(), store: localStore);
     });
 }
 

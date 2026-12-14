@@ -17,8 +17,8 @@ import 'package:critalarm/features/incidents/domain/repositories/incident_reposi
 /// [LocalStore] and the network call only adds what the phone has not seen.
 /// Without a store it behaves exactly as it did before, which is what the
 /// tests that build it with an [ApiClient] alone rely on.
-class InMemoryIncidentRepository implements IncidentRepository, HeldArchive {
-  InMemoryIncidentRepository(this._client, {this.store});
+class ApiIncidentRepository implements IncidentRepository, HeldArchive {
+  ApiIncidentRepository(this._client, {this.store});
 
   final ApiClient _client;
 

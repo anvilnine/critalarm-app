@@ -9,7 +9,7 @@ import 'package:critalarm/core/models/topic.dart';
 import 'package:critalarm/core/result/result.dart';
 import 'package:critalarm/core/storage/device_identity_store.dart';
 import 'package:critalarm/core/storage/shared_prefs_api_session_store.dart';
-import 'package:critalarm/features/topics/data/repositories/in_memory_topic_repository.dart';
+import 'package:critalarm/features/topics/data/repositories/api_topic_repository.dart';
 import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -29,7 +29,7 @@ void main() {
   late List<http.Request> requests;
   late String deviceToken;
   late String baseUrl;
-  late InMemoryTopicRepository repository;
+  late ApiTopicRepository repository;
 
   /// When set, a subscription call with this method answers 500.
   String? failSubscriptionMethod;
@@ -49,7 +49,7 @@ void main() {
       '${r.method} ${hashIn(r)}',
   ];
 
-  InMemoryTopicRepository newRepository() => InMemoryTopicRepository(
+  ApiTopicRepository newRepository() => ApiTopicRepository(
     client,
     sessions: sessions,
     identity: identity,
@@ -58,7 +58,7 @@ void main() {
 
   /// A topic list, once the moves it started have finished.
   Future<AppResult<List<Topic>>> refresh([
-    InMemoryTopicRepository? repo,
+    ApiTopicRepository? repo,
   ]) async {
     final target = repo ?? repository;
     final result = await target.getTopics();
@@ -341,7 +341,7 @@ void main() {
       seedMovedFromName();
       await refresh();
       final marks = prefs.getKeys().where(
-        (key) => key.startsWith(InMemoryTopicRepository.movedKeyPrefix),
+        (key) => key.startsWith(ApiTopicRepository.movedKeyPrefix),
       );
       expect(marks, isNotEmpty);
       for (final key in marks) {
