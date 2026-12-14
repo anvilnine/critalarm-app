@@ -251,7 +251,10 @@ void main() {
 
       expect(settings.state.analyticsEnabled, isTrue);
       expect(settings.state.crashReportingEnabled, isTrue);
-      expect(gate.calls, ['setAnalyticsEnabled', 'setCrashlyticsEnabled(true)']);
+      expect(gate.calls, [
+        'setAnalyticsEnabled',
+        'setCrashlyticsEnabled(true)',
+      ]);
 
       await settings.toggleAnalytics(isEnabled: false);
       await settings.toggleCrashReporting(isEnabled: false);

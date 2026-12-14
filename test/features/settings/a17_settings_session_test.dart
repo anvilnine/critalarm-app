@@ -8,6 +8,7 @@ import 'package:critalarm/core/storage/shared_prefs_api_session_store.dart';
 import 'package:critalarm/features/onboarding/data/repositories/in_memory_server_repository.dart';
 import 'package:critalarm/features/onboarding/data/repositories/shared_prefs_connection_repository.dart';
 import 'package:critalarm/features/onboarding/domain/usecases/clear_connection_usecase.dart';
+import 'package:critalarm/features/onboarding/domain/usecases/connect_to_server_usecase.dart';
 import 'package:critalarm/features/onboarding/domain/usecases/establish_api_session_usecase.dart';
 import 'package:critalarm/features/onboarding/domain/usecases/get_server_info_usecase.dart';
 import 'package:critalarm/features/onboarding/domain/usecases/register_device_usecase.dart';
@@ -58,14 +59,14 @@ void main() {
   SettingsCubit cubit() => SettingsCubit(
     apiSessions: sessions,
     identityStore: identity,
-    getServerInfo: GetServerInfoUsecase(InMemoryServerRepository(api)),
-    establishSession: EstablishApiSessionUsecase(
-      sessions,
-      RegisterDeviceUsecase(api, identity, _Tokens()),
-      identity,
-    ),
-    saveConnectionUsecase: SaveConnectionUsecase(
-      SharedPrefsConnectionRepository(prefs),
+    connectToServer: ConnectToServerUsecase(
+      GetServerInfoUsecase(InMemoryServerRepository(api)),
+      EstablishApiSessionUsecase(
+        sessions,
+        RegisterDeviceUsecase(api, identity, _Tokens()),
+        identity,
+      ),
+      SaveConnectionUsecase(SharedPrefsConnectionRepository(prefs)),
     ),
     clearConnectionUsecase: ClearConnectionUsecase(
       SharedPrefsConnectionRepository(prefs),

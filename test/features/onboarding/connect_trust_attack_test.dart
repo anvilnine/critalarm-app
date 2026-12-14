@@ -14,6 +14,7 @@ import 'package:critalarm/features/onboarding/domain/entities/server_connection.
 import 'package:critalarm/features/onboarding/domain/repositories/connection_repository.dart';
 import 'package:critalarm/features/onboarding/domain/usecases/connect_to_server_usecase.dart';
 import 'package:critalarm/features/onboarding/domain/usecases/establish_api_session_usecase.dart';
+import 'package:critalarm/features/onboarding/domain/usecases/get_connection_usecase.dart';
 import 'package:critalarm/features/onboarding/domain/usecases/get_server_info_usecase.dart';
 import 'package:critalarm/features/onboarding/domain/usecases/register_device_usecase.dart';
 import 'package:critalarm/features/onboarding/domain/usecases/save_connection_usecase.dart';
@@ -155,10 +156,12 @@ final class _Phone {
   SettingsCubit settings() => SettingsCubit(
     identityStore: identity,
     apiSessions: sessions,
-    getServerInfo: GetServerInfoUsecase(InMemoryServerRepository(client)),
-    establishSession: establish,
-    saveConnectionUsecase: SaveConnectionUsecase(connections),
-    connectionRepository: connections,
+    getConnectionUsecase: GetConnectionUsecase(connections),
+    connectToServer: ConnectToServerUsecase(
+      GetServerInfoUsecase(InMemoryServerRepository(client)),
+      establish,
+      SaveConnectionUsecase(connections),
+    ),
   );
 }
 

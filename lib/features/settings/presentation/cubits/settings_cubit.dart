@@ -15,16 +15,12 @@ import 'package:critalarm/core/storage/device_identity_store.dart';
 import 'package:critalarm/core/telemetry/telemetry_gate.dart';
 import 'package:critalarm/core/usecase/usecase.dart';
 import 'package:critalarm/features/onboarding/domain/entities/server_connection.dart';
-import 'package:critalarm/features/onboarding/domain/repositories/connection_repository.dart';
 import 'package:critalarm/features/onboarding/domain/usecases/clear_connection_usecase.dart';
 import 'package:critalarm/features/onboarding/domain/usecases/connect_to_server_usecase.dart';
-import 'package:critalarm/features/onboarding/domain/usecases/establish_api_session_usecase.dart';
 import 'package:critalarm/features/onboarding/domain/usecases/get_connection_usecase.dart';
-import 'package:critalarm/features/onboarding/domain/usecases/get_server_info_usecase.dart';
 import 'package:critalarm/features/onboarding/domain/usecases/save_connection_usecase.dart';
 import 'package:critalarm/features/onboarding/presentation/model/connect_outcome_message.dart';
 import 'package:critalarm/features/settings/domain/entities/storage_settings.dart';
-import 'package:critalarm/features/settings/domain/repositories/privacy_repository.dart';
 import 'package:critalarm/features/settings/domain/repositories/ring_settings_repository.dart';
 import 'package:critalarm/features/settings/domain/repositories/storage_settings_repository.dart';
 import 'package:critalarm/features/settings/domain/usecases/get_privacy_settings_usecase.dart';
@@ -42,16 +38,12 @@ class SettingsCubit extends Cubit<SettingsState> {
     this.getConnectionUsecase,
     this.clearConnectionUsecase,
     this.saveConnectionUsecase,
-    this.connectionRepository,
     this.getPrivacySettingsUsecase,
     this.setAnalyticsEnabledUsecase,
     this.setCrashReportingEnabledUsecase,
-    this.privacyRepository,
     this.telemetryGate,
     this.identityStore,
     this.apiSessions,
-    this.getServerInfo,
-    this.establishSession,
     this.connectToServer,
     this.getTopics,
     this.quietHoursStore,
@@ -73,37 +65,15 @@ class SettingsCubit extends Cubit<SettingsState> {
   final GetConnectionUsecase? getConnectionUsecase;
   final ClearConnectionUsecase? clearConnectionUsecase;
   final SaveConnectionUsecase? saveConnectionUsecase;
-  final ConnectionRepository? connectionRepository;
   final GetPrivacySettingsUsecase? getPrivacySettingsUsecase;
   final SetAnalyticsEnabledUsecase? setAnalyticsEnabledUsecase;
   final SetCrashReportingEnabledUsecase? setCrashReportingEnabledUsecase;
-  final PrivacyRepository? privacyRepository;
   final TelemetryGate? telemetryGate;
   final DeviceIdentityStore? identityStore;
   final ApiSessionStore? apiSessions;
 
-  /// The two halves of re-establishing the session when the server changes.
-  /// Null in the tests that only care about the saved URL.
-  final GetServerInfoUsecase? getServerInfo;
-  final EstablishApiSessionUsecase? establishSession;
-
-  /// The one way a server is connected, shared with setup and a connect
-  /// link. Built from the parts above when the app does not hand it over.
+  /// The same server checks as setup and a connect link.
   final ConnectToServerUsecase? connectToServer;
-
-  ConnectToServerUsecase? get _connect {
-    final shared = connectToServer;
-    if (shared != null) return shared;
-    final info = getServerInfo;
-    final establish = establishSession;
-    final repository = connectionRepository;
-    final save =
-        saveConnectionUsecase ??
-        (repository == null ? null : SaveConnectionUsecase(repository));
-    if (info == null || establish == null || save == null) return null;
-    return ConnectToServerUsecase(info, establish, save);
-  }
-
   final GetTopicsUsecase? getTopics;
 
   /// Where the quiet hours window lives. Null in the tests that do not care
@@ -292,47 +262,11 @@ class SettingsCubit extends Cubit<SettingsState> {
           emit(state.copyWith(isConnected: false, connectionKnown: true));
         },
       );
-    } else if (connectionRepository != null) {
-      final connResult = await connectionRepository!.getConnection();
-      connResult.fold(
-        (conn) {
-          emit(
-            state.copyWith(
-              serverUrl: conn.serverUrl,
-              adminToken: _formToken(conn.adminToken, session?.mode),
-              isConnected: true,
-              connectionKnown: true,
-            ),
-          );
-        },
-        (_) {
-          emit(state.copyWith(isConnected: false, connectionKnown: true));
-        },
-      );
     }
 
     // Load privacy settings if available
     if (getPrivacySettingsUsecase != null) {
       final privacyResult = await getPrivacySettingsUsecase!(const NoParams());
-      await privacyResult.fold(
-        (privacy) async {
-          emit(
-            state.copyWith(
-              analyticsEnabled: privacy.analyticsEnabled,
-              crashReportingEnabled: privacy.crashReportingEnabled,
-            ),
-          );
-          if (privacy.analyticsEnabled) {
-            await telemetryGate?.setAnalyticsEnabled(true);
-          }
-          if (privacy.crashReportingEnabled) {
-            await telemetryGate?.setCrashlyticsEnabled(true);
-          }
-        },
-        (_) async {},
-      );
-    } else if (privacyRepository != null) {
-      final privacyResult = await privacyRepository!.getPrivacySettings();
       await privacyResult.fold(
         (privacy) async {
           emit(
@@ -416,21 +350,11 @@ class SettingsCubit extends Cubit<SettingsState> {
     );
   }
 
-  void toggleEscalationCall({required bool isEnabled}) {
-    emit(state.copyWith(escalationCallEnabled: isEnabled));
-  }
-
-  void setServerUrl(String url) {
-    emit(state.copyWith(serverUrl: url));
-  }
-
   Future<void> toggleAnalytics({required bool isEnabled}) async {
     emit(state.copyWith(analyticsEnabled: isEnabled));
     await telemetryGate?.setAnalyticsEnabled(isEnabled);
     if (setAnalyticsEnabledUsecase != null) {
       await setAnalyticsEnabledUsecase!(isEnabled);
-    } else if (privacyRepository != null) {
-      await privacyRepository!.setAnalyticsEnabled(enabled: isEnabled);
     }
   }
 
@@ -439,8 +363,6 @@ class SettingsCubit extends Cubit<SettingsState> {
     await telemetryGate?.setCrashlyticsEnabled(isEnabled);
     if (setCrashReportingEnabledUsecase != null) {
       await setCrashReportingEnabledUsecase!(isEnabled);
-    } else if (privacyRepository != null) {
-      await privacyRepository!.setCrashReportingEnabled(enabled: isEnabled);
     }
   }
 
@@ -448,8 +370,6 @@ class SettingsCubit extends Cubit<SettingsState> {
     emit(state.copyWith(isDisconnecting: true));
     if (clearConnectionUsecase != null) {
       await clearConnectionUsecase!(const NoParams());
-    } else if (connectionRepository != null) {
-      await connectionRepository!.clearConnection();
     }
     // Clearing the URL is not disconnecting. Left behind, the session keeps
     // pointing requests at the old server and the device identity hands it a
@@ -479,7 +399,7 @@ class SettingsCubit extends Cubit<SettingsState> {
     required String adminToken,
   }) async {
     emit(state.copyWith(isSavingConnection: true, clearError: true));
-    final connect = _connect;
+    final connect = connectToServer;
     if (connect == null) {
       await _saveUnchecked(serverUrl, adminToken);
       return null;
@@ -538,8 +458,6 @@ class SettingsCubit extends Cubit<SettingsState> {
     );
     if (saveConnectionUsecase != null) {
       await saveConnectionUsecase!(connection);
-    } else if (connectionRepository != null) {
-      await connectionRepository!.saveConnection(connection);
     }
     emit(
       state.copyWith(
