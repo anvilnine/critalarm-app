@@ -573,7 +573,7 @@ class HomeCubit extends Cubit<HomeState> {
     required bool remember,
   }) {
     final openIncidentIds = incidents
-        .where((i) => i.state == 'open')
+        .where((i) => i.isOpen)
         .map((i) => i.id)
         .toSet();
     final digest = _Digest();

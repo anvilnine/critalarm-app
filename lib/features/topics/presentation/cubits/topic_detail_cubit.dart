@@ -195,7 +195,7 @@ class TopicDetailCubit extends Cubit<TopicDetailState> {
         : host.lastKnownAuthorization;
     final glance = glances?.of(topic.name, createdAt: topic.createdAt);
     final openIncidents = incidents
-        .where((i) => i.topic == topic.name && i.state == 'open')
+        .where((i) => i.topic == topic.name && i.isOpen)
         .toList();
     _copyOpen = _incidents.state.isReady ? const [] : openIncidents;
     final stage = _stageOf(
@@ -279,7 +279,7 @@ class TopicDetailCubit extends Cubit<TopicDetailState> {
         for (final i in _copyOpen)
           if (!ids.contains(i.id)) i,
       for (final i in ofTopic)
-        if (i.state == 'open') i,
+        if (i.isOpen) i,
     ];
     final openIds = [for (final i in open) i.id];
     if (listEquals(openIds, state.openIncidentIds)) return;
@@ -432,7 +432,7 @@ class TopicDetailCubit extends Cubit<TopicDetailState> {
 
     final openIncidents = _incidents.state
         .forTopic(topicName)
-        .where((i) => i.state == 'open')
+        .where((i) => i.isOpen)
         .toList();
 
     final stage = _stageOf(

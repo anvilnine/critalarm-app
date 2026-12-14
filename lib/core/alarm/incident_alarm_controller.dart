@@ -153,7 +153,10 @@ final class IncidentAlarmController {
     _alarming.remove(incidentId);
     // The incident is over, so no card replaces the one being taken down.
     await host.cancelAlarm(incidentId, handOverToStatusCard: false);
-    await host.endActivity(incidentId, state: _activityState(state));
+    await host.endActivity(
+      incidentId,
+      state: HandledElsewhereRule.wireName(state),
+    );
     await tokens?.forget(incidentId);
     _log('alarm_cancelled id=$incidentId state=${state.name}');
   }
@@ -269,7 +272,7 @@ final class IncidentAlarmController {
     }
     final applied = await host.applyRemoteState(
       incidentId,
-      _activityState(state),
+      HandledElsewhereRule.wireName(state),
       generation: generation.value,
       openedAt: incident?.openedAt,
       applyWhenNothing: true,
@@ -360,13 +363,6 @@ final class IncidentAlarmController {
       // Nothing to do. A ring left alone is the safe side.
     }
   }
-
-  static String _activityState(IncidentState state) => switch (state) {
-    IncidentState.open => 'open',
-    IncidentState.acked => 'acked',
-    IncidentState.closed => 'closed',
-    IncidentState.expired => 'expired',
-  };
 
   void _log(String message) => debugPrint('CritAlarmAlarm: $message');
 }
