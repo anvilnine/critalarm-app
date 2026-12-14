@@ -39,7 +39,7 @@ void main() {
   });
 
   group('ApiTopicRepository', () {
-    test('only a duplicate name becomes a topic conflict', () async {
+    test('a duplicate name in the mock becomes a topic conflict', () async {
       await topicRepo.createTopic(name: 'nas');
       final duplicate = await topicRepo.createTopic(name: 'nas');
       expect(duplicate.exceptionOrNull(), isA<TopicAlreadyExistsFailure>());

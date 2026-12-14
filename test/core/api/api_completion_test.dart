@@ -138,6 +138,18 @@ void main() {
     },
   );
 
+  test('a conflict without the duplicate code stays an API failure', () async {
+    final other = HttpApiClient(
+      MockClient((_) async => http.Response('{"error":"conflict"}', 409)),
+      sessions,
+    );
+    final result = await ApiTopicRepository(other).createTopic(name: 'prod');
+    expect(
+      result.exceptionOrNull(),
+      isA<ApiFailure>().having((f) => f.statusCode, 'status', 409),
+    );
+  });
+
   test(
     'poll uses ndjson, management auth and exclusive paging',
     () async {
