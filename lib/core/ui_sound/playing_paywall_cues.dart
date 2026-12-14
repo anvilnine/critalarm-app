@@ -4,7 +4,7 @@ import 'package:critalarm/core/platform/platform_capabilities.dart';
 import 'package:critalarm/core/ui_sound/intro_sound_flavour.dart';
 import 'package:critalarm/core/ui_sound/paywall_cues.dart';
 import 'package:critalarm/core/ui_sound/ui_sound_host.dart';
-import 'package:critalarm/design_system/haptics.dart';
+import 'package:critalarm/design/haptics.dart';
 import 'package:flutter/foundation.dart' show TargetPlatform;
 
 /// Whether this build has a native player for interface sounds. iOS and

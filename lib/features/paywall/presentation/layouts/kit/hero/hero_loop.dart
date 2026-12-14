@@ -1,6 +1,6 @@
+import 'package:critalarm/design/screen_clock.dart';
 import 'package:critalarm/features/paywall/domain/entities/paywall_preview_id.dart';
 import 'package:critalarm/features/paywall/presentation/layouts/kit/hero/hero_turns.dart';
-import 'package:critalarm/features/paywall/presentation/layouts/kit/paywall_clock.dart';
 
 export 'package:critalarm/features/paywall/presentation/layouts/kit/hero/hero_turns.dart';
 

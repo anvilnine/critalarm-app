@@ -1,9 +1,9 @@
 import 'package:critalarm/design/components/sheets.dart';
+import 'package:critalarm/design/motion.dart';
 import 'package:critalarm/design/tokens/colors.dart';
 import 'package:critalarm/design/tokens/curves.dart';
 import 'package:critalarm/design/tokens/durations.dart';
 import 'package:critalarm/design/tokens/radii.dart';
-import 'package:critalarm/design_system/motion.dart';
 import 'package:flutter/material.dart';
 
 /// What an [AppHighlightCard] is saying about the thing inside it.

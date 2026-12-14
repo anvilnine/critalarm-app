@@ -1,6 +1,6 @@
 import 'dart:math' as math;
 
-import 'package:critalarm/design_system/screen_clock.dart';
+import 'package:critalarm/design/screen_clock.dart';
 import 'package:flutter/foundation.dart';
 
 // The hero scene's ambient layer as a table of loops, worked out from one

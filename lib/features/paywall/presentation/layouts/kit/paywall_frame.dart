@@ -4,10 +4,10 @@ import 'package:critalarm/app/di.dart';
 import 'package:critalarm/core/ui_sound/paywall_cues.dart';
 import 'package:critalarm/design/design.dart';
 import 'package:critalarm/design/fold.dart';
+import 'package:critalarm/design/screen_clock.dart';
 import 'package:critalarm/design/size_class.dart';
 import 'package:critalarm/features/paywall/presentation/layouts/kit/paywall_buy_block.dart';
 import 'package:critalarm/features/paywall/presentation/layouts/kit/paywall_buy_cubit.dart';
-import 'package:critalarm/features/paywall/presentation/layouts/kit/paywall_clock.dart';
 import 'package:critalarm/features/paywall/presentation/layouts/kit/paywall_close_cross.dart';
 import 'package:critalarm/features/paywall/presentation/layouts/kit/paywall_cue_rules.dart';
 import 'package:critalarm/features/paywall/presentation/layouts/kit/paywall_frame_geometry.dart';
@@ -24,8 +24,8 @@ import 'package:go_router/go_router.dart';
 
 export 'package:critalarm/core/ui_sound/paywall_cues.dart'
     show PaywallEntranceCue;
+export 'package:critalarm/design/screen_clock.dart';
 export 'package:critalarm/features/paywall/presentation/layouts/kit/paywall_buy_block.dart';
-export 'package:critalarm/features/paywall/presentation/layouts/kit/paywall_clock.dart';
 export 'package:critalarm/features/paywall/presentation/layouts/kit/paywall_close_cross.dart';
 export 'package:critalarm/features/paywall/presentation/layouts/kit/paywall_cue_score.dart';
 export 'package:critalarm/features/paywall/presentation/layouts/kit/paywall_frame_geometry.dart';

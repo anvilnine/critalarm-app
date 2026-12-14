@@ -1,7 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:critalarm/design/design.dart';
-import 'package:critalarm/features/paywall/presentation/layouts/kit/paywall_clock.dart';
+import 'package:critalarm/design/screen_clock.dart';
 import 'package:flutter/material.dart';
 
 // What the scenes of the widgets, app icons and weekly check previews

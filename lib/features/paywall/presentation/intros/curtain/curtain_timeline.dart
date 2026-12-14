@@ -1,8 +1,8 @@
 import 'dart:math' as math;
 
 import 'package:critalarm/design/design.dart';
+import 'package:critalarm/design/screen_clock.dart';
 import 'package:critalarm/features/paywall/presentation/intros/intro_parts.dart';
-import 'package:critalarm/features/paywall/presentation/layouts/kit/paywall_clock.dart';
 import 'package:flutter/animation.dart';
 
 // The curtain call, as numbers. A closed curtain. The mascot peeks out

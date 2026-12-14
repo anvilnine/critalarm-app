@@ -68,7 +68,7 @@ import 'package:critalarm/core/api/mock_server.dart';
 import 'package:critalarm/core/app_icon/app_icon_host.dart';
 import 'package:critalarm/core/sound/sound_host.dart';
 import 'package:critalarm/design/design.dart';
-import 'package:critalarm/design_system/screen_clock.dart';
+import 'package:critalarm/design/screen_clock.dart';
 import 'package:critalarm/features/incidents/domain/alarm_style/alarm_style_choices.dart';
 import 'package:critalarm/features/incidents/domain/alarm_style/own_look_store.dart';
 import 'package:critalarm/features/settings/domain/personalize/look_deck_rules.dart';

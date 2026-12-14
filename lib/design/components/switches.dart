@@ -1,11 +1,11 @@
 import 'package:critalarm/design/components/sheets.dart';
+import 'package:critalarm/design/motion.dart';
 import 'package:critalarm/design/tokens/colors.dart';
 import 'package:critalarm/design/tokens/curves.dart';
 import 'package:critalarm/design/tokens/durations.dart';
 import 'package:critalarm/design/tokens/radii.dart';
 import 'package:critalarm/design/tokens/shadows.dart';
 import 'package:critalarm/design/tokens/typography.dart';
-import 'package:critalarm/design_system/motion.dart';
 import 'package:flutter/material.dart';
 
 /// Where a switch sits, which sets how it is drawn.

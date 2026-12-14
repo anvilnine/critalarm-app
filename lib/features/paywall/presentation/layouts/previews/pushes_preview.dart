@@ -2,8 +2,8 @@ import 'dart:math' as math;
 
 import 'package:critalarm/core/models/device_registration.dart';
 import 'package:critalarm/design/design.dart';
+import 'package:critalarm/design/screen_clock.dart';
 import 'package:critalarm/features/paywall/domain/entities/hosted_benefit.dart';
-import 'package:critalarm/features/paywall/presentation/layouts/kit/paywall_clock.dart';
 import 'package:critalarm/features/paywall/presentation/layouts/kit/paywall_preview_clock.dart';
 import 'package:critalarm/features/paywall/presentation/layouts/previews/limits_preview_clock.dart';
 import 'package:critalarm/features/paywall/presentation/layouts/previews/preview_glyph_tile.dart';

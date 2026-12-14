@@ -4,6 +4,7 @@ import 'package:critalarm/design/components/skeleton.dart';
 import 'package:critalarm/design/faces/face_state.dart';
 import 'package:critalarm/design/faces/face_tap_play.dart';
 import 'package:critalarm/design/faces/refresh_face.dart';
+import 'package:critalarm/design/motion.dart';
 import 'package:critalarm/design/size_class.dart';
 import 'package:critalarm/design/tokens/colors.dart';
 import 'package:critalarm/design/tokens/curves.dart';
@@ -11,7 +12,6 @@ import 'package:critalarm/design/tokens/durations.dart';
 import 'package:critalarm/design/tokens/radii.dart';
 import 'package:critalarm/design/tokens/spacing.dart';
 import 'package:critalarm/design/tokens/typography.dart';
-import 'package:critalarm/design_system/motion.dart';
 import 'package:flutter/material.dart';
 
 /// The face size an [AppStage] draws for a [requested] size on a display of

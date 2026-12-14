@@ -3,7 +3,7 @@ import 'dart:math' as math;
 
 import 'package:critalarm/core/l10n/upper_for_locale.dart';
 import 'package:critalarm/design/design.dart';
-import 'package:critalarm/design_system/screen_clock.dart';
+import 'package:critalarm/design/screen_clock.dart';
 import 'package:critalarm/features/settings/domain/personalize/widgets_page_rules.dart';
 import 'package:critalarm/features/settings/presentation/personalize/widgets/widgets_ring_motion.dart';
 import 'package:critalarm/gen/locale_keys.g.dart';
