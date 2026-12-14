@@ -49,10 +49,6 @@ class HistoryState {
   bool get isLoading => status == HistoryStatus.loading;
   bool get isEmpty => status == HistoryStatus.success && days.isEmpty;
 
-  /// Nothing has ever rung, so the filter is not what is hiding the list.
-  bool get isEmptyBeforeFilter =>
-      status == HistoryStatus.success && entries.isEmpty;
-
   /// There are alarms, but none of them survive the filter.
   bool get isEmptyAfterFilter =>
       status == HistoryStatus.success && entries.isNotEmpty && days.isEmpty;
@@ -64,9 +60,6 @@ class HistoryState {
 
   /// Fewer alarms than this fit on one screen, so the filter button hides.
   static const int filterMinEntries = 6;
-
-  int get alarmCount =>
-      days.fold(0, (total, day) => total + day.entries.length);
 
   /// The longest single ring in the window, for the line under the face.
   Duration? get longestRing {

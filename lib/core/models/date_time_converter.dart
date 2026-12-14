@@ -1,21 +1,5 @@
 import 'package:json_annotation/json_annotation.dart';
 
-/// Converts between dynamic JSON values (integer epoch seconds/ms, ISO strings)
-/// and [DateTime] instances.
-class DateTimeConverter implements JsonConverter<DateTime, dynamic> {
-  const DateTimeConverter();
-
-  @override
-  DateTime fromJson(dynamic json) {
-    final result = const NullableDateTimeConverter().fromJson(json);
-    if (result != null) return result;
-    throw ArgumentError('Cannot parse DateTime from $json');
-  }
-
-  @override
-  dynamic toJson(DateTime date) => date.toUtc().toIso8601String();
-}
-
 /// Converts between nullable dynamic JSON values and [DateTime?] instances.
 class NullableDateTimeConverter implements JsonConverter<DateTime?, dynamic> {
   const NullableDateTimeConverter();

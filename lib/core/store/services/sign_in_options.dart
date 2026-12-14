@@ -6,11 +6,3 @@ enum SignInProvider { apple, google }
 abstract interface class SignInOptions {
   List<SignInProvider> get providers;
 }
-
-/// [SignInOptions] as a fixed list.
-final class FixedSignInOptions implements SignInOptions {
-  const FixedSignInOptions(this.providers);
-
-  @override
-  final List<SignInProvider> providers;
-}
