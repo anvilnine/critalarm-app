@@ -56,7 +56,7 @@ class AppAmbientShell extends StatefulWidget {
     if (path.startsWith('/topics/')) {
       return AmbientAppProfiles.topicDetail(colors);
     }
-    if (path == '/alarm' || path.startsWith('/incidents/')) {
+    if (isAlarmPath(path)) {
       return AmbientAppProfiles.criticalAlarmRinging(colors);
     }
     // A full-screen Settings page off the root navigator.

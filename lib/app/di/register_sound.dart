@@ -1,3 +1,4 @@
+import 'package:critalarm/app/di/di_reads.dart';
 import 'package:critalarm/app/sound_lock_sync.dart';
 import 'package:critalarm/core/access/app_feature.dart';
 import 'package:critalarm/core/access/feature_access.dart';
@@ -14,8 +15,6 @@ import 'package:critalarm/core/sound/sound_peaks_cache.dart';
 import 'package:critalarm/core/storage/device_identity_store.dart';
 import 'package:critalarm/core/store/services/sound_pack_source.dart';
 import 'package:critalarm/core/store/services/store_services.dart';
-import 'package:critalarm/core/usecase/usecase.dart';
-import 'package:critalarm/features/onboarding/domain/usecases/get_onboarding_completed_usecase.dart';
 import 'package:critalarm/features/settings/data/services/sound_file_picker.dart';
 import 'package:critalarm/features/settings/domain/repositories/sound_file_picker.dart';
 import 'package:flutter/foundation.dart';
@@ -98,11 +97,7 @@ void registerIncomingAudio(GetIt getIt) {
       canImportSounds: () async =>
           (await getIt<SoundHost>().capabilities()).canImportSounds,
       readOwnSounds: () => ownSoundsOnceReady(getIt<FeatureAccess>()),
-      isOnboardingDone: () async =>
-          (await getIt<GetOnboardingCompletedUsecase>()(
-            const NoParams(),
-          )).getOrNull() ??
-          false,
+      isOnboardingDone: onboardingCompletedReader(getIt),
       isRinging: getIt<AlarmHost>().isRinging,
       discard: getIt<SoundFilePicker>().discard,
       platform: defaultTargetPlatform,

@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:critalarm/app/account_data.dart';
 import 'package:critalarm/app/challenge_flag_sync.dart';
+import 'package:critalarm/app/di/di_reads.dart';
 import 'package:critalarm/app/held_account_scope.dart';
 import 'package:critalarm/app/moved_phone_reset.dart';
 import 'package:critalarm/app/sound_lock_sync.dart';
@@ -98,8 +99,7 @@ void registerAccount(
         held: getIt<HeldSession>(),
         // The account this phone's registration is on: a current row is
         // saved under it, never under an account the server names.
-        readDeviceAccountId: () async =>
-            (await getIt<DeviceIdentityStore>().readOrCreate()).accountId,
+        readDeviceAccountId: deviceAccountIdReader(getIt),
       ),
     )
     ..registerLazySingleton<AccountRepository>(

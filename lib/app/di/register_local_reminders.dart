@@ -2,7 +2,6 @@ import 'package:critalarm/app/di/di_reads.dart';
 import 'package:critalarm/core/alarm/quiet_hours_store.dart';
 import 'package:critalarm/core/platform/platform_capabilities.dart';
 import 'package:critalarm/core/telemetry/local_reminder_analytics.dart';
-import 'package:critalarm/core/usecase/usecase.dart';
 import 'package:critalarm/features/account/domain/repositories/account_repository.dart';
 import 'package:critalarm/features/account/domain/repositories/identity_repository.dart';
 import 'package:critalarm/features/in_app_notices/domain/pro_ask_rules.dart';
@@ -10,7 +9,6 @@ import 'package:critalarm/features/in_app_notices/domain/repositories/in_app_not
 import 'package:critalarm/features/in_app_notices/domain/setup_gate.dart';
 import 'package:critalarm/features/incidents/domain/real_use.dart';
 import 'package:critalarm/features/incidents/domain/repositories/incident_repository.dart';
-import 'package:critalarm/features/incidents/domain/usecases/get_incidents_usecase.dart';
 import 'package:critalarm/features/incidents/domain/usecases/trigger_test_alarm_usecase.dart';
 import 'package:critalarm/features/local_reminders/data/native_local_reminder_scheduler.dart';
 import 'package:critalarm/features/local_reminders/data/noop_local_reminder_scheduler.dart';
@@ -32,7 +30,6 @@ import 'package:critalarm/features/onboarding/domain/real_ring/setup_test_ring.d
 import 'package:critalarm/features/paywall/domain/repositories/subscription_repository.dart';
 import 'package:critalarm/features/reliability/domain/proof/proof_log.dart';
 import 'package:critalarm/features/settings/domain/repositories/privacy_repository.dart';
-import 'package:critalarm/features/topics/domain/usecases/get_topics_usecase.dart';
 import 'package:flutter/foundation.dart';
 import 'package:get_it/get_it.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -67,11 +64,8 @@ void registerLocalReminders(GetIt getIt) {
         scheduler: getIt<LocalReminderScheduler>(),
         planStatus: getIt<PlanStatusSource>(),
         privacy: getIt<PrivacyRepository>(),
-        readTopics: () async =>
-            (await getIt<GetTopicsUsecase>()(const NoParams())).getOrNull(),
-        readIncidents: () async => (await getIt<GetIncidentsUsecase>()(
-          const GetIncidentsParams(limit: 50),
-        )).getOrNull(),
+        readTopics: repositoryTopicsReader(getIt),
+        readIncidents: reminderIncidentsReader(getIt),
         // A failed poll counts as "has messages": better to miss a reminder
         // than to nag about a topic that may be working.
         topicHasMessages: (topic) async =>
@@ -132,11 +126,8 @@ void registerLocalReminderCubits(GetIt getIt) {
     )
     ..registerFactory(
       () => ConfirmRingCubit(
-        readTopics: () async =>
-            (await getIt<GetTopicsUsecase>()(const NoParams())).getOrNull(),
-        readIncidents: () async => (await getIt<GetIncidentsUsecase>()(
-          const GetIncidentsParams(limit: 50),
-        )).getOrNull(),
+        readTopics: repositoryTopicsReader(getIt),
+        readIncidents: reminderIncidentsReader(getIt),
         triggerTest: getIt<TriggerTestAlarmUsecase>().call,
         store: getIt<LocalReminderStore>(),
         canTestNormalTopics: LocalReminderServerSupport.testsNormalTopics,
