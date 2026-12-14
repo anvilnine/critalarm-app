@@ -2,11 +2,8 @@ import 'dart:async';
 
 import 'package:critalarm/core/alarm/alarm_host.dart';
 import 'package:critalarm/core/models/incident.dart';
+import 'package:critalarm/core/models/topic.dart';
 import 'package:flutter/foundation.dart';
-
-/// The `max_ring_s` every topic starts with (api.md section 3.1). Used when
-/// the topic is not in the shared list, so an alarm still holds focus.
-const int defaultMaxRingS = 1800;
 
 /// True while at least one open incident is still inside its ring window.
 ///
@@ -44,7 +41,8 @@ bool _incidentFocused(
   // No opened time reads as under way: the incident is open and something
   // put it there.
   if (openedAt == null) return true;
-  final maxRingS = maxRingSeconds?.call(incident.topic) ?? defaultMaxRingS;
+  final maxRingS =
+      maxRingSeconds?.call(incident.topic) ?? Topic.defaultMaxRingS;
   return now.isBefore(openedAt.add(Duration(seconds: maxRingS)));
 }
 

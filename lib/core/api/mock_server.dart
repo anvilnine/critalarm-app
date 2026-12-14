@@ -233,8 +233,6 @@ class MockServer {
   /// `relay_content: none`, and this is what a failed fetch of them looks like.
   bool failIncidentFetch = false;
 
-  static final RegExp _topicRegex = RegExp(r'^[-_A-Za-z0-9]{1,64}$');
-
   String _nextId(String prefix) => '${prefix}_${++_counter}';
 
   /// When every seeded token was made. Fixed so a test can name it.
@@ -732,14 +730,14 @@ class MockServer {
   /// - token is returned ONCE on creation only.
   Topic createTopic({
     required String name,
-    bool critical = false,
-    int repeatIntervalS = 30,
-    int maxRingS = 1800,
-    int deskTimerS = 600,
-    String relayContent = 'none',
+    bool critical = Topic.defaultCritical,
+    int repeatIntervalS = Topic.defaultRepeatIntervalS,
+    int maxRingS = Topic.defaultMaxRingS,
+    int deskTimerS = Topic.defaultDeskTimerS,
+    String relayContent = Topic.defaultRelayContent,
     String? tokenName,
   }) {
-    if (!_topicRegex.hasMatch(name)) {
+    if (!isValidTopicName(name)) {
       throw const ApiException(
         statusCode: 400,
         message: 'invalid topic name',
@@ -1025,7 +1023,7 @@ class MockServer {
 
     final now = DateTime.now().toUtc();
     final topic = _topics[incident.topic];
-    final deskTimerS = topic?.deskTimerS ?? 600;
+    final deskTimerS = topic?.deskTimerS ?? Topic.defaultDeskTimerS;
     final deskTimerFiresAt = now.add(Duration(seconds: deskTimerS));
 
     final updated = incident.copyWith(
@@ -1112,7 +1110,7 @@ class MockServer {
     String? click,
     bool? markdown,
   }) {
-    if (!_topicRegex.hasMatch(topic)) {
+    if (!isValidTopicName(topic)) {
       throw const ApiException(
         statusCode: 400,
         message: 'invalid topic name',
@@ -2227,11 +2225,14 @@ class MockServer {
               ? jsonDecode(bodyString) as Map<String, dynamic>
               : <String, dynamic>{};
           final name = body['name'] as String? ?? '';
-          final critical = body['critical'] as bool? ?? false;
-          final repeatIntervalS = body['repeat_interval_s'] as int? ?? 30;
-          final maxRingS = body['max_ring_s'] as int? ?? 1800;
-          final deskTimerS = body['desk_timer_s'] as int? ?? 600;
-          final relayContent = body['relay_content'] as String? ?? 'none';
+          final critical = body['critical'] as bool? ?? Topic.defaultCritical;
+          final repeatIntervalS =
+              body['repeat_interval_s'] as int? ?? Topic.defaultRepeatIntervalS;
+          final maxRingS = body['max_ring_s'] as int? ?? Topic.defaultMaxRingS;
+          final deskTimerS =
+              body['desk_timer_s'] as int? ?? Topic.defaultDeskTimerS;
+          final relayContent =
+              body['relay_content'] as String? ?? Topic.defaultRelayContent;
 
           final topic = createTopic(
             name: name,

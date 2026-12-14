@@ -1,3 +1,4 @@
+import 'package:critalarm/core/models/topic.dart';
 import 'package:flutter/foundation.dart';
 
 /// The most rows the picture shows younger than the Free window, and past it.
@@ -37,7 +38,6 @@ class HistoryOwn {
     'hbe': _write(beyond),
   };
 
-  static final RegExp _topic = RegExp(r'^[a-z0-9_-]{1,64}$');
   static final RegExp _age = RegExp(r'^[0-9]{1,4}$');
 
   static String _write(List<HistoryOwnRow> rows) =>
@@ -51,7 +51,7 @@ class HistoryOwn {
       if (at <= 0) continue;
       final topic = part.substring(0, at).trim().toLowerCase();
       final age = part.substring(at + 1);
-      if (!_topic.hasMatch(topic) || !_age.hasMatch(age)) continue;
+      if (!isValidTopicName(topic) || !_age.hasMatch(age)) continue;
       rows.add(HistoryOwnRow(topic, int.parse(age)));
       if (rows.length == max) break;
     }

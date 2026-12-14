@@ -1,3 +1,4 @@
+import 'package:critalarm/core/models/topic.dart';
 import 'package:flutter/foundation.dart';
 
 /// What the screen that opened the critical limit paywall knows, so the
@@ -40,14 +41,13 @@ class PaywallLeadFacts {
   }
 
   static final RegExp _digits = RegExp(r'^[0-9]{1,3}$');
-  static final RegExp _topic = RegExp(r'^[a-z0-9_-]{1,64}$');
 
   static int? _count(String? value) =>
       value != null && _digits.hasMatch(value) ? int.parse(value) : null;
 
   static String? _name(String? value) {
     final name = value?.trim().toLowerCase();
-    return name != null && _topic.hasMatch(name) ? name : null;
+    return name != null && isValidTopicName(name) ? name : null;
   }
 
   @override

@@ -11,11 +11,11 @@ import 'package:flutter/foundation.dart';
 class CreateTopicParams {
   const CreateTopicParams({
     required this.name,
-    this.critical = false,
-    this.repeatIntervalS = 30,
-    this.maxRingS = 1800,
-    this.deskTimerS = 600,
-    this.relayContent = 'none',
+    this.critical = Topic.defaultCritical,
+    this.repeatIntervalS = Topic.defaultRepeatIntervalS,
+    this.maxRingS = Topic.defaultMaxRingS,
+    this.deskTimerS = Topic.defaultDeskTimerS,
+    this.relayContent = Topic.defaultRelayContent,
     this.tokenName,
   });
 

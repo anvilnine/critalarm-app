@@ -1,4 +1,5 @@
 import 'package:critalarm/core/models/incident.dart';
+import 'package:critalarm/core/models/topic.dart';
 import 'package:critalarm/features/in_app_notices/domain/missed_alarm_notice_rule.dart';
 import 'package:critalarm/features/onboarding/domain/setup_use/setup_use.dart';
 import 'package:critalarm/features/reliability/domain/entities/reliability_check.dart';
@@ -10,9 +11,6 @@ import 'package:flutter/foundation.dart';
 
 /// How long the list can go without a message before the card says so.
 const Duration quietAfter = Duration(days: 7);
-
-/// The desk timer length used when the topic is not known.
-const int defaultDeskTimerS = 600;
 
 /// An alarm that is sounding.
 @immutable
@@ -66,7 +64,7 @@ class AcknowledgedFact {
   /// not send it gets `ackedAt` plus [deskTimerS].
   static AcknowledgedFact? fromIncident(
     Incident incident, {
-    int deskTimerS = defaultDeskTimerS,
+    int deskTimerS = Topic.defaultDeskTimerS,
   }) {
     if (!incident.isAcked) return null;
     final ackedAt = incident.ackedAt;
