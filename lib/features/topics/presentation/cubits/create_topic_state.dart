@@ -1,6 +1,6 @@
 import 'package:critalarm/core/alarm/alarm_host.dart';
 import 'package:critalarm/core/failures/cap_reached.dart';
-import 'package:critalarm/features/topics/domain/entities/topic.dart';
+import 'package:critalarm/core/models/topic.dart';
 import 'package:critalarm/features/topics/domain/first_topic_rules.dart';
 import 'package:critalarm/features/topics/domain/tool_template.dart';
 import 'package:flutter/foundation.dart';

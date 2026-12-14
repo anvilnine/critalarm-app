@@ -1,6 +1,6 @@
 import 'package:critalarm/core/failures/failure.dart';
+import 'package:critalarm/core/models/incident.dart';
 import 'package:critalarm/core/result/result.dart';
-import 'package:critalarm/features/incidents/domain/entities/incident.dart';
 import 'package:critalarm/features/incidents/domain/usecases/acknowledge_incident_usecase.dart';
 import 'package:critalarm/features/incidents/domain/usecases/close_incident_usecase.dart';
 import 'package:critalarm/features/onboarding/domain/real_ring/setup_test_ring.dart';

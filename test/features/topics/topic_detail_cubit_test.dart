@@ -10,6 +10,7 @@ import 'package:critalarm/core/api/mock_server.dart';
 import 'package:critalarm/core/failures/failure.dart';
 import 'package:critalarm/core/models/device_registration.dart';
 import 'package:critalarm/core/models/message.dart' as wire;
+import 'package:critalarm/core/models/topic.dart';
 import 'package:critalarm/core/result/result.dart';
 import 'package:critalarm/core/storage/device_identity_store.dart';
 import 'package:critalarm/design/faces/face_state.dart';
@@ -18,7 +19,6 @@ import 'package:critalarm/features/incidents/data/repositories/api_incident_repo
 import 'package:critalarm/features/incidents/domain/repositories/incident_repository.dart';
 import 'package:critalarm/features/incidents/domain/usecases/get_incidents_usecase.dart';
 import 'package:critalarm/features/topics/data/repositories/api_topic_repository.dart';
-import 'package:critalarm/features/topics/domain/entities/topic.dart';
 import 'package:critalarm/features/topics/domain/repositories/topic_repository.dart';
 import 'package:critalarm/features/topics/domain/usecases/get_topics_usecase.dart';
 import 'package:critalarm/features/topics/domain/usecases/update_topic_usecase.dart';

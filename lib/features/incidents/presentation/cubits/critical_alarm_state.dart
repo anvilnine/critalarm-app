@@ -1,6 +1,6 @@
+import 'package:critalarm/core/models/incident.dart';
 import 'package:critalarm/design/faces/face_state.dart';
 import 'package:critalarm/design/tokens/colors.dart';
-import 'package:critalarm/features/incidents/domain/entities/incident.dart';
 import 'package:critalarm/features/incidents/domain/setup_test_kind.dart';
 import 'package:flutter/foundation.dart';
 

@@ -6,6 +6,7 @@ import 'package:critalarm/core/access/own_server.dart';
 import 'package:critalarm/core/format/date_label.dart';
 import 'package:critalarm/core/format/number_format.dart';
 import 'package:critalarm/core/models/incident.dart';
+import 'package:critalarm/core/models/topic.dart';
 import 'package:critalarm/core/storage/api_session_store.dart';
 import 'package:critalarm/core/usecase/usecase.dart';
 import 'package:critalarm/design/faces/face_state.dart';
@@ -24,7 +25,6 @@ import 'package:critalarm/features/search/domain/usecases/clear_recent_searches_
 import 'package:critalarm/features/search/domain/usecases/get_docs_index_usecase.dart';
 import 'package:critalarm/features/search/domain/usecases/get_recent_searches_usecase.dart';
 import 'package:critalarm/features/search/presentation/cubits/search_state.dart';
-import 'package:critalarm/features/topics/domain/entities/topic.dart';
 import 'package:critalarm/gen/locale_keys.g.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';

@@ -1,6 +1,6 @@
+import 'package:critalarm/core/models/topic.dart';
 import 'package:critalarm/core/models/topic_token.dart';
 import 'package:critalarm/core/result/result.dart';
-import 'package:critalarm/features/topics/domain/entities/topic.dart';
 
 /// Domain contract for managing topics on the server.
 abstract interface class TopicRepository {

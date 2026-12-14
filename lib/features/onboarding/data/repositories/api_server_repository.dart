@@ -4,9 +4,9 @@ import 'package:critalarm/core/api/management_credential_probe.dart';
 import 'package:critalarm/core/api/network_fault.dart';
 import 'package:critalarm/core/api/repository_failure.dart';
 import 'package:critalarm/core/failures/failure.dart';
+import 'package:critalarm/core/models/device_registration.dart';
+import 'package:critalarm/core/models/server_info.dart';
 import 'package:critalarm/core/result/result.dart';
-import 'package:critalarm/features/onboarding/domain/entities/device_registration.dart';
-import 'package:critalarm/features/onboarding/domain/entities/server_info.dart';
 import 'package:critalarm/features/onboarding/domain/repositories/server_repository.dart';
 
 /// Reads server info and registers devices through [ApiClient].

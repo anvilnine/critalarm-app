@@ -1,11 +1,11 @@
 import 'package:critalarm/core/api/api_client.dart';
 import 'package:critalarm/core/api/repository_failure.dart';
 import 'package:critalarm/core/api/stale_account_exception.dart';
+import 'package:critalarm/core/models/incident.dart';
+import 'package:critalarm/core/models/message.dart';
 import 'package:critalarm/core/models/send_result.dart';
 import 'package:critalarm/core/result/result.dart';
 import 'package:critalarm/core/store/local_store.dart';
-import 'package:critalarm/features/incidents/domain/entities/incident.dart';
-import 'package:critalarm/features/incidents/domain/entities/message.dart';
 import 'package:critalarm/features/incidents/domain/repositories/held_archive.dart';
 import 'package:critalarm/features/incidents/domain/repositories/incident_repository.dart';
 
