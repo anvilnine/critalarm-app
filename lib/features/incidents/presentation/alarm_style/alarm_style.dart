@@ -199,7 +199,7 @@ class AlarmRingingLook extends AlarmStageLook {
   /// the quiet buttons do: `alarmStyleContrast` checks both.
   final AppButtonVariant acknowledgeButton;
 
-  /// The treatment of "Silence" and "Read the full message".
+  /// The treatment of "Silence" and "Read message".
   final AppButtonVariant quietButton;
 
   /// A thin edge around the two quiet buttons, for a look whose wash
