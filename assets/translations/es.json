@@ -1058,7 +1058,7 @@
     "desk_timer_hint": "Volverá a sonar en {minutes} min si no tocas \"En mi escritorio\".",
     "open_topic_button": "Abrir {topic}",
     "back_to_topics_button": "Volver a los temas",
-    "read_message_button": "Leer el mensaje completo",
+    "read_message_button": "Leer mensaje",
     "screen_title": "Alarma",
     "loading_title": "Cargando la alarma",
     "no_alarm_title": "No hay nada sonando",

@@ -525,6 +525,7 @@ class _AppScreenScaffoldState extends State<AppScreenScaffold> {
     // A backing from the scope is the blur with a fade of the canvas colour
     // over it. A backing the screen asked for itself stays solid.
     const backingConfig = BarBackingConfig.defaults;
+    final bottomStyle = scope?.bottomStyle ?? backingConfig.bottom;
     final isScoped = widget.barBacking == null && backing != null;
 
     final paneWidth = columns.listWidth;
@@ -666,13 +667,13 @@ class _AppScreenScaffoldState extends State<AppScreenScaffold> {
           children: [
             if (widget.withEdgeBlur)
               _BarBlur(
-                style: backingConfig.bottom,
+                style: bottomStyle,
                 amount: amount,
                 bar: bar,
                 isTop: false,
               ),
             _BarTint(
-              style: backingConfig.bottom,
+              style: bottomStyle,
               color: backing!,
               amount: amount,
               bar: bar,
@@ -1344,11 +1345,18 @@ class AppBarBackingScope extends InheritedWidget {
     this.barOverTop,
     this.quietEdgeAtRest = true,
     this.barReach,
+    this.bottomStyle,
     super.key,
   });
 
   /// The colour of the canvas behind the screens.
   final Color color;
+
+  /// How the pinned bottom bar is backed while a row is under it, in place
+  /// of the light blur every other screen has. Null keeps that one. The
+  /// ringing alarm asks for a solid band with a long fade above it, so no
+  /// line of a long message shows between its buttons.
+  final BarBackingStyle? bottomStyle;
 
   /// The most the system text size may grow what is in the top bar. Null
   /// leaves the top bar the full scale.
@@ -1381,7 +1389,8 @@ class AppBarBackingScope extends InheritedWidget {
       topBarMaxTextScale != oldWidget.topBarMaxTextScale ||
       barOverTop != oldWidget.barOverTop ||
       quietEdgeAtRest != oldWidget.quietEdgeAtRest ||
-      barReach != oldWidget.barReach;
+      barReach != oldWidget.barReach ||
+      bottomStyle != oldWidget.bottomStyle;
 }
 
 /// Hands over how tall its child came out, once per change.
@@ -1604,9 +1613,13 @@ class _BarBacking extends StatelessWidget {
     required this.color,
     required this.solid,
     required this.isTop,
+    this.edge = AppScreenScaffold._backingEdge,
   });
 
   final Color color;
+
+  /// How far the soft edge runs past the solid part.
+  final double edge;
 
   /// Height of the fully solid part, measured from the edge of the display.
   final double solid;
@@ -1614,7 +1627,7 @@ class _BarBacking extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final edge = DecoratedBox(
+    final soft = DecoratedBox(
       decoration: BoxDecoration(
         gradient: LinearGradient(
           begin: isTop ? Alignment.topCenter : Alignment.bottomCenter,
@@ -1622,10 +1635,7 @@ class _BarBacking extends StatelessWidget {
           colors: [color, color.withValues(alpha: 0)],
         ),
       ),
-      child: const SizedBox(
-        height: AppScreenScaffold._backingEdge,
-        width: double.infinity,
-      ),
+      child: SizedBox(height: edge, width: double.infinity),
     );
     final block = ColoredBox(
       color: color,
@@ -1634,7 +1644,7 @@ class _BarBacking extends StatelessWidget {
     return IgnorePointer(
       child: Column(
         mainAxisSize: MainAxisSize.min,
-        children: isTop ? [block, edge] : [edge, block],
+        children: isTop ? [block, soft] : [soft, block],
       ),
     );
   }
@@ -1741,7 +1751,13 @@ class _BarTint extends StatelessWidget {
     if (style == null || style.mode == BarBackingMode.solid) {
       return Opacity(
         opacity: amount,
-        child: _BarBacking(color: color, solid: bar, isTop: isTop),
+        // A style's fade sets how long the soft edge above the band runs.
+        child: _BarBacking(
+          color: color,
+          solid: bar,
+          isTop: isTop,
+          edge: style?.fadeLength ?? AppScreenScaffold._backingEdge,
+        ),
       );
     }
     final peak = style.gradientPeak * amount;

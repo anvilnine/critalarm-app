@@ -36,7 +36,10 @@ Rect? _painted(Finder finder) {
   return null;
 }
 
-Rect? _button(String label) => _painted(find.widgetWithText(AppButton, label));
+// By the button's label, not its text: the round icons in bar B draw none.
+Rect? _button(String label) => _painted(
+  find.byWidgetPredicate((w) => w is AppButton && w.label == label),
+);
 
 /// Lines of `(text, failed)` for the ringing screen in a window of
 /// [window], or an empty list when no ringing screen is on screen.

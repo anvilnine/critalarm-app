@@ -1058,7 +1058,7 @@
     "desk_timer_hint": "Sonne à nouveau dans {minutes} min si vous ne touchez pas « À mon bureau ».",
     "open_topic_button": "Ouvrir {topic}",
     "back_to_topics_button": "Retour aux topics",
-    "read_message_button": "Lire le message complet",
+    "read_message_button": "Lire le message",
     "screen_title": "Alarme",
     "loading_title": "Chargement de l’alarme",
     "no_alarm_title": "Rien ne sonne",

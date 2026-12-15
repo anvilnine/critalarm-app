@@ -1046,7 +1046,7 @@
     "desk_timer_hint": "'자리에 왔어요'를 누르지 않으면 {minutes}분 후 다시 울려요.",
     "open_topic_button": "{topic} 열기",
     "back_to_topics_button": "토픽으로 돌아가기",
-    "read_message_button": "메시지 전체 읽기",
+    "read_message_button": "메시지 읽기",
     "screen_title": "알람",
     "loading_title": "알람을 불러오고 있어요",
     "no_alarm_title": "울리는 알람이 없어요",

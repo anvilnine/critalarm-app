@@ -1058,7 +1058,7 @@
     "desk_timer_hint": "Toca de novo em {minutes} min, a menos que você toque em \"Estou no computador\".",
     "open_topic_button": "Abrir {topic}",
     "back_to_topics_button": "Voltar para os tópicos",
-    "read_message_button": "Ler a mensagem completa",
+    "read_message_button": "Ler mensagem",
     "screen_title": "Alarme",
     "loading_title": "Carregando o alarme",
     "no_alarm_title": "Nada está tocando",

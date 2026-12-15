@@ -42,6 +42,13 @@ abstract interface class TelemetryGate {
   /// `onboarding_offer`, as the raw JSON text. Empty when none has been set
   /// or fetched yet. Answers at once and never waits for the network.
   String get onboardingOfferJson;
+
+  /// The bottom bar the ringing alarm shows, `a` or `b`, from what Remote
+  /// Config holds under `alarm_bar`. `a` unless the user turned analytics
+  /// on and the value is `b`, so before the first fetch, with analytics off
+  /// and where the bar is fixed it is `a`. Answers at once with what is
+  /// already activated and never waits for the network.
+  String get alarmBar;
 }
 
 /// A no-op implementation of [TelemetryGate] used for testing or fallback.
@@ -49,7 +56,11 @@ class NoopTelemetryGate implements TelemetryGate {
   const NoopTelemetryGate({
     this.onboardingFlowJson = '',
     this.onboardingOfferJson = '',
+    this.alarmBar = 'a',
   });
+
+  @override
+  final String alarmBar;
 
   @override
   final String onboardingOfferJson;

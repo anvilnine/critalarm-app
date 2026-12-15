@@ -25,7 +25,12 @@ class FirebaseTelemetryGate implements TelemetryGate {
     this.remoteConfig,
     this.collectionAllowed = true,
     this.isWeb = false,
+    this.fixesAlarmBar = false,
   });
+
+  /// Whether this run always shows the alarm bar `a`, whatever Remote
+  /// Config says: on web and on the Mac, where the test does not run.
+  final bool fixesAlarmBar;
 
   final FirebaseApp? app;
   final FirebaseOptions? options;
@@ -44,10 +49,16 @@ class FirebaseTelemetryGate implements TelemetryGate {
   static const Duration minimumFetchInterval = Duration(hours: 1);
   static const String onboardingFlowKey = 'onboarding_flow';
   static const String onboardingOfferKey = 'onboarding_offer';
+  static const String alarmBarKey = 'alarm_bar';
+
+  /// The user property that carries [alarmBar], so ring and acknowledge
+  /// events can be split by it.
+  static const String alarmBarProperty = 'alarm_bar';
 
   static const Map<String, dynamic> remoteConfigDefaults = {
     onboardingFlowKey: '',
     onboardingOfferKey: '',
+    alarmBarKey: '',
   };
 
   bool _isInitialized = false;
@@ -152,6 +163,10 @@ class FirebaseTelemetryGate implements TelemetryGate {
     try {
       if (enabled) {
         await analytics?.setAnalyticsCollectionEnabled(true);
+        await analytics?.setUserProperty(
+          name: alarmBarProperty,
+          value: alarmBar,
+        );
       } else {
         await analytics?.setAnalyticsCollectionEnabled(false);
         await analytics?.resetAnalyticsData();
@@ -226,6 +241,17 @@ class FirebaseTelemetryGate implements TelemetryGate {
       return remoteConfig?.getString(onboardingFlowKey) ?? '';
     } on Object catch (_) {
       return '';
+    }
+  }
+
+  @override
+  String get alarmBar {
+    if (fixesAlarmBar || !_analyticsEnabled) return 'a';
+    try {
+      final value = remoteConfig?.getString(alarmBarKey) ?? '';
+      return value.trim().toLowerCase() == 'b' ? 'b' : 'a';
+    } on Object catch (_) {
+      return 'a';
     }
   }
 

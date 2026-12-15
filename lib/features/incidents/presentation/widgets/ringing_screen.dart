@@ -2,15 +2,18 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:critalarm/core/models/incident.dart';
+import 'package:critalarm/design/components/bar_backing.dart';
 import 'package:critalarm/design/design.dart';
 import 'package:critalarm/design/fold.dart';
 import 'package:critalarm/design/size_class.dart';
 import 'package:critalarm/features/history/presentation/history_formatting.dart';
+import 'package:critalarm/features/incidents/domain/alarm_bar.dart';
 import 'package:critalarm/features/incidents/domain/ringing_layout_rules.dart';
 import 'package:critalarm/features/incidents/presentation/alarm_screen_reader.dart';
 import 'package:critalarm/features/incidents/presentation/alarm_style/alarm_style.dart';
 import 'package:critalarm/features/incidents/presentation/alarm_style/alarm_style_scope.dart';
 import 'package:critalarm/features/incidents/presentation/cubits/critical_alarm_state.dart';
+import 'package:critalarm/features/incidents/presentation/widgets/alarm_bottom_bar.dart';
 import 'package:critalarm/gen/locale_keys.g.dart';
 import 'package:easy_localization/easy_localization.dart' hide TextDirection;
 import 'package:flutter/material.dart';
@@ -157,18 +160,18 @@ double ringingBookLiftFor({
   required double paneHeight,
   required double textScale,
   required double cardHeight,
-  int pinnedButtons = 3,
+  AlarmBar bar = AlarmBar.a,
 }) {
   final room =
       paneHeight -
-      ringingBarHeightFor(textScale: textScale, pinnedButtons: pinnedButtons) -
+      ringingAlarmBarHeightFor(textScale: textScale, bar: bar) -
       ringingBarClearance -
       16;
   return math.max(0, (room - cardHeight) / 2).toDouble();
 }
 
-/// The ringing takeover: pulse rings, face, incident detail, and the two
-/// pinned actions (acknowledge and snooze).
+/// The ringing takeover: pulse rings, face, incident detail, and the
+/// pinned bottom bar ("I'm up", Silence and Read message).
 ///
 /// It draws and nothing else. What a button does comes in as a callback,
 /// so the alarm screen and the Personalize preview build the same widget:
@@ -178,7 +181,7 @@ double ringingBookLiftFor({
 /// How it looks comes from the [AlarmStyleScope] above it: the type, the
 /// treatment of the buttons, the pulse ring and the largest face. Nothing
 /// a look can reach moves a button, renames it or changes the order a
-/// screen reader walks.
+/// screen reader walks. How the buttons are arranged is the [bar].
 class RingingScreen extends StatelessWidget {
   const RingingScreen({
     required this.state,
@@ -188,10 +191,15 @@ class RingingScreen extends StatelessWidget {
     required this.onSilence,
     required this.onReadMessage,
     required this.onSelectAlarm,
+    this.bar = AlarmBar.a,
     super.key,
   });
 
   final CriticalAlarmState state;
+
+  /// Which of the two bottom bars to draw. The caller reads it, so this
+  /// screen never asks Remote Config for anything.
+  final AlarmBar bar;
   final AppColors colors;
   final GlobalKey ackButtonKey;
 
@@ -201,7 +209,7 @@ class RingingScreen extends StatelessWidget {
   /// "Silence".
   final VoidCallback onSilence;
 
-  /// "Read the full message". Null draws the button with nothing to open.
+  /// "Read message". Null draws the button with nothing to open.
   final VoidCallback? onReadMessage;
 
   /// A row picked in the sheet that lists the other open alarms.
@@ -228,6 +236,15 @@ class RingingScreen extends StatelessWidget {
   // start pane and before Silence.
   static const _orderCard = OrdinalSortKey(1.5);
 
+  /// Behind the bottom bar while the message runs under it: a solid band of
+  /// the canvas with a 72 high fade above it.
+  static final BarBackingStyle _barBacking = BarBackingStyle(
+    mode: BarBackingMode.solid,
+    blurSigma: 0,
+    fadeLength: 72,
+    gradientPeak: 1,
+  );
+
   @override
   Widget build(BuildContext context) {
     final layout = ringingLayoutFor(
@@ -241,17 +258,15 @@ class RingingScreen extends StatelessWidget {
       colors,
       Theme.of(context).brightness,
     );
-    final bottomBar = _buttons(
-      look,
-      quietEdge,
-      quietSideBySide: layout == RingingLayout.cover,
-    );
+    final bottomBar = _buttons(look, quietEdge);
 
-    // The message scrolls under the pinned buttons when it is longer than
-    // the screen. While it does, the buttons get a backing in the canvas
-    // colour, so no line of it shows through a tinted button.
+    // The message scrolls under the pinned bar when it is longer than the
+    // screen. While it does, the bar gets a solid band of the canvas colour
+    // with a soft edge above it, so no line of it shows through a tinted
+    // button or between two of them.
     return AppBarBackingScope(
       color: colors.canvas,
+      bottomStyle: _barBacking,
       child: switch (layout) {
         RingingLayout.tall => _tall(look, bottomBar),
         RingingLayout.sideways => _wide(context, look, bottomBar),
@@ -263,93 +278,39 @@ class RingingScreen extends StatelessWidget {
     );
   }
 
-  /// "I'm up", Silence and Read the full message, in that order of weight.
-  ///
-  /// [quietSideBySide] puts the two quiet pills in one row under "I'm up",
-  /// for a cover screen too short for three rows above the card.
-  Widget _buttons(
-    AlarmRingingLook look,
-    Color? quietEdge, {
-    bool quietSideBySide = false,
-  }) {
-    // Silence is not an acknowledge. The noise stops, the incident stays
-    // open, and the phone sets its own next ring for the same id.
-    // No stroke: I'm up is the answer and this is the quiet one. It is
-    // still a full-size pill, in a tint of the canvas.
-    final silence = Semantics(
-      sortKey: _orderSilence,
-      child: _quietEdge(
-        quietEdge,
-        AppButton(
-          label: LocaleKeys.critical_alarm_silence_ringing_button.tr(),
-          variant: look.quietButton,
-          isFullWidth: true,
-          onPressed: onSilence,
-        ),
-      ),
+  /// The error toast, when there is one, over the bottom bar.
+  Widget _buttons(AlarmRingingLook look, Color? quietEdge) {
+    final bar = AlarmBottomBar(
+      bar: this.bar,
+      look: look,
+      quietEdge: quietEdge,
+      ackButtonKey: ackButtonKey,
+      isAcknowledging: state.isAcknowledging,
+      onAcknowledge: onAcknowledge,
+      onSilence: onSilence,
+      onReadMessage: onReadMessage,
+      // Hidden for a setup test, which is known by its incident id and never
+      // by a topic name. The phone-only test's topic is on no server, and
+      // the server-sent test rings halfway through setup, where a topic
+      // screen would be a detour out of it.
+      showsReadMessage: !state.ackedExits.isSetupTest,
+      acknowledgeOrder: _orderAcknowledge,
+      silenceOrder: _orderSilence,
+      readMessageOrder: _orderReadMessage,
     );
-    // Hidden for a setup test, which is known by its incident id and never
-    // by a topic name. The phone-only test's topic is on no server, and
-    // the server-sent test rings halfway through setup, where a topic
-    // screen would be a detour out of it.
-    // The same quiet pill as Silence. With a stroke it would outrank
-    // it, and the order of weight is I'm up, Silence, then this.
-    final readMessage = state.ackedExits.isSetupTest
-        ? null
-        : Semantics(
-            sortKey: _orderReadMessage,
-            child: _quietEdge(
-              quietEdge,
-              AppButton(
-                label: LocaleKeys.critical_alarm_read_message_button.tr(),
-                variant: look.quietButton,
-                isFullWidth: true,
-                // Reading is not acknowledging, so this leaves the alarm
-                // ringing and takes the user to the messages on the topic.
-                onPressed: onReadMessage,
-              ),
-            ),
-          );
+    if (state.errorMessage == null) return bar;
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        if (state.errorMessage != null) ...[
-          Semantics(
-            sortKey: _orderError,
-            child: AppToast(
-              faceState: FaceState.worried,
-              message: state.errorMessage,
-            ),
-          ),
-          const SizedBox(height: 8),
-        ],
         Semantics(
-          key: ackButtonKey,
-          sortKey: _orderAcknowledge,
-          child: AppButton(
-            label: LocaleKeys.critical_alarm_acknowledge_button.tr(),
-            variant: look.acknowledgeButton,
-            isFullWidth: true,
-            isLoading: state.isAcknowledging,
-            onPressed: onAcknowledge,
+          sortKey: _orderError,
+          child: AppToast(
+            faceState: FaceState.worried,
+            message: state.errorMessage,
           ),
         ),
         const SizedBox(height: 8),
-        if (quietSideBySide && readMessage != null)
-          Row(
-            children: [
-              Expanded(child: silence),
-              const SizedBox(width: 8),
-              Expanded(child: readMessage),
-            ],
-          )
-        else ...[
-          silence,
-          if (readMessage != null) ...[
-            const SizedBox(height: 8),
-            readMessage,
-          ],
-        ],
+        bar,
       ],
     );
   }
@@ -397,7 +358,7 @@ class RingingScreen extends StatelessWidget {
 
   /// A wide window: two columns centred in it, [ringingExpandedMaxWidth]
   /// across at most. The face on the start side, and on the end side the
-  /// lines, the card and the three buttons right under it, so the answer
+  /// lines, the card and the bottom bar right under it, so the answer
   /// sits next to the message it answers. The group centres vertically.
   /// The card takes the height the rest leaves and scrolls inside itself,
   /// so a long message never pushes "I'm up" off the window.
@@ -490,9 +451,8 @@ class RingingScreen extends StatelessWidget {
 
   /// The Razr cover, about 384 square. The face at [ringingCoverFaceSize]
   /// beside the word, topic and ringing time, the card with the title only
-  /// under them, and the buttons pinned at the bottom: "I'm up" across the
-  /// screen, Silence and Read the full message side by side under it. A
-  /// screen reader still hears the whole message on the card.
+  /// under them, and the bottom bar pinned at the bottom. A screen reader
+  /// still hears the whole message on the card.
   Widget _cover(AlarmRingingLook look, Widget buttons) {
     return AppScreenScaffold(
       hasTabBar: false,
@@ -592,9 +552,9 @@ class RingingScreen extends StatelessWidget {
                     0,
                     media.size.height -
                         media.padding.vertical -
-                        ringingBarHeightFor(
+                        ringingAlarmBarHeightFor(
                           textScale: media.textScaler.scale(16) / 16,
-                          pinnedButtons: state.ackedExits.isSetupTest ? 2 : 3,
+                          bar: bar,
                         ) -
                         ringingBarClearance -
                         16 -
@@ -661,13 +621,13 @@ class RingingScreen extends StatelessWidget {
       paneHeight: media.size.height - media.padding.vertical,
       textScale: media.textScaler.scale(16) / 16,
       cardHeight: card.height,
-      pinnedButtons: state.ackedExits.isSetupTest ? 2 : 3,
+      bar: bar,
     );
   }
 
   /// A foldable held like a laptop. The top half holds the face at
   /// [ringingTabletopFaceSize] beside the lines and the card. The bottom
-  /// half, the one lying on the table, holds the three buttons. The card
+  /// half, the one lying on the table, holds the bottom bar. The card
   /// scrolls inside itself when the half is too short for it.
   Widget _tabletop(AlarmRingingLook look, Widget buttons) {
     return AppScreenScaffold(
@@ -718,14 +678,14 @@ class RingingScreen extends StatelessWidget {
       bottomBar: Builder(
         builder: (context) {
           final media = MediaQuery.of(context);
-          final bar = ringingBarHeightFor(
+          final barHeight = ringingAlarmBarHeightFor(
             textScale: media.textScaler.scale(16) / 16,
-            pinnedButtons: state.ackedExits.isSetupTest ? 2 : 3,
+            bar: bar,
           );
           final lift = math
               .max(
                 0,
-                (media.size.height - media.padding.vertical - bar) / 2 -
+                (media.size.height - media.padding.vertical - barHeight) / 2 -
                     AppScreenScaffold.bottomBarGap,
               )
               .toDouble();
@@ -754,9 +714,9 @@ class RingingScreen extends StatelessWidget {
           0,
           media.size.height -
               media.padding.vertical -
-              ringingBarHeightFor(
+              ringingAlarmBarHeightFor(
                 textScale: media.textScaler.scale(16) / 16,
-                pinnedButtons: state.ackedExits.isSetupTest ? 2 : 3,
+                bar: bar,
               ) -
               ringingBarClearance,
         )
@@ -807,31 +767,8 @@ class RingingScreen extends StatelessWidget {
     );
   }
 
-  /// Marks the edge of a quiet button, so a test can find it.
-  @visibleForTesting
-  static const Key quietButtonEdgeKey = ValueKey('ringing-quiet-button-edge');
-
-  /// [button] with a thin edge in [edge] around its pill, or [button] as
-  /// it is when the look asks for none.
-  ///
-  /// The edge is drawn over the button and takes no touch. It is one and
-  /// a half pixels of a faint colour, so "I'm up", which is filled, stays
-  /// the heaviest thing in the bar.
-  static Widget _quietEdge(Color? edge, Widget button) {
-    if (edge == null) return button;
-    return DecoratedBox(
-      key: quietButtonEdgeKey,
-      position: DecorationPosition.foreground,
-      decoration: BoxDecoration(
-        borderRadius: Radii.fullAll,
-        border: Border.all(color: edge, width: 1.5),
-      ),
-      child: button,
-    );
-  }
-
   /// Whether the ringing screen draws its face for [state] on this
-  /// display, in [look].
+  /// display, in [look], over the bottom [bar].
   ///
   /// For the owner of the canvas, which draws a shape behind the face and
   /// leaves it out when the face is (`AlarmRingingLook.ambientFor`). It is
@@ -842,6 +779,7 @@ class RingingScreen extends StatelessWidget {
     BuildContext context, {
     required CriticalAlarmState state,
     required AlarmRingingLook look,
+    AlarmBar bar = AlarmBar.a,
   }) {
     final size = AppSize.of(context);
     switch (ringingLayoutFor(size, AppFold.of(context).posture)) {
@@ -864,6 +802,7 @@ class RingingScreen extends StatelessWidget {
       state,
       look,
       AppScreenColumns.of(context, hasTabBar: false).contentWidth,
+      bar: bar,
       inherited:
           Theme.of(context).textTheme.bodyMedium ??
           DefaultTextStyle.of(context).style,
@@ -910,6 +849,7 @@ class RingingScreen extends StatelessWidget {
               state,
               look,
               constraints.crossAxisExtent,
+              bar: bar,
               inherited: DefaultTextStyle.of(context).style,
             );
             // The layout decides the face. A look may only cap it.
@@ -980,9 +920,9 @@ class RingingScreen extends StatelessWidget {
             final maxHeight = math.max(
               media.size.height -
                   media.padding.vertical -
-                  ringingBarHeightFor(
+                  ringingAlarmBarHeightFor(
                     textScale: textScale,
-                    pinnedButtons: state.ackedExits.isSetupTest ? 2 : 3,
+                    bar: bar,
                   ) -
                   ringingBarClearance,
               ringingHeaderHeightFor(
@@ -1030,6 +970,7 @@ class RingingScreen extends StatelessWidget {
     AlarmRingingLook look,
     double width, {
     required TextStyle inherited,
+    AlarmBar bar = AlarmBar.a,
   }) {
     final media = MediaQuery.of(context);
     final textScale = media.textScaler.scale(16) / 16;
@@ -1041,15 +982,13 @@ class RingingScreen extends StatelessWidget {
       inherited: inherited,
     );
     final viewportHeight = media.size.height - media.padding.vertical;
-    // A setup test has no Read the full message button.
-    final pinnedButtons = state.ackedExits.isSetupTest ? 2 : 3;
     final openAlarms = state.openIncidents.length;
     final isCompact = ringingHeaderIsCompact(
       viewportHeight: viewportHeight,
       textScale: textScale,
       openAlarms: openAlarms,
       titleBottom: titleBottom,
-      pinnedButtons: pinnedButtons,
+      bar: bar,
     );
     return (
       faceSize: ringingFaceSizeFor(
@@ -1057,7 +996,7 @@ class RingingScreen extends StatelessWidget {
         textScale: textScale,
         openAlarms: openAlarms,
         cardHeight: cardHeight,
-        pinnedButtons: pinnedButtons,
+        bar: bar,
       ),
       isCompact: isCompact,
       cardScrollRoom: ringingCardScrollRoomFor(
@@ -1066,7 +1005,7 @@ class RingingScreen extends StatelessWidget {
         openAlarms: openAlarms,
         cardHeight: cardHeight,
         isCompact: isCompact,
-        pinnedButtons: pinnedButtons,
+        bar: bar,
       ),
     );
   }

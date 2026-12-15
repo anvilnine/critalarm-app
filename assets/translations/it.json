@@ -1058,7 +1058,7 @@
     "desk_timer_hint": "Suonerà di nuovo tra {minutes} min se non tocchi \"Alla scrivania\".",
     "open_topic_button": "Apri {topic}",
     "back_to_topics_button": "Torna ai topic",
-    "read_message_button": "Leggi il messaggio completo",
+    "read_message_button": "Leggi messaggio",
     "screen_title": "Allarme",
     "loading_title": "Caricamento dell’allarme",
     "no_alarm_title": "Non sta suonando nulla",

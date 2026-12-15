@@ -35,6 +35,12 @@ void main() {
       ).thenAnswer((_) async {});
       when(() => analytics.resetAnalyticsData()).thenAnswer((_) async {});
       when(
+        () => analytics.setUserProperty(
+          name: any(named: 'name'),
+          value: any(named: 'value'),
+        ),
+      ).thenAnswer((_) async {});
+      when(
         () => crashlytics.setCrashlyticsCollectionEnabled(any()),
       ).thenAnswer((_) async {});
       when(
@@ -97,11 +103,13 @@ void main() {
           equals(const Duration(seconds: 10)),
         );
 
-        // Typed config defaults: the two setup keys and no paywall key.
+        // Typed config defaults: the two setup keys, the alarm bar and no
+        // paywall key.
         verify(
           () => remoteConfig.setDefaults(const {
             'onboarding_flow': '',
             'onboarding_offer': '',
+            'alarm_bar': '',
           }),
         ).called(1);
 
@@ -125,6 +133,27 @@ void main() {
       verify(() => analytics.setAnalyticsCollectionEnabled(true)).called(1);
       verifyNever(() => analytics.resetAnalyticsData());
       expect(gate.isAnalyticsEnabled, isTrue);
+    });
+
+    test('setAnalyticsEnabled(true) puts the alarm bar on the user', () async {
+      when(() => remoteConfig.getString('alarm_bar')).thenReturn('b');
+
+      await gate.setAnalyticsEnabled(true);
+
+      verify(
+        () => analytics.setUserProperty(name: 'alarm_bar', value: 'b'),
+      ).called(1);
+    });
+
+    test('setAnalyticsEnabled(false) sets no alarm bar property', () async {
+      await gate.setAnalyticsEnabled(false);
+
+      verifyNever(
+        () => analytics.setUserProperty(
+          name: any(named: 'name'),
+          value: any(named: 'value'),
+        ),
+      );
     });
 
     test('setAnalyticsEnabled(false) disables analytics and calls '
@@ -417,6 +446,67 @@ void main() {
       expect(gate.onboardingOfferJson, isEmpty);
       expect(FirebaseTelemetryGate().onboardingOfferJson, isEmpty);
       expect(const NoopTelemetryGate().onboardingOfferJson, isEmpty);
+    });
+  });
+
+  group('alarmBar', () {
+    late MockFirebaseAnalytics analytics;
+    late MockFirebaseRemoteConfig remoteConfig;
+
+    setUp(() {
+      analytics = MockFirebaseAnalytics();
+      remoteConfig = MockFirebaseRemoteConfig();
+      when(
+        () => analytics.setAnalyticsCollectionEnabled(any()),
+      ).thenAnswer((_) async {});
+      when(
+        () => analytics.setUserProperty(
+          name: any(named: 'name'),
+          value: any(named: 'value'),
+        ),
+      ).thenAnswer((_) async {});
+    });
+
+    Future<FirebaseTelemetryGate> gateWith(
+      String value, {
+      bool analyticsOn = true,
+      bool fixesAlarmBar = false,
+    }) async {
+      when(() => remoteConfig.getString('alarm_bar')).thenReturn(value);
+      final gate = FirebaseTelemetryGate(
+        analytics: analytics,
+        remoteConfig: remoteConfig,
+        fixesAlarmBar: fixesAlarmBar,
+      );
+      await gate.setAnalyticsEnabled(analyticsOn);
+      return gate;
+    }
+
+    test('is b with analytics on and b in Remote Config', () async {
+      expect((await gateWith('b')).alarmBar, 'b');
+      expect((await gateWith(' B ')).alarmBar, 'b');
+    });
+
+    test('is a with no value, an unknown one or a throw', () async {
+      expect((await gateWith('')).alarmBar, 'a');
+      expect((await gateWith('c')).alarmBar, 'a');
+      when(
+        () => remoteConfig.getString('alarm_bar'),
+      ).thenThrow(Exception('Config missing'));
+      expect(
+        FirebaseTelemetryGate(remoteConfig: remoteConfig).alarmBar,
+        'a',
+      );
+      expect(FirebaseTelemetryGate().alarmBar, 'a');
+      expect(const NoopTelemetryGate().alarmBar, 'a');
+    });
+
+    test('is a with analytics off, whatever Remote Config holds', () async {
+      expect((await gateWith('b', analyticsOn: false)).alarmBar, 'a');
+    });
+
+    test('is a on web and the Mac, whatever Remote Config holds', () async {
+      expect((await gateWith('b', fixesAlarmBar: true)).alarmBar, 'a');
     });
   });
 

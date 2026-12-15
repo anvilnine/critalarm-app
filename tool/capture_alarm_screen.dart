@@ -31,6 +31,10 @@
 //   --dart-define=STAGE=acking
 // with files named `acking_...`.
 //
+// To capture the other bottom bar:
+//   --dart-define=BAR=b
+// draws bar B ("I'm up" between two round icons). The default is bar A.
+//
 // To capture another look of the alarm screen:
 //   --dart-define=STYLE=minimal
 // saves that look as the phone's and holds the plan that unlocks it. With
@@ -69,6 +73,7 @@ import 'package:critalarm/app/router.dart';
 import 'package:critalarm/app/shell/app_ambient_shell.dart';
 import 'package:critalarm/app/state/topics_cubit.dart';
 import 'package:critalarm/core/api/mock_server.dart';
+import 'package:critalarm/core/telemetry/telemetry_gate.dart';
 import 'package:critalarm/design/design.dart';
 import 'package:critalarm/features/incidents/presentation/cubits/critical_alarm_cubit.dart';
 import 'package:critalarm/features/pro_pack/domain/pro_pack_override.dart';
@@ -93,6 +98,7 @@ const _isHeld = bool.fromEnvironment('HELD', defaultValue: true);
 const _inShell = bool.fromEnvironment('SHELL');
 const _photo = String.fromEnvironment('PHOTO', defaultValue: 'bright');
 const _accent = String.fromEnvironment('ACCENT', defaultValue: 'yellow');
+const _bar = String.fromEnvironment('BAR', defaultValue: 'a');
 
 /// Where the phone's look is saved (`AlarmStyleChoices.defaultKey`).
 const _styleKey = 'alarm_style_default';
@@ -242,6 +248,11 @@ void main() {
   setUpAll(() async {
     SharedPreferences.setMockInitialValues({});
     await loadTestTranslations();
+    // Registered first, so the app keeps it and the alarm draws this bar.
+    getIt.registerSingleton<TelemetryGate>(
+      // ignore: avoid_redundant_argument_values, set by BAR
+      const NoopTelemetryGate(alarmBar: _bar),
+    );
     await configureDependencies();
     await _loadFonts();
     if (_style.isNotEmpty) {

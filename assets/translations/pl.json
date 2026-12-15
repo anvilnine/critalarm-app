@@ -1082,7 +1082,7 @@
     "desk_timer_hint": "Zadzwoni ponownie za {minutes} min, chyba że stukniesz „Przy biurku”.",
     "open_topic_button": "Otwórz {topic}",
     "back_to_topics_button": "Wróć do tematów",
-    "read_message_button": "Przeczytaj całą wiadomość",
+    "read_message_button": "Czytaj wiadomość",
     "screen_title": "Alarm",
     "loading_title": "Wczytywanie alarmu",
     "no_alarm_title": "Nic nie dzwoni",

@@ -1058,7 +1058,7 @@
     "desk_timer_hint": "Klingelt in {minutes} min erneut, wenn du nicht auf Am Schreibtisch tippst.",
     "open_topic_button": "{topic} öffnen",
     "back_to_topics_button": "Zurück zu Topics",
-    "read_message_button": "Ganze Nachricht lesen",
+    "read_message_button": "Nachricht lesen",
     "screen_title": "Alarm",
     "loading_title": "Alarm wird geladen",
     "no_alarm_title": "Nichts klingelt",
