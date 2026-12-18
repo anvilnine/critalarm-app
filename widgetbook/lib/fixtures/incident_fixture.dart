@@ -32,6 +32,7 @@ class IncidentFixture {
     required this.isHigh,
     required this.rangFor,
     required this.otherOpen,
+    this.isSetupTest = false,
   });
 
   /// Reads the fixture from the knobs panel. Each use case that calls this
@@ -64,6 +65,7 @@ class IncidentFixture {
         label: 'Other open alarms',
         max: 4,
       ),
+      isSetupTest: knobs.boolean(label: 'Setup test'),
     );
   }
 
@@ -76,6 +78,10 @@ class IncidentFixture {
 
   /// How many other incidents are ringing at the same time.
   final int otherOpen;
+
+  /// Whether the alarm is one of setup's own tests, which ring without the
+  /// Read message button.
+  final bool isSetupTest;
 
   /// The fixed moment the fixture is seen at.
   static final DateTime now = DateTime(2026, 10, 13, 9, 41, 7);
@@ -118,6 +124,7 @@ class IncidentFixture {
     severityMode: isHigh ? SeverityMode.high : SeverityMode.crit,
     faceState: FaceState.alarmed,
     isLive: isLive,
+    setupTestIncidentIds: isSetupTest ? {incident.id} : const {},
   );
 
   /// The acknowledged state, after "I'm up". [isClosed] is the state after

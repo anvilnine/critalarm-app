@@ -43,6 +43,8 @@ Future<void> registerTelemetryGate(GetIt getIt) async {
       options: options,
       collectionAllowed: collectionAllowed,
       isWeb: kIsWeb,
+      // The alarm bar test runs on phones and tablets only.
+      fixesAlarmBar: kIsWeb || defaultTargetPlatform == TargetPlatform.macOS,
     );
     await telemetryGate.initialize();
     getIt.registerSingleton<TelemetryGate>(telemetryGate);

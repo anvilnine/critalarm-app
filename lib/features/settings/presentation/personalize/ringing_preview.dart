@@ -3,10 +3,12 @@ import 'dart:async';
 import 'package:critalarm/core/device/fold_scope.dart';
 import 'package:critalarm/design/design.dart';
 import 'package:critalarm/features/history/presentation/history_formatting.dart';
+import 'package:critalarm/features/incidents/domain/alarm_bar.dart';
 import 'package:critalarm/features/incidents/presentation/alarm_style/alarm_style.dart';
 import 'package:critalarm/features/incidents/presentation/alarm_style/alarm_style_scope.dart';
 import 'package:critalarm/features/incidents/presentation/alarm_style/alarm_styles.dart';
 import 'package:critalarm/features/incidents/presentation/cubits/critical_alarm_state.dart';
+import 'package:critalarm/features/incidents/presentation/user_alarm_bar.dart';
 import 'package:critalarm/features/incidents/presentation/widgets/ringing_screen.dart';
 import 'package:critalarm/gen/locale_keys.g.dart';
 import 'package:easy_localization/easy_localization.dart';
@@ -54,10 +56,14 @@ class RingingPreview extends StatefulWidget {
     this.style,
     this.isStill = false,
     this.screenSize,
+    this.bar,
     super.key,
   });
 
   final BoxFit fit;
+
+  /// The bottom bar to draw. Null draws the one this user's alarm shows.
+  final AlarmBar? bar;
 
   /// The screen to lay the picture out for, when it is not this display's.
   /// A phone drawn upright on a display that is wider than tall asks for a
@@ -173,6 +179,7 @@ class _RingingPreviewState extends State<RingingPreview> {
                                 child: RingingScreen(
                                   state: sampleRingingState(isLive: !reduce),
                                   colors: colors,
+                                  bar: widget.bar ?? userAlarmBar(),
                                   ackButtonKey: _ackButtonKey,
                                   onAcknowledge: _nothing,
                                   onSilence: _nothing,

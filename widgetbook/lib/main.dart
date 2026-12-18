@@ -55,6 +55,8 @@ class WidgetbookApp extends StatelessWidget {
           AndroidViewports.samsungGalaxyA50,
           AndroidViewports.mediumTablet,
           MacosViewports.macbookPro,
+          _phoneOnItsSide,
+          _coverScreen,
           Viewports.none,
         ]),
         TextScaleAddon(min: 1, max: 3, divisions: 8),
@@ -70,6 +72,26 @@ class WidgetbookApp extends StatelessWidget {
     );
   }
 }
+
+/// A phone held sideways, for the sideways ringing layout.
+const _phoneOnItsSide = ViewportData(
+  name: 'Phone on its side',
+  width: 844,
+  height: 390,
+  pixelRatio: 3,
+  platform: TargetPlatform.iOS,
+  safeAreas: EdgeInsets.only(left: 47, right: 47, bottom: 21),
+);
+
+/// A flip phone's cover screen, about as tall as it is wide, for the cover
+/// ringing layout.
+const _coverScreen = ViewportData(
+  name: 'Flip phone cover',
+  width: 384,
+  height: 412,
+  pixelRatio: 2.5,
+  platform: TargetPlatform.android,
+);
 
 /// The app around each use case: the language easy_localization is on, and
 /// the topics list the acknowledged screen reads.

@@ -24,6 +24,7 @@ import 'package:critalarm/features/in_app_notices/domain/pro_ask_rules.dart';
 import 'package:critalarm/features/in_app_notices/domain/repositories/in_app_notice_repository.dart';
 import 'package:critalarm/features/in_app_notices/domain/setup_gate.dart';
 import 'package:critalarm/features/incidents/domain/ack_confetti_rule.dart';
+import 'package:critalarm/features/incidents/domain/alarm_bar.dart';
 import 'package:critalarm/features/incidents/domain/alarm_style/alarm_style_gate.dart';
 import 'package:critalarm/features/incidents/domain/alarm_style/alarm_style_latch.dart';
 import 'package:critalarm/features/incidents/domain/loudness_ask.dart';
@@ -37,6 +38,7 @@ import 'package:critalarm/features/incidents/presentation/alarm_style/alarm_styl
 import 'package:critalarm/features/incidents/presentation/cubits/critical_alarm_cubit.dart';
 import 'package:critalarm/features/incidents/presentation/cubits/critical_alarm_state.dart';
 import 'package:critalarm/features/incidents/presentation/lock_screen_hold.dart';
+import 'package:critalarm/features/incidents/presentation/user_alarm_bar.dart';
 import 'package:critalarm/features/incidents/presentation/widgets/loud_enough_ask.dart';
 import 'package:critalarm/features/incidents/presentation/widgets/proof_list.dart';
 import 'package:critalarm/features/incidents/presentation/widgets/ringing_screen.dart';
@@ -130,6 +132,10 @@ class _CriticalAlarmViewState extends State<_CriticalAlarmView> {
 
   /// The "I'm up" button, so a screen reader can be put on it.
   final GlobalKey _ackButtonKey = GlobalKey();
+
+  /// The bottom bar this user sees, read once from the value Remote Config
+  /// already activated. Nothing here waits on the network.
+  late final AlarmBar _alarmBar = userAlarmBar();
 
   /// The ringing announcement is made once for the life of this screen, even
   /// when the ringing layout comes back after an acknowledge the server
@@ -483,7 +489,12 @@ class _CriticalAlarmViewState extends State<_CriticalAlarmView> {
             ? style.ringing.ambientFor(
                 colors,
                 brightness,
-                drawsFace: _drawsRingingFace(context, state, style.ringing),
+                drawsFace: _drawsRingingFace(
+                  context,
+                  state,
+                  style.ringing,
+                  _alarmBar,
+                ),
               )
             : style.lookOf(stage).ambient(colors, brightness);
 
@@ -518,9 +529,15 @@ bool _drawsRingingFace(
   BuildContext context,
   CriticalAlarmState state,
   AlarmRingingLook look,
+  AlarmBar bar,
 ) {
   try {
-    return RingingScreen.drawsFace(context, state: state, look: look);
+    return RingingScreen.drawsFace(
+      context,
+      state: state,
+      look: look,
+      bar: bar,
+    );
   } on Object catch (_) {
     return true;
   }

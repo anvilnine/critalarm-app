@@ -1,4 +1,5 @@
 import 'package:critalarm/design/design.dart';
+import 'package:critalarm/features/incidents/domain/alarm_bar.dart';
 import 'package:critalarm/features/incidents/presentation/alarm_style/alarm_style.dart';
 import 'package:critalarm/features/incidents/presentation/critical_alarm_screen.dart';
 import 'package:critalarm/features/incidents/presentation/widgets/ringing_screen.dart';
@@ -15,12 +16,23 @@ final GlobalKey _ackButtonKey = GlobalKey();
 
 void _nothing() {}
 
+/// The name the design uses for each bottom bar.
+String alarmBarLabel(AlarmBar bar) => switch (bar) {
+  AlarmBar.a => 'A: Split row, soft edge',
+  AlarmBar.b => "B: Icon, I'm up, icon",
+};
+
 @widgetbook.UseCase(name: 'Ringing', type: RingingScreen, path: '[Alarm]/today')
 Widget ringingUseCase(BuildContext context) {
   final fixture = IncidentFixture.fromKnobs(context);
   final isLive = context.knobs.boolean(
     label: 'Live (ringing, not a still)',
     initialValue: true,
+  );
+  final bar = context.knobs.object.dropdown<AlarmBar>(
+    label: 'Bottom bar',
+    options: AlarmBar.values,
+    labelBuilder: alarmBarLabel,
   );
   final state = fixture.ringing(isLive: isLive);
   return AlarmFrame(
@@ -29,6 +41,7 @@ Widget ringingUseCase(BuildContext context) {
     builder: (context, colors) => RingingScreen(
       state: state,
       colors: colors,
+      bar: bar,
       ackButtonKey: _ackButtonKey,
       onAcknowledge: _nothing,
       onSilence: _nothing,

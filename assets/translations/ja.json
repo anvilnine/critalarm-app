@@ -1058,7 +1058,7 @@
     "desk_timer_hint": "「デスクに着きました」をタップしないと、{minutes}分後にまた鳴ります。",
     "open_topic_button": "{topic}を開く",
     "back_to_topics_button": "トピックに戻る",
-    "read_message_button": "全文を読む",
+    "read_message_button": "メッセージを読む",
     "screen_title": "アラーム",
     "loading_title": "アラームを読み込み中",
     "no_alarm_title": "何も鳴っていません",

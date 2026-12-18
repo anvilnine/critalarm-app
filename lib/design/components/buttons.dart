@@ -64,6 +64,13 @@ enum AppButtonSize {
 
   /// Large hero / alarm action 60px height, 19px text.
   lg,
+
+  /// The answer in the alarm's bottom bar: 56px height, 18px text.
+  alarm,
+
+  /// A quiet button beside another in the alarm's bottom bar: 48px height,
+  /// 15px text, and less room at the sides so two fit in one row.
+  alarmQuiet,
 }
 
 /// Snappy, tactile button adhering to the Crit Alarm design specifications.
@@ -82,10 +89,15 @@ class AppButton extends StatefulWidget {
     this.onPressDown,
     this.hasTapBox = true,
     this.animatesLabel = false,
+    this.showsLabel = true,
     super.key,
   });
 
   final String label;
+
+  /// False draws a round button that holds only [icon], as wide as it is
+  /// tall. [label] is then what a screen reader says for it.
+  final bool showsLabel;
 
   /// True when the label may change while the button stays: the old words
   /// fade out and the new ones fade in, in place. The button itself does not
@@ -150,7 +162,10 @@ class _AppButtonState extends State<AppButton> {
       AppButtonSize.sm => (36.0, 14.0, 14.0),
       AppButtonSize.md => (48.0, 22.0, 16.0),
       AppButtonSize.lg => (60.0, 30.0, 19.0),
+      AppButtonSize.alarm => (56.0, 24.0, 18.0),
+      AppButtonSize.alarmQuiet => (48.0, 10.0, 15.0),
     };
+    final isRound = !widget.showsLabel && widget.icon != null;
 
     // Colors based on variant and hover state
     Color bg;
@@ -280,52 +295,60 @@ class _AppButtonState extends State<AppButton> {
       height: 1,
     );
 
-    Widget content = Row(
-      mainAxisSize: widget.isFullWidth ? MainAxisSize.max : MainAxisSize.min,
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        if (widget.icon != null) ...[
-          widget.icon!,
-          const SizedBox(width: 8),
-        ],
-        Flexible(
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            child: widget.animatesLabel
-                ? AnimatedSwitcher(
-                    duration: context.motion(AppDurations.base),
-                    // The old words go first and the new ones come in once
-                    // they are gone, so the two never overprint.
-                    switchInCurve: const Interval(
-                      0.25,
-                      1,
-                      curve: AppCurves.easeOut,
-                    ),
-                    switchOutCurve: Interval(
-                      0.5,
-                      1,
-                      curve: AppCurves.easeOut.flipped,
-                    ),
-                    child: Text(
-                      widget.label,
-                      key: ValueKey(_labelRun),
-                      style: textStyle,
-                      maxLines: 1,
-                    ),
-                  )
-                : Text(
-                    widget.label,
-                    style: textStyle,
-                    maxLines: 1,
-                  ),
-          ),
-        ),
-        if (widget.trailingIcon != null) ...[
-          const SizedBox(width: 8),
-          widget.trailingIcon!,
-        ],
-      ],
-    );
+    var content = isRound
+        ? IconTheme.merge(
+            data: IconThemeData(color: fg),
+            child: widget.icon!,
+          )
+        : Row(
+            mainAxisSize: widget.isFullWidth
+                ? MainAxisSize.max
+                : MainAxisSize.min,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              if (widget.icon != null) ...[
+                widget.icon!,
+                const SizedBox(width: 8),
+              ],
+              Flexible(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: widget.animatesLabel
+                      ? AnimatedSwitcher(
+                          duration: context.motion(AppDurations.base),
+                          // The old words go first and the new ones come
+                          // in once they are gone, so the two never
+                          // overprint.
+                          switchInCurve: const Interval(
+                            0.25,
+                            1,
+                            curve: AppCurves.easeOut,
+                          ),
+                          switchOutCurve: Interval(
+                            0.5,
+                            1,
+                            curve: AppCurves.easeOut.flipped,
+                          ),
+                          child: Text(
+                            widget.label,
+                            key: ValueKey(_labelRun),
+                            style: textStyle,
+                            maxLines: 1,
+                          ),
+                        )
+                      : Text(
+                          widget.label,
+                          style: textStyle,
+                          maxLines: 1,
+                        ),
+                ),
+              ),
+              if (widget.trailingIcon != null) ...[
+                const SizedBox(width: 8),
+                widget.trailingIcon!,
+              ],
+            ],
+          );
 
     if (widget.isLoading) {
       content = Stack(
@@ -359,11 +382,15 @@ class _AppButtonState extends State<AppButton> {
         child: AnimatedContainer(
           duration: pressDuration,
           curve: AppCurves.easeOut,
-          constraints: BoxConstraints(minHeight: height),
-          padding: EdgeInsets.symmetric(
-            horizontal: horizontalPadding,
-            vertical: 8,
-          ),
+          constraints: isRound
+              ? BoxConstraints.tight(Size.square(height))
+              : BoxConstraints(minHeight: height),
+          padding: isRound
+              ? EdgeInsets.zero
+              : EdgeInsets.symmetric(
+                  horizontal: horizontalPadding,
+                  vertical: 8,
+                ),
           decoration: decoration,
           alignment: Alignment.center,
           child: content,
@@ -372,7 +399,7 @@ class _AppButtonState extends State<AppButton> {
     );
 
     final isSmall = widget.size == AppButtonSize.sm && widget.hasTapBox;
-    final sized = widget.isFullWidth
+    final sized = widget.isFullWidth && !isRound
         ? SizedBox(width: double.infinity, child: buttonCore)
         : buttonCore;
 

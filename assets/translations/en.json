@@ -1058,7 +1058,7 @@
     "desk_timer_hint": "Rings again in {minutes} min unless you tap At my desk.",
     "open_topic_button": "Open {topic}",
     "back_to_topics_button": "Back to topics",
-    "read_message_button": "Read the full message",
+    "read_message_button": "Read message",
     "screen_title": "Alarm",
     "loading_title": "Loading the alarm",
     "no_alarm_title": "Nothing is ringing",

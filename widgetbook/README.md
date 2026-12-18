@@ -21,6 +21,23 @@ From the repo root:
 `lib/main.directories.g.dart` is generated and git-ignored. Every target above
 runs `make widgetbook-gen` first.
 
+## Contact sheets
+
+`tool/capture_widgetbook.dart` draws a use case off the device, for every alarm
+look, light and dark, at text 1, 1.3 and 2, on each device, and saves one PNG
+contact sheet per device in `build/widgetbook_shots`. Run `make widgetbook-gen`
+once, then from `widgetbook/`:
+
+```
+fvm flutter test tool/capture_widgetbook.dart
+```
+
+Pick the use case with `--dart-define=USE_CASE=<path>`, the `path=` in a
+Widgetbook URL. `--dart-define=PLAN=bottom-bars` draws both bottom bars and
+adds a setup test, a long message and the longest languages. The other
+defines are listed at the top of the file. A cell with a layout error gets a
+red frame and fails the run.
+
 ## Known issue: the web build
 
 `make widgetbook` and `make widgetbook-build` fail today with:
@@ -45,21 +62,22 @@ build, point `foldable_ext` at a patched copy in a git-ignored
 | Alarm / messages | Topic screen row, Message card | `lib/use_cases/message_views.dart` |
 | Alarm / next | Bottom bar A and B, Layout slot | `lib/use_cases/next_alarm_layouts.dart` |
 
-Addons: viewport (iPhone, iPad, Android, Mac), text scale 1 to 3, light and
-dark theme, every shipped language, inspector.
+Addons: viewport (iPhone, iPad, Android, Mac, a phone on its side, a flip
+phone's cover screen), text scale 1 to 3, light and dark theme, every
+shipped language, inspector. The Ringing use case has a knob for the bottom
+bar.
 
 ## The new layouts and the bottom bars
 
-`Alarm / next` holds placeholders, drawn on the real alarm canvas with the
-real fixture:
+`Alarm / next` holds, drawn on the real alarm canvas with the real fixture:
 
-- Bottom bar A: Split row, soft edge
-- Bottom bar B: Icon, I'm up, icon
-- Layout slot: one per new alarm layout
+- Bottom bar A: Split row, soft edge, on today's ringing screen
+- Bottom bar B: Icon, I'm up, icon, on today's ringing screen
+- Layout slot: a placeholder, one per new alarm layout
 
 The two bars are the arms of an A/B test, and both go on every alarm screen.
-The steps to swap a placeholder for the ported widget are at the top of
-`lib/use_cases/next_alarm_layouts.dart`.
+Remote Config picks one per user. The steps to swap the layout placeholder
+for a ported widget are at the top of `lib/use_cases/next_alarm_layouts.dart`.
 
 ## How it differs from the app
 

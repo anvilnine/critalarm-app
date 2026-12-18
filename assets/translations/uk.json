@@ -1082,7 +1082,7 @@
     "desk_timer_hint": "Знову задзвонить через {minutes} хв, якщо не натиснеш «За столом».",
     "open_topic_button": "Відкрити {topic}",
     "back_to_topics_button": "Назад до топіків",
-    "read_message_button": "Читати повне повідомлення",
+    "read_message_button": "Читати повідомлення",
     "screen_title": "Будильник",
     "loading_title": "Завантажуємо будильник",
     "no_alarm_title": "Нічого не дзвонить",

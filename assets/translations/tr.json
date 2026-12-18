@@ -1058,7 +1058,7 @@
     "desk_timer_hint": "Masamdayım'a dokunmazsan {minutes} dk sonra tekrar çalar.",
     "open_topic_button": "Konuyu aç: {topic}",
     "back_to_topics_button": "Konulara dön",
-    "read_message_button": "Mesajın tamamını oku",
+    "read_message_button": "Mesajı oku",
     "screen_title": "Alarm",
     "loading_title": "Alarm yükleniyor",
     "no_alarm_title": "Çalan alarm yok",

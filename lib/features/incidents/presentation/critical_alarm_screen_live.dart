@@ -59,6 +59,7 @@ extension _LiveContent on _CriticalAlarmViewState {
               child: RingingScreen(
                 state: state,
                 colors: colors,
+                bar: _alarmBar,
                 ackButtonKey: _ackButtonKey,
                 onAcknowledge: () {
                   unawaited(

@@ -1046,7 +1046,7 @@
     "desk_timer_hint": "若未点按“已到岗”，{minutes}分钟后将再次响铃。",
     "open_topic_button": "打开{topic}",
     "back_to_topics_button": "返回主题列表",
-    "read_message_button": "查看完整消息",
+    "read_message_button": "查看消息",
     "screen_title": "警报",
     "loading_title": "正在加载警报",
     "no_alarm_title": "没有警报在响",

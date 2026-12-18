@@ -1046,7 +1046,7 @@
     "desk_timer_hint": "若未點「到桌前了」，將在 {minutes} 分鐘後再次響起。",
     "open_topic_button": "開啟 {topic}",
     "back_to_topics_button": "返回主題",
-    "read_message_button": "查看完整訊息",
+    "read_message_button": "查看訊息",
     "screen_title": "警報",
     "loading_title": "正在載入警報",
     "no_alarm_title": "目前沒有警報響起",
