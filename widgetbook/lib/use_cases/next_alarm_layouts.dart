@@ -5,6 +5,7 @@ import 'package:critalarm/features/incidents/presentation/alarm_layouts/alarm_la
 import 'package:critalarm/features/incidents/presentation/alarm_layouts/alarm_layout_kit.dart';
 import 'package:critalarm/features/incidents/presentation/alarm_layouts/blocks_layout.dart';
 import 'package:critalarm/features/incidents/presentation/alarm_layouts/comet_layout.dart';
+import 'package:critalarm/features/incidents/presentation/alarm_layouts/drum_layout.dart';
 import 'package:critalarm/features/incidents/presentation/alarm_layouts/flood_layout.dart';
 import 'package:critalarm/features/incidents/presentation/alarm_layouts/fuse_layout.dart';
 import 'package:critalarm/features/incidents/presentation/alarm_layouts/jaw_layout.dart';
@@ -207,6 +208,7 @@ final Map<String, AlarmLayoutBuilder> portedAlarmLayouts = {
   'unplugged': (facts, box) => UnpluggedLayout(facts: facts, box: box),
   'fuse': (facts, box) => FuseLayout(facts: facts, box: box),
   'comet': (facts, box) => CometLayout(facts: facts, box: box),
+  'drum': (facts, box) => DrumLayout(facts: facts, box: box),
 };
 
 /// The slot for one new alarm layout. Copy this use case once per layout.
@@ -332,6 +334,14 @@ Widget fuseUseCase(BuildContext context) =>
 )
 Widget cometUseCase(BuildContext context) =>
     AlarmLayoutUseCase(layout: portedAlarmLayouts['comet']!);
+
+@widgetbook.UseCase(
+  name: 'Spin cycle',
+  type: AlarmLayoutUseCase,
+  path: '[Alarm]/next',
+)
+Widget drumUseCase(BuildContext context) =>
+    AlarmLayoutUseCase(layout: portedAlarmLayouts['drum']!);
 
 @widgetbook.UseCase(
   name: 'Layout slot',

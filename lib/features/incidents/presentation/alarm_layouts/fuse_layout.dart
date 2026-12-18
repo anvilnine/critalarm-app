@@ -200,7 +200,7 @@ class FuseLayout extends StatelessWidget {
     final what = LaidText(
       facts.what,
       whatAt(whatSize),
-      width: whatW,
+      width: balancedWidth(facts.what, whatAt(whatSize), whatW),
       maxLines: 4,
     );
     final used = what.height + 6 + where.height;
