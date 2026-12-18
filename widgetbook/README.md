@@ -34,7 +34,9 @@ fvm flutter test tool/capture_widgetbook.dart
 
 Pick the use case with `--dart-define=USE_CASE=<path>`, the `path=` in a
 Widgetbook URL. `--dart-define=PLAN=bottom-bars` draws both bottom bars and
-adds a setup test, a long message and the longest languages. The other
+adds a setup test, a long message and the longest languages.
+`--dart-define=PLAN=presets` draws one cell per report preset named in
+`PRESETS`, for putting a layout beside its web prototype. The other
 defines are listed at the top of the file. A cell with a layout error gets a
 red frame and fails the run.
 
@@ -60,7 +62,7 @@ build, point `foldable_ext` at a patched copy in a git-ignored
 |---|---|---|
 | Alarm / today | Ringing, Acknowledged | `lib/use_cases/alarm_screens.dart` |
 | Alarm / messages | Topic screen row, Message card | `lib/use_cases/message_views.dart` |
-| Alarm / next | Bottom bar A and B, five ported layouts, Layout slot | `lib/use_cases/next_alarm_layouts.dart` |
+| Alarm / next | Bottom bar A and B, nine ported layouts, Layout slot | `lib/use_cases/next_alarm_layouts.dart` |
 
 Addons: viewport (iPhone, iPad, Android, Mac, a phone on its side, a flip
 phone's cover screen), text scale 1 to 3, light and dark theme, every
@@ -73,8 +75,9 @@ bar.
 
 - Bottom bar A: Split row, soft edge, on today's ringing screen
 - Bottom bar B: Icon, I'm up, icon, on today's ringing screen
-- Big mouth, High water, Height chart, Comic page, Build your own: ported
-  layouts from `lib/features/incidents/presentation/alarm_layouts/`
+- Big mouth, High water, Height chart, Comic page, Build your own,
+  Sandwich board, All arms, Sunny side up, Unplugged: ported layouts from
+  `lib/features/incidents/presentation/alarm_layouts/`
 - Layout slot: a placeholder, one per layout not yet ported
 
 Each ported layout has a "Report (proposed field)" knob. The contract has no
