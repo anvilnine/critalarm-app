@@ -245,13 +245,17 @@ class FuseLayout extends StatelessWidget {
     void number(AlarmFactKind kind, {required bool first}) {
       final f = facts.factOf(kind)!;
       final ringing = kind == AlarmFactKind.ringing;
-      final max = math.min(
-        whatSize! * 0.9,
-        ringing
-            ? 30.0
-            : first
-            ? (tight ? 42.0 : (s ? 48.0 : 68.0))
-            : (tight ? 26.0 : (s ? 28.0 : 38.0)),
+      // Never smaller than its own caption.
+      final max = math.max(
+        math.min(
+          whatSize! * 0.9,
+          ringing
+              ? 30.0
+              : first
+              ? (tight ? 42.0 : (s ? 48.0 : 68.0))
+              : (tight ? 26.0 : (s ? 28.0 : 38.0)),
+        ),
+        16 * ts * 1.2,
       );
       final min = first && !ringing ? 26.0 : 19.0;
       rows.add((width) {

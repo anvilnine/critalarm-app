@@ -192,6 +192,12 @@ class DrumLayout extends StatelessWidget {
       lcd = lcdText(timeFact!.figure, -0.6);
       where = layWhere(17 * ts);
     }
+    // A name that still does not fit beside the display keeps the row to
+    // itself, and only the display goes.
+    if (lcd != null && !wordsFit(facts.whereShort, where.style, where.width)) {
+      lcd = null;
+      where = layWhere(17 * ts);
+    }
     if (!wordsFit(facts.whereShort, where.style, where.width) && !force) {
       return null;
     }
@@ -217,7 +223,10 @@ class DrumLayout extends StatelessWidget {
           : !hard
           ? (s ? 24.0 : 28.0)
           : (s ? 30.0 : 40.0);
-      final cap = math.min(base.toDouble(), whatPx * 0.8);
+      final cap = math.max(
+        math.min(base.toDouble(), whatPx * 0.8),
+        14 * ts * 1.2,
+      );
       return math.min(
         cap,
         (noteKind != null ? 150 : 250) /

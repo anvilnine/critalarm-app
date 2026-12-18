@@ -293,7 +293,11 @@ class _ZipLayoutState extends State<ZipLayout>
           at: (y) => [laid.at(leftFor(laid.width), y)],
         );
       }
-      final max = minor ? (s ? 18.0 : 21.0) : (s ? 27.0 : 34.0);
+      // Never smaller than its own caption.
+      final max = math.max(
+        minor ? (s ? 18.0 : 21.0) : (s ? 27.0 : 34.0),
+        15 * ts * 1.15,
+      );
       final min = minor ? 15.0 : 19.0;
       for (var px = max; px >= min; px -= 1) {
         final probe = LaidFact.lay(

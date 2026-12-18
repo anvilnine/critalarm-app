@@ -254,10 +254,12 @@ class CometLayout extends StatelessWidget {
     if (topH > spaceFor(least) + 3 && !force) return null;
 
     // The reading is never bigger than the headline.
-    if (valueKind == AlarmFactKind.measure && numMax > whatSize * 0.88) {
+    // ...and never smaller than its own caption.
+    final numCap = math.max(whatSize * 0.88, 20 * math.min(ts, 1.2) * 1.3);
+    if (valueKind == AlarmFactKind.measure && numMax > numCap) {
       final f = facts.measure!;
       low[0] = (
-        text: LaidText(f.figure, numAt(whatSize * 0.88), width: tw),
+        text: LaidText(f.figure, numAt(numCap), width: tw),
         gap: 0,
       );
     }
@@ -303,11 +305,15 @@ class CometLayout extends StatelessWidget {
     final tail = <Widget>[];
     var h2 = size * 0.2;
     if (tailFact != null && caption != null) {
-      final maxFig = math.min(
-        whatSize * 0.8,
-        tailKind == AlarmFactKind.ringing
-            ? (s ? 24.0 : 30.0)
-            : (tight ? 30.0 : (s ? 34.0 : 46.0)),
+      // Never smaller than its own caption.
+      final maxFig = math.max(
+        math.min(
+          whatSize * 0.8,
+          tailKind == AlarmFactKind.ringing
+              ? (s ? 24.0 : 30.0)
+              : (tight ? 30.0 : (s ? 34.0 : 46.0)),
+        ),
+        16 * ts * 1.2,
       );
       TextStyle figAt(double px) => type
           .display(px, _soot, height: 0.9)
@@ -333,7 +339,7 @@ class CometLayout extends StatelessWidget {
       final cap = LaidText(
         tailFact.caption,
         caption.style,
-        width: room,
+        width: math.max(room, caption.usedWidth.ceilToDouble() + 1),
         maxLines: 1,
       );
       final used = math.max(fig.usedWidth, cap.usedWidth);
