@@ -89,7 +89,6 @@ class JawLayout extends StatelessWidget {
                                   child: DecoratedBox(
                                     decoration: BoxDecoration(
                                       color: palette.faceFill,
-                                      shape: BoxShape.rectangle,
                                       borderRadius: BorderRadius.all(
                                         Radius.elliptical(
                                           patch.width / 2,
@@ -296,6 +295,7 @@ class JawLayout extends StatelessWidget {
         width: innW,
         maxLines: 2,
       );
+      if (note.isCut && !force) return null;
     }
     final rest = 10 + where.height + (note == null ? 0 : 12 + note.height);
     final whatSize = fitSize(
@@ -391,30 +391,30 @@ class JawLayout extends StatelessWidget {
       final capFull = cap.isEmpty
           ? 0.0
           : LaidText(cap, captionStyle, width: 1000).usedWidth;
-      final inner = figures[i].usedWidth;
+      final inner = figures[i].usedWidth.ceilToDouble() + 1;
       mins.add(math.max(inner, longestWord(cap)) + pads[i].horizontal);
       bases.add(math.max(inner, capFull) + pads[i].horizontal);
     }
     final gaps = 6.0 * (n - 1);
-    final minSum = mins.fold(0.0, (a, b) => a + b);
+    final minSum = mins.fold<double>(0, (a, b) => a + b);
     if (minSum + gaps > width + 0.5) return null;
     final widths = [...bases];
-    var sum = widths.fold(0.0, (a, b) => a + b) + gaps;
+    var sum = widths.fold<double>(0, (a, b) => a + b) + gaps;
     if (sum > width) {
       // Shrink each in step with its size, never under its longest word.
       for (var pass = 0; pass < 6 && sum > width + 0.1; pass++) {
         final over = sum - width;
         final room = [for (var i = 0; i < n; i++) widths[i] - mins[i]];
-        final roomSum = room.fold(0.0, (a, b) => a + b);
+        final roomSum = room.fold<double>(0, (a, b) => a + b);
         if (roomSum <= 0) break;
         for (var i = 0; i < n; i++) {
           widths[i] -= over * room[i] / roomSum;
         }
-        sum = widths.fold(0.0, (a, b) => a + b) + gaps;
+        sum = widths.fold<double>(0, (a, b) => a + b) + gaps;
       }
     } else {
       final grow = [for (var i = 0; i < n; i++) n == 1 || i > 0 ? 1.0 : 1.5];
-      final growSum = grow.fold(0.0, (a, b) => a + b);
+      final growSum = grow.fold<double>(0, (a, b) => a + b);
       for (var i = 0; i < n; i++) {
         widths[i] += (width - sum) * grow[i] / growSum;
       }

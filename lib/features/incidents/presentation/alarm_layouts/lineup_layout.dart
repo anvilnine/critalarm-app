@@ -136,9 +136,13 @@ class LineupLayout extends StatelessWidget {
             maxLines: 2,
           ),
     ];
+    // A line that needs more than its two lines costs a fact instead.
+    if (lines.any((l) => l.isCut) && !force) return null;
     final linesH = lines.isEmpty
         ? 0.0
-        : lines.fold(0.0, (a, l) => a + l.height) + 12 + 3 * (lines.length - 1);
+        : lines.fold<double>(0, (a, l) => a + l.height) +
+              12 +
+              3 * (lines.length - 1);
     final restH = 8 + where.height + linesH + 40;
 
     // The reading stands on the rule at his crown.
@@ -178,8 +182,7 @@ class LineupLayout extends StatelessWidget {
     final bounds = FaceBounds.of(facts.faceStyle);
     final headTop = math.min(bounds.head.top, bounds.browTop);
     final lo = short ? 132.0 : 170.0;
-    var size = ((short ? (ts > 1.1 ? 180.0 : 236.0) : w * 0.78))
-        .roundToDouble();
+    var size = (short ? (ts > 1.1 ? 180.0 : 236.0) : w * 0.78).roundToDouble();
     final whatMax = short ? 52.0 : 80.0;
     TextStyle whatAt(double s) => type.display(s, onBoard);
     final best =
@@ -349,12 +352,17 @@ class LineupLayout extends StatelessWidget {
       wall.add(num.at(20, y0));
       final unitLeft = 20 + num.usedWidth + 12;
       if (tellLimit) {
-        unit = LaidText(
-          tall!.caption,
-          type.body(16 * ts, ink, height: 1.15),
-          width: w - 14 - unitLeft,
-          maxLines: 2,
-        );
+        // What it measures and its limit, in two lines beside the
+        // reading, a little smaller where a wide face needs it.
+        for (var s = 16 * ts; ; s -= 1) {
+          unit = LaidText(
+            tall!.caption,
+            type.body(s, ink, height: 1.15),
+            width: w - 14 - unitLeft,
+            maxLines: 2,
+          );
+          if (!unit.isCut || s <= 11) break;
+        }
         wall.add(unit.at(unitLeft, y0 + numSize * 0.755 - unit.height));
       } else {
         unit = unit.tight();

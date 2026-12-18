@@ -292,6 +292,7 @@ class FloodLayout extends StatelessWidget {
           width: textW,
           maxLines: 2,
         );
+        if (unit.isCut && !force) return null;
         deep.add(unit.at(20, y));
         y += unit.height;
       }
@@ -321,6 +322,8 @@ class FloodLayout extends StatelessWidget {
         ),
       );
     }
+    // A line that needs more than its two lines costs a fact instead.
+    if (bottomLines.any((l) => l.isCut) && !force) return null;
     var bottomH = 0.0;
     for (var i = 0; i < bottomLines.length; i++) {
       bottomH += bottomLines[i].height + (i > 0 ? 8 : 0);

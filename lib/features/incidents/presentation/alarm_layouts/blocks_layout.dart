@@ -314,14 +314,27 @@ class BlocksLayout extends StatelessWidget {
     }
     final fw = uw * size;
     final fh = uh * size;
-    double at(double a, double b, double s, bool lo, bool hi) => lo && !hi
+    double at(
+      double a,
+      double b,
+      double s, {
+      required bool lo,
+      required bool hi,
+    }) => lo && !hi
         ? a
         : hi && !lo
         ? b - s
         : a + (b - a - s) / 2;
     final hx =
-        at(rx0, rx1, fw, near['l']!.isNotEmpty, near['r']!.isNotEmpty) + fw / 2;
-    final hy = at(ry0, ry1, fh, near['u']!.isNotEmpty, false);
+        at(
+          rx0,
+          rx1,
+          fw,
+          lo: near['l']!.isNotEmpty,
+          hi: near['r']!.isNotEmpty,
+        ) +
+        fw / 2;
+    final hy = at(ry0, ry1, fh, lo: near['u']!.isNotEmpty, hi: false);
     // His outline as the blocks see it: a rounded box with the moat added.
     final bt = math.min(bounds.head.top, 12) / 200 * size;
     final faceTopY = math.max(bt, ut * size);
@@ -372,8 +385,8 @@ class BlocksLayout extends StatelessWidget {
       (palette.panel, palette.onPanel),
     ].where((f) => far(f.$1, palette.canvas) && !warm(f.$1)).toList();
     final (Color?, Color) line = (null, palette.onCanvas);
-    final (Color?, Color) heavy = fills.isEmpty ? line : fills.first;
-    final (Color?, Color) mid =
+    final heavy = fills.isEmpty ? line : fills.first;
+    final mid =
         fills
             .skip(1)
             .cast<(Color, Color)?>()
@@ -549,7 +562,7 @@ class BlocksLayout extends StatelessWidget {
     if (kind != AlarmFactKind.note) {
       if (thin) {
         final cap = LaidText(f.caption, captionStyle, width: 10000).tight();
-        for (var q = math.min(r.height * 0.9, 24.0); q >= 16; q -= 0.5) {
+        for (var q = math.min<double>(r.height * 0.9, 24); q >= 16; q -= 0.5) {
           final n = LaidText(f.figure, numAt(q), width: 10000).tight();
           if (n.usedWidth + cap.usedWidth + 10 > r.width) continue;
           final y = r.top + (r.height - n.height) / 2;
@@ -576,92 +589,115 @@ class BlocksLayout extends StatelessWidget {
       }
       final gauge = kind == AlarmFactKind.measure ? facts.gauge : null;
       final share = kind == AlarmFactKind.measure ? facts.share : null;
-      final plot =
-          big &&
-          ((gauge != null && gauge.series.length > 3) ||
-              (share != null && share.total <= 60));
-      final beside = plot && r.width > 250;
-      final cap = big
-          ? math.min(78, titlePx * 0.9)
-          : o.short
-          ? 25.0
-          : r.height > 130
-          ? 38.0
-          : 30.0;
-      final capW = beside ? r.width * 0.46 : r.width;
-      final caption = f.caption.isEmpty
-          ? null
-          : LaidText(
-              f.caption,
-              captionStyle,
-              width: balancedWidth(f.caption, captionStyle, capW),
-            );
-      final capGap = big ? 5.0 : 3.0;
-      for (
-        var q = math.min(cap, r.height).toDouble();
-        q >= (big ? 22 : 17);
-        q -= q > 40 ? 1 : 0.5
-      ) {
-        final n = LaidText(f.figure, numAt(q), width: 10000).tight();
-        if (n.usedWidth > r.width + 1) continue;
-        if (beside && n.usedWidth >= r.width * 0.56) continue;
-        final contentH =
-            n.height + (caption == null ? 0 : capGap + caption.height);
-        if (contentH > r.height + 1) continue;
-        final align = beside && !o.above ? 1.0 : o.align;
-        final y = r.top + (r.height - contentH) * align;
-        if (!o.clear(n, r.left, y)) continue;
-        if (caption != null &&
-            !o.clear(caption, r.left, y + n.height + capGap)) {
-          continue;
-        }
-        out.add(n.at(r.left, y));
-        if (caption != null) out.add(caption.at(r.left, y + n.height + capGap));
-        if (plot) {
-          final left = beside
-              ? math.max(n.usedWidth, caption?.usedWidth ?? 0) + 20
-              : 0.0;
-          final topOff = beside ? 0.0 : contentH + 14;
-          final x0 = o.block.left + o.px + left;
-          final pw = r.width - left;
-          var y0 = o.block.top + o.py + topOff;
-          var y1 = o.block.top + o.py + r.height;
-          while (y0 < y1 - 30 && o.hits(x0, y0, x0 + pw, y0 + 2)) {
-            y0 += 2;
-          }
-          if (o.above) {
-            while (y1 > y0 + 30 && o.hits(x0, y0, x0 + pw, y1)) {
-              y1 -= 2;
-            }
-          }
-          final ph = y1 - y0;
-          if (ph > 28 && pw > 60) {
-            final rect = Rect.fromLTWH(x0, y0, pw, ph);
-            if (gauge != null) {
-              out.add(
-                Positioned.fromRect(
-                  rect: rect,
-                  child: CustomPaint(
-                    painter: _SparkPainter(gauge.series, gauge.limit, o.ink),
-                  ),
-                ),
+      // A picture beside or under the figure, unless it would squeeze the
+      // figure smaller than its own caption.
+      final figureFloor = math.max(
+        big ? 22.0 : 17.0,
+        captionStyle.fontSize ?? 15,
+      );
+      for (final wantsPlot in [true, false]) {
+        final plot =
+            wantsPlot &&
+            big &&
+            ((gauge != null && gauge.series.length > 3) ||
+                (share != null && share.total <= 60));
+        final beside = plot && r.width > 250;
+        final cap = big
+            ? math.min(78, titlePx * 0.9)
+            : o.short
+            ? 25.0
+            : r.height > 130
+            ? 38.0
+            : 30.0;
+        final capW = beside ? r.width * 0.46 : r.width;
+        final caption = f.caption.isEmpty
+            ? null
+            : LaidText(
+                f.caption,
+                captionStyle,
+                width: balancedWidth(f.caption, captionStyle, capW),
               );
-            } else if (share != null) {
-              final dots = _DotsPainter.fit(share, pw, ph, o.ink);
-              if (dots != null) {
+        final capGap = big ? 5.0 : 3.0;
+        for (
+          var q = math.min(cap, r.height).toDouble();
+          q >= (wantsPlot || !big ? figureFloor : 22);
+          q -= q > 40 ? 1 : 0.5
+        ) {
+          final n = LaidText(f.figure, numAt(q), width: 10000).tight();
+          if (n.usedWidth > r.width + 1) continue;
+          if (beside && n.usedWidth >= r.width * 0.56) continue;
+          final contentH =
+              n.height + (caption == null ? 0 : capGap + caption.height);
+          if (contentH > r.height + 1) continue;
+          final align = beside && !o.above ? 1.0 : o.align;
+          final y = r.top + (r.height - contentH) * align;
+          if (!o.clear(n, r.left, y)) continue;
+          if (caption != null &&
+              !o.clear(caption, r.left, y + n.height + capGap)) {
+            continue;
+          }
+          out.add(n.at(r.left, y));
+          if (caption != null) {
+            out.add(caption.at(r.left, y + n.height + capGap));
+          }
+          if (plot) {
+            final left = beside
+                ? math.max(n.usedWidth, caption?.usedWidth ?? 0) + 20
+                : 0.0;
+            final topOff = beside ? 0.0 : contentH + 14;
+            final x0 = o.block.left + o.px + left;
+            final pw = r.width - left;
+            var y0 = o.block.top + o.py + topOff;
+            var y1 = o.block.top + o.py + r.height;
+            while (y0 < y1 - 30 && o.hits(x0, y0, x0 + pw, y0 + 2)) {
+              y0 += 2;
+            }
+            if (o.above) {
+              while (y1 > y0 + 30 && o.hits(x0, y0, x0 + pw, y1)) {
+                y1 -= 2;
+              }
+            }
+            final ph = y1 - y0;
+            if (ph > 28 && pw > 60) {
+              final rect = Rect.fromLTWH(x0, y0, pw, ph);
+              if (gauge != null) {
                 out.add(
                   Positioned.fromRect(
                     rect: rect,
-                    child: CustomPaint(painter: dots),
+                    child: CustomPaint(
+                      painter: _SparkPainter(gauge.series, gauge.limit, o.ink),
+                    ),
                   ),
                 );
+              } else if (share != null) {
+                final dots = _DotsPainter.fit(share, pw, ph, o.ink);
+                if (dots != null) {
+                  out.add(
+                    Positioned.fromRect(
+                      rect: rect,
+                      child: CustomPaint(painter: dots),
+                    ),
+                  );
+                }
               }
             }
           }
+          return q;
         }
-        return q;
       }
-      return 0;
+      // No room for a figure bigger than its caption: one plain line.
+      final one = LaidText(
+        f.line,
+        captionStyle,
+        width: r.width,
+        maxLines: math.max(1, (r.height / (17 * o.ts)).floor()),
+      );
+      final oy = place(one.height);
+      if (one.isCut || one.height > r.height + 2 || !o.clear(one, r.left, oy)) {
+        return 0;
+      }
+      out.add(one.at(r.left, oy));
+      return 15;
     }
 
     // A sentence: a step, a question, the message, or a code.
@@ -669,7 +705,7 @@ class BlocksLayout extends StatelessWidget {
     if (facts.noteIsCode) {
       final e = LaidText(
         f.line,
-        o.type.mono(15 * o.ts, o.ink, height: 1.3),
+        o.type.mono(15 * o.ts, o.ink),
         width: r.width,
         maxLines: math.min(3, rows),
       );

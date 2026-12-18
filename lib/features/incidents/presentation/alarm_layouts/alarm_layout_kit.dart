@@ -510,6 +510,8 @@ class FaceBounds {
   /// The room a layout keeps clear around his open mouth, in points.
   static const double mouthGap = 8;
 
+  // A cached measurement, so a factory constructor would hide the cost.
+  // ignore: prefer_constructors_over_static_methods
   static FaceBounds _measure(RingingStyle style) {
     Rect? head;
     Rect? mouth;
@@ -687,7 +689,7 @@ double layoutLoop(double? t, double period) => t == null ? 0 : loopT(t, period);
 /// in [dropOrder] gone in turn. Only when every one has gone does it try a
 /// smaller text size, down to the default, so bigger text costs facts
 /// before it costs size. [attempt] answers null when its plan does not fit.
-/// With [force] it must answer a plan whatever fits, for the last try.
+/// With force set it must answer a plan whatever fits, for the last try.
 T solveLayout<T extends Object>({
   required double textScale,
   required List<String> dropOrder,

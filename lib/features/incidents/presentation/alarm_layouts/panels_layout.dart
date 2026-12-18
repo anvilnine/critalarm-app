@@ -228,7 +228,7 @@ class PanelsLayout extends StatelessWidget {
       for (final cell in cells)
         cellHeight(cell, cw - 22, c.onCanvas) + (short ? 12 : 22),
     ];
-    final needSum = needs.fold(0.0, (a, b) => a + b);
+    final needSum = needs.fold<double>(0, (a, b) => a + b);
     final colNeed = needSum + math.max(0, cells.length - 1) * (g + sl * 0.6);
     final minFace = (tight ? 130.0 : (short ? 150.0 : 206.0)) * 1.18;
     final titleMax =
@@ -289,16 +289,19 @@ class PanelsLayout extends StatelessWidget {
     if (cells.isNotEmpty && room < needSum + sl && !force) return null;
     final spare = cells.isEmpty ? 0.0 : (room - needSum) / cells.length;
     var y = tBot + g;
-    double Function(double) upper = (x) => cutT(x) + g;
+    var upper = (double x) => cutT(x) + g;
     for (var i = 0; i < cells.length; i++) {
       final cell = cells[i];
       final last = i == cells.length - 1;
       final yb = last ? colBot : y + needs[i] + spare;
-      final double Function(double) wave = last
-          ? cutN
-          : i.isOdd
-          ? (x) => yb - sl * 0.35 + sl * 0.7 * (x - x0) / cw
-          : (x) => yb + sl * 0.35 - sl * 0.7 * (x - x0) / cw;
+      final double Function(double) wave;
+      if (last) {
+        wave = cutN;
+      } else if (i.isOdd) {
+        wave = (x) => yb - sl * 0.35 + sl * 0.7 * (x - x0) / cw;
+      } else {
+        wave = (x) => yb + sl * 0.35 - sl * 0.7 * (x - x0) / cw;
+      }
       final rt = cut(y);
       final rb = cut(yb);
       final isDark = i == 0 && cell.kind != AlarmFactKind.ringing;
