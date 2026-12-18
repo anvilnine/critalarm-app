@@ -1445,6 +1445,8 @@
     "check_missed_alarm": "Przegapiony alarm",
     "check_missed_alarm_fine": "Brak przegapionych alarmów do przejrzenia",
     "check_system_update_fine": "Brak aktualizacji do sprawdzenia",
+    "check_work_profile": "Profil służbowy",
+    "check_work_profile_fine": "Profil służbowy. Alarmy nadal dzwonią.",
     "last_push_ago": "{when} temu",
     "ago_minutes": "{n} min",
     "ago_hours": "{n} godz.",

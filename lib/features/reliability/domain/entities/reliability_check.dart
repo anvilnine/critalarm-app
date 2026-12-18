@@ -19,6 +19,7 @@ abstract final class ReliabilityCheckIds {
   static const systemUpdate = ReliabilityCheckId('system_update');
   static const phoneMaker = ReliabilityCheckId('phone_maker');
   static const missedAlarm = ReliabilityCheckId('missed_alarm');
+  static const workProfile = ReliabilityCheckId('work_profile');
 }
 
 /// One question about whether this phone will wake its owner, and the answer.

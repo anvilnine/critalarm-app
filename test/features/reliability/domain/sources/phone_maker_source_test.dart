@@ -6,6 +6,10 @@ import 'package:critalarm/features/reliability/domain/entities/reliability_fix.d
 import 'package:critalarm/features/reliability/domain/entities/reliability_state.dart';
 import 'package:critalarm/features/reliability/domain/maker/maker_guide_store.dart';
 import 'package:critalarm/features/reliability/domain/sources/phone_maker_source.dart';
+import 'package:critalarm/features/reliability/domain/sources/work_profile_source.dart';
+import 'package:critalarm/features/reliability/domain/work_profile_reader.dart';
+import 'package:critalarm/features/reliability/presentation/reliability_rows.dart';
+import 'package:critalarm/gen/locale_keys.g.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -17,6 +21,19 @@ class _MemoryStore implements MakerGuideStore {
 
   @override
   Future<void> write(MakerGuideRecord next) async => record = next;
+}
+
+class _FakeWorkProfileReader implements WorkProfileReader {
+  _FakeWorkProfileReader({required this.answer});
+
+  final bool answer;
+  int reads = 0;
+
+  @override
+  Future<bool> isWorkProfile() async {
+    reads++;
+    return answer;
+  }
 }
 
 const _android = PlatformCapabilities(
@@ -173,6 +190,62 @@ void main() {
     test('an unreadable maker is not on this phone', () async {
       final checks = await build(maker: DeviceMaker.unknown).read();
       expect(checks.single.state, ReliabilityState.notOnThisPhone);
+    });
+  });
+
+  // The work profile check sits beside the maker check: both answer for how
+  // this Android phone is set up.
+  group('work profile', () {
+    test('a work profile is fine, titled to say alarms still ring', () async {
+      final reader = _FakeWorkProfileReader(answer: true);
+      final checks = await WorkProfileSource(
+        capabilities: _android,
+        reader: reader,
+      ).read();
+      final check = checks.single;
+      expect(check.id, ReliabilityCheckIds.workProfile);
+      expect(check.state, ReliabilityState.fine);
+      expect(check.fix, isNull);
+      expect(
+        reliabilityRowTitleKey(check),
+        LocaleKeys.reliability_check_work_profile_fine,
+      );
+      expect(reliabilityLineKey(check), isNull);
+    });
+
+    test('a personal profile shows no row', () async {
+      final checks = await WorkProfileSource(
+        capabilities: _android,
+        reader: _FakeWorkProfileReader(answer: false),
+      ).read();
+      expect(checks.single.state, ReliabilityState.notOnThisPhone);
+      expect(orderReliabilityChecks(checks), isEmpty);
+    });
+
+    test('an iPhone shows no row and is never asked', () async {
+      final reader = _FakeWorkProfileReader(answer: true);
+      final checks = await WorkProfileSource(
+        capabilities: const PlatformCapabilities(
+          isWeb: false,
+          platform: TargetPlatform.iOS,
+        ),
+        reader: reader,
+      ).read();
+      expect(checks.single.state, ReliabilityState.notOnThisPhone);
+      expect(reader.reads, 0);
+    });
+
+    test('the web on Android shows no row', () async {
+      final reader = _FakeWorkProfileReader(answer: true);
+      final checks = await WorkProfileSource(
+        capabilities: const PlatformCapabilities(
+          isWeb: true,
+          platform: TargetPlatform.android,
+        ),
+        reader: reader,
+      ).read();
+      expect(checks.single.state, ReliabilityState.notOnThisPhone);
+      expect(reader.reads, 0);
     });
   });
 }

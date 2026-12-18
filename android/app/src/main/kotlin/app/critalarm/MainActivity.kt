@@ -11,6 +11,7 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.os.PowerManager
+import android.os.UserManager
 import android.provider.Settings
 import android.util.Log
 import android.view.KeyEvent
@@ -297,6 +298,16 @@ class MainActivity : FlutterFragmentActivity() {
                 // what the version check in front of it covers.
                 "checkPromotedNotifications" -> result.success(
                     Build.VERSION.SDK_INT < 36 || LiveUpdate.canPromote(this),
+                )
+                // True when the app runs in a work profile. The public read
+                // starts at Android 11; older phones answer false.
+                "checkWorkProfile" -> result.success(
+                    try {
+                        Build.VERSION.SDK_INT >= Build.VERSION_CODES.R &&
+                            getSystemService(UserManager::class.java).isManagedProfile
+                    } catch (e: Exception) {
+                        false
+                    },
                 )
                 "checkDndAccess" -> result.success(
                     getSystemService(NotificationManager::class.java).isNotificationPolicyAccessGranted,

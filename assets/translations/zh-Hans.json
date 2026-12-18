@@ -1409,6 +1409,8 @@
     "check_missed_alarm": "错过的警报",
     "check_missed_alarm_fine": "没有错过的警报需要查看",
     "check_system_update_fine": "没有需要检查的系统更新",
+    "check_work_profile": "工作资料",
+    "check_work_profile_fine": "工作资料。警报仍会响铃。",
     "last_push_ago": "{when}前",
     "ago_minutes": "{n}分钟",
     "ago_hours": "{n}小时",

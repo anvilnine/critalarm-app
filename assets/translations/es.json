@@ -1421,6 +1421,8 @@
     "check_missed_alarm": "Alarma sin respuesta",
     "check_missed_alarm_fine": "No hay alarmas sin respuesta que revisar",
     "check_system_update_fine": "No hay actualizaciones que comprobar",
+    "check_work_profile": "Perfil de trabajo",
+    "check_work_profile_fine": "Perfil de trabajo. Las alarmas siguen sonando.",
     "last_push_ago": "hace {when}",
     "ago_minutes": "{n} min",
     "ago_hours": "{n} h",
