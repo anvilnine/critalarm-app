@@ -7,7 +7,11 @@ import 'package:critalarm/features/incidents/presentation/alarm_layouts/blocks_l
 import 'package:critalarm/features/incidents/presentation/alarm_layouts/flood_layout.dart';
 import 'package:critalarm/features/incidents/presentation/alarm_layouts/jaw_layout.dart';
 import 'package:critalarm/features/incidents/presentation/alarm_layouts/lineup_layout.dart';
+import 'package:critalarm/features/incidents/presentation/alarm_layouts/octopus_layout.dart';
 import 'package:critalarm/features/incidents/presentation/alarm_layouts/panels_layout.dart';
+import 'package:critalarm/features/incidents/presentation/alarm_layouts/sandwich_layout.dart';
+import 'package:critalarm/features/incidents/presentation/alarm_layouts/unplugged_layout.dart';
+import 'package:critalarm/features/incidents/presentation/alarm_layouts/yolk_layout.dart';
 import 'package:critalarm/features/incidents/presentation/alarm_style/alarm_style.dart';
 import 'package:critalarm/features/incidents/presentation/alarm_style/alarm_style_scope.dart';
 import 'package:critalarm/features/incidents/presentation/widgets/ringing_screen.dart';
@@ -195,6 +199,10 @@ final Map<String, AlarmLayoutBuilder> portedAlarmLayouts = {
   'panels': (facts, box) => PanelsLayout(facts: facts, box: box),
   'blocks': (facts, box) => BlocksLayout(facts: facts, box: box),
   'flood': (facts, box) => FloodLayout(facts: facts, box: box),
+  'sandwich': (facts, box) => SandwichLayout(facts: facts, box: box),
+  'octopus': (facts, box) => OctopusLayout(facts: facts, box: box),
+  'yolk': (facts, box) => YolkLayout(facts: facts, box: box),
+  'unplugged': (facts, box) => UnpluggedLayout(facts: facts, box: box),
 };
 
 /// The slot for one new alarm layout. Copy this use case once per layout.
@@ -272,6 +280,38 @@ Widget blocksUseCase(BuildContext context) =>
 )
 Widget floodUseCase(BuildContext context) =>
     AlarmLayoutUseCase(layout: portedAlarmLayouts['flood']!);
+
+@widgetbook.UseCase(
+  name: 'Sandwich board',
+  type: AlarmLayoutUseCase,
+  path: '[Alarm]/next',
+)
+Widget sandwichUseCase(BuildContext context) =>
+    AlarmLayoutUseCase(layout: portedAlarmLayouts['sandwich']!);
+
+@widgetbook.UseCase(
+  name: 'All arms',
+  type: AlarmLayoutUseCase,
+  path: '[Alarm]/next',
+)
+Widget octopusUseCase(BuildContext context) =>
+    AlarmLayoutUseCase(layout: portedAlarmLayouts['octopus']!);
+
+@widgetbook.UseCase(
+  name: 'Sunny side up',
+  type: AlarmLayoutUseCase,
+  path: '[Alarm]/next',
+)
+Widget yolkUseCase(BuildContext context) =>
+    AlarmLayoutUseCase(layout: portedAlarmLayouts['yolk']!);
+
+@widgetbook.UseCase(
+  name: 'Unplugged',
+  type: AlarmLayoutUseCase,
+  path: '[Alarm]/next',
+)
+Widget unpluggedUseCase(BuildContext context) =>
+    AlarmLayoutUseCase(layout: portedAlarmLayouts['unplugged']!);
 
 @widgetbook.UseCase(
   name: 'Layout slot',
