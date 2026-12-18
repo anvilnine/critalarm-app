@@ -15,6 +15,7 @@ import 'package:critalarm/features/incidents/presentation/alarm_layouts/panels_l
 import 'package:critalarm/features/incidents/presentation/alarm_layouts/sandwich_layout.dart';
 import 'package:critalarm/features/incidents/presentation/alarm_layouts/unplugged_layout.dart';
 import 'package:critalarm/features/incidents/presentation/alarm_layouts/yolk_layout.dart';
+import 'package:critalarm/features/incidents/presentation/alarm_layouts/zip_layout.dart';
 import 'package:critalarm/features/incidents/presentation/alarm_style/alarm_style.dart';
 import 'package:critalarm/features/incidents/presentation/alarm_style/alarm_style_scope.dart';
 import 'package:critalarm/features/incidents/presentation/widgets/ringing_screen.dart';
@@ -207,6 +208,7 @@ final Map<String, AlarmLayoutBuilder> portedAlarmLayouts = {
   'yolk': (facts, box) => YolkLayout(facts: facts, box: box),
   'unplugged': (facts, box) => UnpluggedLayout(facts: facts, box: box),
   'fuse': (facts, box) => FuseLayout(facts: facts, box: box),
+  'zip': (facts, box) => ZipLayout(facts: facts, box: box),
   'comet': (facts, box) => CometLayout(facts: facts, box: box),
   'drum': (facts, box) => DrumLayout(facts: facts, box: box),
 };
@@ -326,6 +328,20 @@ Widget unpluggedUseCase(BuildContext context) =>
 )
 Widget fuseUseCase(BuildContext context) =>
     AlarmLayoutUseCase(layout: portedAlarmLayouts['fuse']!);
+
+@widgetbook.UseCase(
+  name: 'Unzip',
+  type: AlarmLayoutUseCase,
+  path: '[Alarm]/next',
+)
+Widget zipUseCase(BuildContext context) {
+  // The coat opens by dragging him down or tapping him. The knob opens it
+  // too, so a still or a contact sheet can show it open.
+  final isOpen = context.knobs.boolean(label: 'Coat open');
+  return AlarmLayoutUseCase(
+    layout: (facts, box) => ZipLayout(facts: facts, box: box, isOpen: isOpen),
+  );
+}
 
 @widgetbook.UseCase(
   name: 'Comet',
