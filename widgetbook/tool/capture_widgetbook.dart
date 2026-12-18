@@ -18,8 +18,15 @@
 //   PLAN=bottom-bars  the matrix for both bars, plus extra sheets: a setup
 //              test, a long message on a phone on its side, and the
 //              languages with the longest button labels.
-//   DEVICES=se,large  only these devices. Ids: se, large, sideways, ipad,
-//              cover, book, tabletop. Default: all.
+//   PLAN=presets      one sheet of single cells in the Standard look at
+//              text 1, one per entry in PRESETS, on the first device.
+//   PRESETS=disk|checkout@dark|disk@se   the entries for PLAN=presets,
+//              split by `|`. Each is a value of the "Report (proposed
+//              field)" knob, matched by its start, then `@dark` for the
+//              dark theme and `@<device id>` for another device.
+//   DEVICES=se,large  only these devices. Ids: se, iphone13, large,
+//              sideways, ipad, cover, book, tabletop. Default: all but
+//              iphone13.
 //   BARS=a,b          one matrix sheet per bottom bar, through the
 //              "Bottom bar" knob. Default: none, the use case's own.
 //   KNOBS=Title=Disk full;Other open alarms=2   more knob values, by label.
@@ -50,6 +57,7 @@ import 'package:critalarm/design/design.dart';
 import 'package:critalarm/features/incidents/domain/alarm_bar.dart';
 import 'package:critalarm/features/incidents/presentation/alarm_style/alarm_styles.dart';
 import 'package:critalarm_widgetbook/fakes.dart';
+import 'package:critalarm_widgetbook/fixtures/alarm_report_fixture.dart';
 import 'package:critalarm_widgetbook/main.directories.g.dart';
 import 'package:critalarm_widgetbook/use_cases/alarm_screens.dart';
 import 'package:easy_localization/easy_localization.dart';
@@ -80,6 +88,7 @@ const _cellScaleDefine = String.fromEnvironment(
   'CELL_SCALE',
   defaultValue: '0.5',
 );
+const _presetsDefine = String.fromEnvironment('PRESETS');
 const _out = String.fromEnvironment(
   'OUT',
   defaultValue: 'build/widgetbook_shots',
@@ -147,6 +156,12 @@ const _allDevices = <_Device>[
     'iPhone SE',
     Size(375, 667),
     insets: EdgeInsets.only(top: 20),
+  ),
+  _Device(
+    'iphone13',
+    'iPhone 13',
+    Size(390, 844),
+    insets: EdgeInsets.only(top: 47, bottom: 34),
   ),
   _Device(
     'large',
@@ -351,11 +366,59 @@ List<_Sheet> _bottomBarExtras() {
   ];
 }
 
+/// The knob the new alarm layouts read their made-up report from.
+const _reportKnob = 'Report (proposed field)';
+
+/// The report preset whose label starts with [start].
+String _presetLabel(String start) => AlarmReportPreset.values
+    .map((p) => p.label)
+    .firstWhere((l) => l.startsWith(start), orElse: () => start);
+
+/// One cell per PRESETS entry, in the Standard look at text 1.
+_Sheet _presets(_Device first) {
+  final cells = <_Cell>[];
+  for (final entry in _presetsDefine.split('|')) {
+    if (entry.trim().isEmpty) continue;
+    final parts = entry.trim().split('@');
+    final name = parts.first;
+    var device = first;
+    var isDark = false;
+    for (final tag in parts.skip(1)) {
+      if (tag == 'dark') {
+        isDark = true;
+      } else {
+        device = _device(tag);
+      }
+    }
+    cells.add(
+      _Cell(
+        caption: [
+          name,
+          if (isDark) 'dark',
+          if (device != first) device.name,
+        ].join(', '),
+        device: device,
+        isDark: isDark,
+        knobs: {
+          ..._extraKnobs,
+          _reportKnob: _presetLabel(name),
+          _lookKnob: alarmStyles.first.id.name,
+        },
+      ),
+    );
+  }
+  return _Sheet('presets-${first.id}', first.title, 4, cells);
+}
+
 List<_Sheet> _sheets() {
   final ids = _list(_devicesDefine);
-  final devices = ids.isEmpty ? _allDevices : ids.map(_device).toList();
+  final devices = ids.isEmpty
+      ? _allDevices.where((d) => d.id != 'iphone13').toList()
+      : ids.map(_device).toList();
   final bars = _list(_barsDefine).map(_bar).toList();
   switch (_plan) {
+    case 'presets':
+      return [_presets(devices.first)];
     case 'matrix':
       return [
         for (final device in devices)
@@ -371,7 +434,9 @@ List<_Sheet> _sheets() {
         ..._bottomBarExtras(),
       ];
   }
-  throw ArgumentError('PLAN=$_plan is not one of matrix, bottom-bars');
+  throw ArgumentError(
+    'PLAN=$_plan is not one of matrix, bottom-bars, presets',
+  );
 }
 
 /// The translations of each language a sheet asks for, loaded once.
