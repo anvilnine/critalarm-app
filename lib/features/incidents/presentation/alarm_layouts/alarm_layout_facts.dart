@@ -175,6 +175,16 @@ class AlarmLayoutFacts {
     },
   };
 
+  /// True when [note] only repeats what the screen already shows: the
+  /// message while the reading or the count is on screen, or a code the
+  /// headline already holds. Decided by which fields are present, never by
+  /// reading the message.
+  bool get noteRepeatsShown => switch (note) {
+    null => false,
+    final String n =>
+      (noteIsMessage && measure != null) || (noteIsCode && what.contains(n)),
+  };
+
   /// The face that says how bad it is. See [alarmLayoutFaceStyle].
   final RingingStyle faceStyle;
 }
