@@ -21,6 +21,23 @@ From the repo root:
 `lib/main.directories.g.dart` is generated and git-ignored. Every target above
 runs `make widgetbook-gen` first.
 
+## Contact sheets
+
+`tool/capture_widgetbook.dart` draws a use case off the device, for every alarm
+look, light and dark, at text 1, 1.3 and 2, on each device, and saves one PNG
+contact sheet per device in `build/widgetbook_shots`. Run `make widgetbook-gen`
+once, then from `widgetbook/`:
+
+```
+fvm flutter test tool/capture_widgetbook.dart
+```
+
+Pick the use case with `--dart-define=USE_CASE=<path>`, the `path=` in a
+Widgetbook URL. `--dart-define=PLAN=bottom-bars` draws both bottom bars and
+adds a setup test, a long message and the longest languages. The other
+defines are listed at the top of the file. A cell with a layout error gets a
+red frame and fails the run.
+
 ## Known issue: the web build
 
 `make widgetbook` and `make widgetbook-build` fail today with:
