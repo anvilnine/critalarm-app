@@ -29,6 +29,7 @@ import 'package:critalarm/features/permissions/domain/usecases/open_permission_s
 import 'package:critalarm/features/reliability/data/platform_maker_settings_opener.dart';
 import 'package:critalarm/features/reliability/data/platform_phone_capture.dart';
 import 'package:critalarm/features/reliability/data/platform_scheduled_summary_reader.dart';
+import 'package:critalarm/features/reliability/data/platform_work_profile_reader.dart';
 import 'package:critalarm/features/reliability/data/shared_prefs_maker_guide_store.dart';
 import 'package:critalarm/features/reliability/data/shared_prefs_missed_alarm_store.dart';
 import 'package:critalarm/features/reliability/data/shared_prefs_os_version_store.dart';
@@ -49,6 +50,8 @@ import 'package:critalarm/features/reliability/domain/sources/phone_maker_source
 import 'package:critalarm/features/reliability/domain/sources/push_token_source.dart';
 import 'package:critalarm/features/reliability/domain/sources/system_update_source.dart';
 import 'package:critalarm/features/reliability/domain/sources/time_sensitive_source.dart';
+import 'package:critalarm/features/reliability/domain/sources/work_profile_source.dart';
+import 'package:critalarm/features/reliability/domain/work_profile_reader.dart';
 import 'package:critalarm/features/reliability/presentation/cubits/reliability_cubit.dart';
 import 'package:critalarm/features/reliability/presentation/maker/maker_guide_cubit.dart';
 import 'package:critalarm/features/topics/data/reader_missed_alarm_feed.dart';
@@ -109,6 +112,7 @@ void registerReliabilityChecks(GetIt getIt) {
     ..registerLazySingleton<ScheduledSummaryReader>(
       PlatformScheduledSummaryReader.new,
     )
+    ..registerLazySingleton<WorkProfileReader>(PlatformWorkProfileReader.new)
     ..registerLazySingleton(
       () => SystemUpdateSource(
         os: getIt<OsVersionReader>(),
@@ -269,6 +273,10 @@ void registerReliabilityCubit(GetIt getIt) {
           os: getIt<OsVersionReader>(),
           store: getIt<MakerGuideStore>(),
           guideRouteName: makerGuideRouteName,
+        ),
+        WorkProfileSource(
+          capabilities: getIt<PlatformCapabilities>(),
+          reader: getIt<WorkProfileReader>(),
         ),
         MissedAlarmSource(
           readMissed: getIt<MissedAlarmReader>().read,

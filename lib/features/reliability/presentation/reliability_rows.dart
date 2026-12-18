@@ -39,6 +39,7 @@ const _titleKeys = <String, String>{
   'system_update': LocaleKeys.reliability_check_system_update,
   'phone_maker': LocaleKeys.maker_guide_row_title,
   'missed_alarm': LocaleKeys.reliability_check_missed_alarm,
+  'work_profile': LocaleKeys.reliability_check_work_profile,
   // Drawn by its own group on the screen. The words are here for any list
   // that draws it as a plain row.
   'weekly_check': LocaleKeys.weekly_check_title,
@@ -47,7 +48,7 @@ const _titleKeys = <String, String>{
 /// The title a row shows, as a `LocaleKeys` key, or null for an id this
 /// screen has no words for.
 ///
-/// Two checks read wrong next to a tick under their plain name ("Missed
+/// Some checks read wrong next to a tick under their plain name ("Missed
 /// alarm" with a tick reads as an alarm that was missed), so a fine one
 /// says what the tick means. A fine check that still carries a reason keeps
 /// its plain name: its line says what happened.
@@ -62,6 +63,7 @@ String? reliabilityRowTitleKey(ReliabilityCheck check) {
 const _fineTitleKeys = <String, String>{
   'missed_alarm': LocaleKeys.reliability_check_missed_alarm_fine,
   'system_update': LocaleKeys.reliability_check_system_update_fine,
+  'work_profile': LocaleKeys.reliability_check_work_profile_fine,
 };
 
 /// A string and what goes in its `{}` slots.
