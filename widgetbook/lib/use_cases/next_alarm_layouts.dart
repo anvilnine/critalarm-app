@@ -4,6 +4,7 @@ import 'package:critalarm/features/incidents/domain/alarm_bar.dart';
 import 'package:critalarm/features/incidents/presentation/alarm_layouts/alarm_layout_facts.dart';
 import 'package:critalarm/features/incidents/presentation/alarm_layouts/alarm_layout_kit.dart';
 import 'package:critalarm/features/incidents/presentation/alarm_layouts/blocks_layout.dart';
+import 'package:critalarm/features/incidents/presentation/alarm_layouts/comet_layout.dart';
 import 'package:critalarm/features/incidents/presentation/alarm_layouts/flood_layout.dart';
 import 'package:critalarm/features/incidents/presentation/alarm_layouts/jaw_layout.dart';
 import 'package:critalarm/features/incidents/presentation/alarm_layouts/lineup_layout.dart';
@@ -203,6 +204,7 @@ final Map<String, AlarmLayoutBuilder> portedAlarmLayouts = {
   'octopus': (facts, box) => OctopusLayout(facts: facts, box: box),
   'yolk': (facts, box) => YolkLayout(facts: facts, box: box),
   'unplugged': (facts, box) => UnpluggedLayout(facts: facts, box: box),
+  'comet': (facts, box) => CometLayout(facts: facts, box: box),
 };
 
 /// The slot for one new alarm layout. Copy this use case once per layout.
@@ -312,6 +314,14 @@ Widget yolkUseCase(BuildContext context) =>
 )
 Widget unpluggedUseCase(BuildContext context) =>
     AlarmLayoutUseCase(layout: portedAlarmLayouts['unplugged']!);
+
+@widgetbook.UseCase(
+  name: 'Comet',
+  type: AlarmLayoutUseCase,
+  path: '[Alarm]/next',
+)
+Widget cometUseCase(BuildContext context) =>
+    AlarmLayoutUseCase(layout: portedAlarmLayouts['comet']!);
 
 @widgetbook.UseCase(
   name: 'Layout slot',
