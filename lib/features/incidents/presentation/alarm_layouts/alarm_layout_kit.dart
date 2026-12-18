@@ -8,6 +8,7 @@ import 'package:critalarm/design/design.dart';
 import 'package:critalarm/design/screen_clock.dart';
 import 'package:critalarm/features/incidents/domain/alarm_bar.dart';
 import 'package:critalarm/features/incidents/domain/ringing_layout_rules.dart';
+import 'package:critalarm/features/incidents/presentation/alarm_layouts/alarm_layout_facts.dart';
 import 'package:critalarm/features/incidents/presentation/alarm_style/alarm_style_scope.dart';
 import 'package:critalarm/features/incidents/presentation/widgets/alarm_bottom_bar.dart';
 import 'package:flutter/material.dart';
@@ -510,6 +511,28 @@ class FaceBounds {
   /// The room a layout keeps clear around his open mouth, in points.
   static const double mouthGap = 8;
 
+  /// How far above his box the highest of him goes, for a head [size]
+  /// points across. Negative is above the box. With [withProps] false it
+  /// leaves out the marks drawn with his features, for a face drawn with
+  /// `showsProps: false`.
+  double topAt(double size, {bool withProps = true}) =>
+      math.min(withProps ? top : browTop, head.top) * size / 200;
+
+  /// The lowest of him for a head [size] points across: his head, or his
+  /// open mouth with [mouthGap] under it, whichever is lower.
+  double bottomAt(double size) => math.max(
+    head.bottom * size / 200,
+    mouth.bottom * size / 200 + mouthGap,
+  );
+
+  /// Half the widest his head gets, from the middle of his box.
+  double halfWidthAt(double size) =>
+      math.max(100 - head.left, head.right - 100) * size / 200;
+
+  /// Everything of him from [topAt] to [bottomAt].
+  double tallAt(double size, {bool withProps = true}) =>
+      bottomAt(size) - topAt(size, withProps: withProps);
+
   // A cached measurement, so a factory constructor would hide the cost.
   // ignore: prefer_constructors_over_static_methods
   static FaceBounds _measure(RingingStyle style) {
@@ -711,3 +734,194 @@ T solveLayout<T extends Object>({
   }
   return attempt(dropOrder.toSet(), 1, force: true)!;
 }
+
+/// One fact laid out as its figure over its caption, at one width.
+class LaidFact {
+  LaidFact._(this.figure, this.caption, this.gap);
+
+  /// [fact] with its figure in [figureStyle] on one line and its caption
+  /// in [captionStyle] under it, wrapped to even lines. [align] lines both
+  /// up on the left or the right of [width].
+  factory LaidFact.lay(
+    AlarmFact fact,
+    TextStyle figureStyle,
+    TextStyle captionStyle, {
+    required double width,
+    TextAlign align = TextAlign.start,
+    double gap = 5,
+  }) {
+    final figure = LaidText(
+      fact.figure,
+      figureStyle,
+      width: width,
+      maxLines: 1,
+      align: align,
+    );
+    final cap = fact.caption;
+    final caption = cap.isEmpty
+        ? null
+        : LaidText(
+            cap,
+            captionStyle,
+            width: width,
+            align: align,
+          );
+    return LaidFact._(figure, caption, gap);
+  }
+
+  final LaidText figure;
+  final LaidText? caption;
+  final double gap;
+
+  double get height =>
+      figure.height + (caption == null ? 0 : gap + caption!.height);
+
+  /// True when the figure fits its width on one line and no word of the
+  /// caption has to break.
+  bool get fits =>
+      !figure.isCut &&
+      _oneLineWidth(figure.text, figure.style) <= figure.width + 0.5 &&
+      (caption == null ||
+          wordsFit(caption!.text, caption!.style, caption!.width));
+
+  /// The pieces with the fact's top left corner at [left], [top].
+  List<Widget> at(double left, double top) => [
+    figure.at(left, top),
+    if (caption case final LaidText c) c.at(left, top + figure.height + gap),
+  ];
+}
+
+double _oneLineWidth(String text, TextStyle style) =>
+    LaidText(text, style, width: 100000, maxLines: 1).usedWidth;
+
+double _longestWord(String text, TextStyle style) {
+  var m = 0.0;
+  for (final word in text.split(RegExp(r'\s+'))) {
+    if (word.isEmpty) continue;
+    m = math.max(m, _oneLineWidth(word, style));
+  }
+  return m;
+}
+
+/// One or two facts side by side on one line, the first against the left
+/// and the second against the right, both resting on the same baseline of
+/// their captions.
+class FactRow {
+  FactRow._(this.facts, this.lefts, this.height);
+
+  final List<LaidFact> facts;
+
+  /// Where each fact starts, from the row's left.
+  final List<double> lefts;
+
+  final double height;
+
+  /// The figure sizes the row settled on, in order.
+  List<double> get sizes => [
+    for (final f in facts) f.figure.style.fontSize ?? 0,
+  ];
+
+  /// The row with its top left corner at [left], [top]. Each fact sits on
+  /// the row's bottom.
+  List<Widget> at(double left, double top) => [
+    for (var i = 0; i < facts.length; i++)
+      ...facts[i].at(left + lefts[i], top + height - facts[i].height),
+  ];
+}
+
+/// Lays [list] (one or two facts) in a row [width] wide. Each figure starts
+/// at its size in [sizes] and the row shrinks them all together, a step at
+/// a time, until they share the width. Null when even the last step does
+/// not fit, or a figure would go under [minSize].
+FactRow? layFactRow(
+  List<AlarmFact> list, {
+  required double width,
+  required List<double> sizes,
+  required TextStyle Function(double size) figureAt,
+  required TextStyle captionStyle,
+  double gap = 14,
+  double captionGap = 5,
+  double minSize = 16,
+}) {
+  if (list.isEmpty) return null;
+  final n = list.length;
+  var scale = 1.0;
+  for (var step = 0; step < 12; step++, scale *= 0.93) {
+    final ss = [for (final s in sizes) s * scale];
+    if (ss.any((s) => s < minSize)) return null;
+    final figW = [
+      for (var i = 0; i < n; i++)
+        _oneLineWidth(list[i].figure, figureAt(ss[i])).ceilToDouble() + 1,
+    ];
+    final mins = [
+      for (var i = 0; i < n; i++)
+        math.max(figW[i], _longestWord(list[i].caption, captionStyle) + 1),
+    ];
+    final fulls = [
+      for (var i = 0; i < n; i++)
+        math.max(
+          figW[i],
+          list[i].caption.isEmpty
+              ? 0.0
+              : _oneLineWidth(list[i].caption, captionStyle) + 1,
+        ),
+    ];
+    final room = width - gap * (n - 1);
+    final minSum = mins.fold<double>(0, (a, b) => a + b);
+    if (minSum > room + 0.5) continue;
+    final widths = [...fulls];
+    var sum = widths.fold<double>(0, (a, b) => a + b);
+    for (var pass = 0; pass < 6 && sum > room + 0.1; pass++) {
+      final over = sum - room;
+      final give = [for (var i = 0; i < n; i++) widths[i] - mins[i]];
+      final giveSum = give.fold<double>(0, (a, b) => a + b);
+      if (giveSum <= 0) break;
+      for (var i = 0; i < n; i++) {
+        widths[i] -= over * give[i] / giveSum;
+      }
+      sum = widths.fold<double>(0, (a, b) => a + b);
+    }
+    final facts = <LaidFact>[];
+    for (var i = 0; i < n; i++) {
+      final align = i == n - 1 && n > 1 ? TextAlign.end : TextAlign.start;
+      final cap = list[i].caption;
+      final capW = cap.isEmpty
+          ? widths[i]
+          : balancedWidth(cap, captionStyle, widths[i]);
+      final f = LaidFact.lay(
+        AlarmFact(figure: list[i].figure, caption: cap, line: list[i].line),
+        figureAt(ss[i]),
+        captionStyle,
+        width: math.max(widths[i], capW),
+        align: align,
+        gap: captionGap,
+      );
+      facts.add(f);
+    }
+    final lefts = [
+      for (var i = 0; i < n; i++)
+        i == n - 1 && n > 1 ? width - facts[i].figure.width : 0.0,
+    ];
+    final height = facts.fold<double>(0, (a, f) => math.max(a, f.height));
+    return FactRow._(facts, lefts, height);
+  }
+  return null;
+}
+
+/// The first of [list] whose contrast against every colour in [from] is at
+/// least [min], or null.
+Color? firstStandingOff(
+  List<Color> list,
+  List<Color> from,
+  double min,
+) {
+  for (final c in list) {
+    if (from.every((q) => AlarmLayoutPalette.contrastOf(c, q) >= min)) {
+      return c;
+    }
+  }
+  return null;
+}
+
+/// The colour [k] of the way from [a] to [b].
+Color mixColor(Color a, Color b, double k) => Color.lerp(a, b, k)!;
