@@ -16,22 +16,29 @@ class AlarmFrame extends StatelessWidget {
     required this.stage,
     required this.severity,
     required this.builder,
+    this.style,
     super.key,
   });
 
   final AlarmStage stage;
   final SeverityMode severity;
 
+  /// The look to draw, or null to read it from the knobs panel. A capture
+  /// tool has no knobs panel, so it hands the look in.
+  final AlarmStyle? style;
+
   /// Builds the screen with the colours the look hands over.
   final Widget Function(BuildContext context, AppColors colors) builder;
 
   @override
   Widget build(BuildContext context) {
-    final picked = context.knobs.object.dropdown<AlarmStyle>(
-      label: 'Alarm look',
-      options: alarmStyles,
-      labelBuilder: (style) => style.id.name,
-    );
+    final picked =
+        this.style ??
+        context.knobs.object.dropdown<AlarmStyle>(
+          label: 'Alarm look',
+          options: alarmStyles,
+          labelBuilder: (style) => style.id.name,
+        );
     final base = context.appColors;
     final brightness = Theme.of(context).brightness;
     final style = drawableAlarmStyle(

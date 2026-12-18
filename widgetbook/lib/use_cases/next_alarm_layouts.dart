@@ -1,9 +1,20 @@
 import 'package:critalarm/design/design.dart';
+import 'package:critalarm/design/screen_clock.dart';
 import 'package:critalarm/features/incidents/domain/alarm_bar.dart';
+import 'package:critalarm/features/incidents/presentation/alarm_layouts/alarm_layout_facts.dart';
+import 'package:critalarm/features/incidents/presentation/alarm_layouts/alarm_layout_kit.dart';
+import 'package:critalarm/features/incidents/presentation/alarm_layouts/blocks_layout.dart';
+import 'package:critalarm/features/incidents/presentation/alarm_layouts/flood_layout.dart';
+import 'package:critalarm/features/incidents/presentation/alarm_layouts/jaw_layout.dart';
+import 'package:critalarm/features/incidents/presentation/alarm_layouts/lineup_layout.dart';
+import 'package:critalarm/features/incidents/presentation/alarm_layouts/panels_layout.dart';
 import 'package:critalarm/features/incidents/presentation/alarm_style/alarm_style.dart';
+import 'package:critalarm/features/incidents/presentation/alarm_style/alarm_style_scope.dart';
 import 'package:critalarm/features/incidents/presentation/widgets/ringing_screen.dart';
+import 'package:critalarm_widgetbook/fixtures/alarm_report_fixture.dart';
 import 'package:critalarm_widgetbook/fixtures/incident_fixture.dart';
 import 'package:critalarm_widgetbook/frame/alarm_frame.dart';
+import 'package:critalarm_widgetbook/use_cases/alarm_screens.dart';
 import 'package:flutter/material.dart';
 import 'package:widgetbook/widgetbook.dart';
 import 'package:widgetbook_annotation/widgetbook_annotation.dart' as widgetbook;
@@ -112,6 +123,80 @@ class AlarmBottomBarSlot extends StatelessWidget {
   }
 }
 
+/// Builds one ported layout from the facts, into the stage it is given.
+typedef AlarmLayoutBuilder =
+    Widget Function(AlarmLayoutFacts facts, AlarmStageBox box);
+
+/// One ported layout on the alarm canvas, over the bottom bar the knob
+/// picks, drawing the made-up report the knob picks.
+class AlarmLayoutUseCase extends StatelessWidget {
+  const AlarmLayoutUseCase({required this.layout, super.key});
+
+  final AlarmLayoutBuilder layout;
+
+  @override
+  Widget build(BuildContext context) {
+    final fixture = IncidentFixture.fromKnobs(context);
+    final preset = AlarmReportPreset.fromKnobs(context);
+    final bar = context.knobs.object.dropdown<AlarmBar>(
+      label: 'Bottom bar',
+      options: AlarmBar.values,
+      labelBuilder: alarmBarLabel,
+    );
+    final isLive = context.knobs.boolean(
+      label: 'Live (ringing, not a still)',
+      initialValue: true,
+    );
+    final facts = alarmLayoutFactsFor(preset, fixture);
+    final severity = fixture.isHigh ? SeverityMode.high : SeverityMode.crit;
+    return AlarmFrame(
+      stage: AlarmStage.ringing,
+      severity: severity,
+      builder: (context, colors) => PaywallStill(
+        isStill: !isLive,
+        child: alarmLayoutScreen(
+          context,
+          colors,
+          layout: layout,
+          facts: facts,
+          bar: bar,
+        ),
+      ),
+    );
+  }
+}
+
+/// [layout] drawing [facts] over [bar], inside an [AlarmFrame]. The buttons
+/// call nothing.
+Widget alarmLayoutScreen(
+  BuildContext context,
+  AppColors colors, {
+  required AlarmLayoutBuilder layout,
+  required AlarmLayoutFacts facts,
+  required AlarmBar bar,
+  GlobalKey? ackButtonKey,
+}) => AlarmLayoutScaffold(
+  bar: bar,
+  canvas: colors.canvas,
+  quietEdge: AlarmStyleScope.of(
+    context,
+  ).ringing.quietButtonEdge?.call(colors, Theme.of(context).brightness),
+  ackButtonKey: ackButtonKey ?? _ackButtonKey,
+  onAcknowledge: _nothing,
+  onSilence: _nothing,
+  onReadMessage: _nothing,
+  stage: (context, box) => layout(facts, box),
+);
+
+/// Every ported layout by its use case name, for the capture tool.
+final Map<String, AlarmLayoutBuilder> portedAlarmLayouts = {
+  'jaw': (facts, box) => JawLayout(facts: facts, box: box),
+  'lineup': (facts, box) => LineupLayout(facts: facts, box: box),
+  'panels': (facts, box) => PanelsLayout(facts: facts, box: box),
+  'blocks': (facts, box) => BlocksLayout(facts: facts, box: box),
+  'flood': (facts, box) => FloodLayout(facts: facts, box: box),
+};
+
 /// The slot for one new alarm layout. Copy this use case once per layout.
 class AlarmLayoutSlot extends StatelessWidget {
   const AlarmLayoutSlot({super.key});
@@ -147,6 +232,46 @@ Widget bottomBarAUseCase(BuildContext context) =>
 )
 Widget bottomBarBUseCase(BuildContext context) =>
     const AlarmBottomBarSlot(bar: AlarmBar.b);
+
+@widgetbook.UseCase(
+  name: 'Big mouth',
+  type: AlarmLayoutUseCase,
+  path: '[Alarm]/next',
+)
+Widget jawUseCase(BuildContext context) =>
+    AlarmLayoutUseCase(layout: portedAlarmLayouts['jaw']!);
+
+@widgetbook.UseCase(
+  name: 'Height chart',
+  type: AlarmLayoutUseCase,
+  path: '[Alarm]/next',
+)
+Widget lineupUseCase(BuildContext context) =>
+    AlarmLayoutUseCase(layout: portedAlarmLayouts['lineup']!);
+
+@widgetbook.UseCase(
+  name: 'Comic page',
+  type: AlarmLayoutUseCase,
+  path: '[Alarm]/next',
+)
+Widget panelsUseCase(BuildContext context) =>
+    AlarmLayoutUseCase(layout: portedAlarmLayouts['panels']!);
+
+@widgetbook.UseCase(
+  name: 'Build your own',
+  type: AlarmLayoutUseCase,
+  path: '[Alarm]/next',
+)
+Widget blocksUseCase(BuildContext context) =>
+    AlarmLayoutUseCase(layout: portedAlarmLayouts['blocks']!);
+
+@widgetbook.UseCase(
+  name: 'High water',
+  type: AlarmLayoutUseCase,
+  path: '[Alarm]/next',
+)
+Widget floodUseCase(BuildContext context) =>
+    AlarmLayoutUseCase(layout: portedAlarmLayouts['flood']!);
 
 @widgetbook.UseCase(
   name: 'Layout slot',
