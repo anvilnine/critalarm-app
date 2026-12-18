@@ -6,6 +6,7 @@ import 'package:critalarm/features/incidents/presentation/alarm_layouts/alarm_la
 import 'package:critalarm/features/incidents/presentation/alarm_layouts/blocks_layout.dart';
 import 'package:critalarm/features/incidents/presentation/alarm_layouts/comet_layout.dart';
 import 'package:critalarm/features/incidents/presentation/alarm_layouts/flood_layout.dart';
+import 'package:critalarm/features/incidents/presentation/alarm_layouts/fuse_layout.dart';
 import 'package:critalarm/features/incidents/presentation/alarm_layouts/jaw_layout.dart';
 import 'package:critalarm/features/incidents/presentation/alarm_layouts/lineup_layout.dart';
 import 'package:critalarm/features/incidents/presentation/alarm_layouts/octopus_layout.dart';
@@ -204,6 +205,7 @@ final Map<String, AlarmLayoutBuilder> portedAlarmLayouts = {
   'octopus': (facts, box) => OctopusLayout(facts: facts, box: box),
   'yolk': (facts, box) => YolkLayout(facts: facts, box: box),
   'unplugged': (facts, box) => UnpluggedLayout(facts: facts, box: box),
+  'fuse': (facts, box) => FuseLayout(facts: facts, box: box),
   'comet': (facts, box) => CometLayout(facts: facts, box: box),
 };
 
@@ -314,6 +316,14 @@ Widget yolkUseCase(BuildContext context) =>
 )
 Widget unpluggedUseCase(BuildContext context) =>
     AlarmLayoutUseCase(layout: portedAlarmLayouts['unplugged']!);
+
+@widgetbook.UseCase(
+  name: 'Fuse',
+  type: AlarmLayoutUseCase,
+  path: '[Alarm]/next',
+)
+Widget fuseUseCase(BuildContext context) =>
+    AlarmLayoutUseCase(layout: portedAlarmLayouts['fuse']!);
 
 @widgetbook.UseCase(
   name: 'Comet',

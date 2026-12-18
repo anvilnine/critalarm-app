@@ -348,10 +348,10 @@ class CometLayout extends StatelessWidget {
       if (h2 > size * 0.4 && !force) return null;
     }
 
-    final words = <Widget>[];
-    words
-      ..add(where.at(x0, y0))
-      ..add(what.at(x0, y0 + where.height + 8));
+    final words = <Widget>[
+      where.at(x0, y0),
+      what.at(x0, y0 + where.height + 8),
+    ];
     var y = lowY;
     for (final r in low) {
       y += r.gap;
