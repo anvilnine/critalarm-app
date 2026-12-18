@@ -255,7 +255,8 @@ AlarmLayoutFacts alarmLayoutFactsFor(
     case AlarmReportPreset.long:
       return AlarmLayoutFacts(
         what:
-            'SettlementError: batch 88214 has 1 order with no currency', // l10n-ok: fixture
+            'SettlementError: batch 88214 has 1 order ' // l10n-ok: fixture
+            'with no currency', // l10n-ok: fixture
         where: 'orders', // l10n-ok: fixture
         ringing: ringing,
         joined: _fact(

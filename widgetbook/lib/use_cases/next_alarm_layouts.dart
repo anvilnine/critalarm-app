@@ -14,6 +14,7 @@ import 'package:critalarm/features/incidents/presentation/widgets/ringing_screen
 import 'package:critalarm_widgetbook/fixtures/alarm_report_fixture.dart';
 import 'package:critalarm_widgetbook/fixtures/incident_fixture.dart';
 import 'package:critalarm_widgetbook/frame/alarm_frame.dart';
+import 'package:critalarm_widgetbook/use_cases/alarm_screens.dart';
 import 'package:flutter/material.dart';
 import 'package:widgetbook/widgetbook.dart';
 import 'package:widgetbook_annotation/widgetbook_annotation.dart' as widgetbook;
@@ -140,10 +141,7 @@ class AlarmLayoutUseCase extends StatelessWidget {
     final bar = context.knobs.object.dropdown<AlarmBar>(
       label: 'Bottom bar',
       options: AlarmBar.values,
-      labelBuilder: (b) => switch (b) {
-        AlarmBar.a => 'A: Split row, soft edge',
-        AlarmBar.b => "B: Icon, I'm up, icon",
-      },
+      labelBuilder: alarmBarLabel,
     );
     final isLive = context.knobs.boolean(
       label: 'Live (ringing, not a still)',
