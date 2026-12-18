@@ -700,11 +700,26 @@ class RingingScreen extends StatelessWidget {
 
   /// A tablet or a phone on its side: the face beside the words.
   ///
-  /// The row sits in the middle of the room above the pinned buttons. The
-  /// scaffold leaves the buttons' room under the list, so a message taller
-  /// than that room scrolls clear of them and never ends under "I'm up".
+  /// When the window has the height for it, the bottom bar goes in the end
+  /// column under the card ([ringingSidewaysBarInColumn]), so nothing runs
+  /// under it. Otherwise the row sits in the middle of the room above the
+  /// pinned buttons. The scaffold leaves the buttons' room under the list,
+  /// so a message taller than that room scrolls clear of them and never
+  /// ends under "I'm up".
   Widget _wide(BuildContext context, AlarmRingingLook look, Widget bottomBar) {
     final media = MediaQuery.of(context);
+    // The scaffold keeps 16 under the list.
+    final column = math
+        .max(0, media.size.height - media.padding.vertical - 16)
+        .toDouble();
+    if (ringingSidewaysBarInColumn(
+      columnHeight: column,
+      textScale: media.textScaler.scale(16) / 16,
+      openAlarms: state.openIncidents.length,
+      bar: bar,
+    )) {
+      return _wideBarInColumn(context, look, bottomBar, column);
+    }
     // The room above the buttons, by the same sums the upright phone uses.
     // A wrong guess only moves the row off the middle or lets the page
     // scroll a little: the scaffold measures the real bar for the room it
@@ -764,6 +779,82 @@ class RingingScreen extends StatelessWidget {
         ),
       ],
       bottomBar: bottomBar,
+    );
+  }
+
+  /// A phone on its side with the bottom bar in the end column: the face
+  /// on the start side, the full height of [column], and on the end side
+  /// the lines, the card and the bar right under it. The card takes the
+  /// height the rest leaves and scrolls inside itself, so the bar never
+  /// leaves the window and no line of the message runs under it.
+  Widget _wideBarInColumn(
+    BuildContext context,
+    AlarmRingingLook look,
+    Widget bottomBar,
+    double column,
+  ) {
+    // The face gives the end column the width the bar needs.
+    final page = AppScreenColumns.of(context, hasTabBar: false).contentWidth;
+    final faceSize = math
+        .max(
+          ringingFaceFloor,
+          math.min(
+            math.min(math.min(300, look.maxFace), column),
+            page - 40 - ringingSidewaysColumnMinWidth,
+          ),
+        )
+        .toDouble();
+    return AppScreenScaffold(
+      hasTabBar: false,
+      slivers: [
+        SliverToBoxAdapter(
+          child: SizedBox(
+            height: column,
+            child: Row(
+              children: [
+                _face(look, faceSize),
+                const SizedBox(width: 40),
+                Expanded(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Flexible(
+                        child: Semantics(
+                          container: true,
+                          explicitChildNodes: true,
+                          sortKey: _orderContent,
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              Align(
+                                alignment: AlignmentDirectional.centerStart,
+                                child: _header(
+                                  context,
+                                  look,
+                                  align: TextAlign.start,
+                                  wordHeight: ringingSidewaysWordHeight,
+                                ),
+                              ),
+                              const SizedBox(height: Spacing.s4),
+                              Flexible(
+                                child: _detailSheet(look, scrolls: true),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: ringingBarClearance),
+                      bottomBar,
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
     );
   }
 

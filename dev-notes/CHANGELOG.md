@@ -11,6 +11,7 @@ Changes developers need to know about: new tokens and components, prefs keys, bu
 ### Changed
 - The test suite keeps only tests that catch a real bug: 265 test files instead of 740, 4,684 tests instead of 10,673. Widget tests, tests that pin copy, layout numbers or animation timings, dev tool tests and tests that only echo a mock are gone. make test caps parallel test processes at 4 (TEST\_JOBS), and make test-changed runs only the tests that cover the files a branch changed.
 - API repositories share failure mapping, Topic and AccountCaps own defaults, and shared widgets and motion live in lib/design.
+- On a phone on its side the ringing screen puts the bottom bar in the end column under the card when ringingSidewaysBarInColumn says the window has the height, so the band no longer covers the face or the message. The face gives way to ringingSidewaysColumnMinWidth and the word keeps ringingSidewaysWordHeight. At large text sizes the bar stays pinned.
 
 ## 1.1.1+19 - 2026-11-26
 ### Changed
