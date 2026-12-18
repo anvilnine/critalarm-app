@@ -553,14 +553,16 @@ class _ZipLayoutState extends State<ZipLayout>
         final laid = LaidText(
           text,
           code
-              ? type.mono(15 * ts * kk, ink, height: 1.35)
+              ? type.mono(13 * ts * kk, ink, height: 1.35)
               : type.body(16 * ts * kk, ink),
           width: tw,
-          maxLines: 3,
+          maxLines: 8,
         );
-        if (y + gap + laid.height > bottom) {
+        // A line is never cut. One that does not fit is left out, and a
+        // shorter one after it still gets its turn.
+        if (laid.isCut || y + gap + laid.height > bottom) {
           fits = false;
-          break;
+          continue;
         }
         y += gap;
         out.add(laid.at(x, y));
@@ -569,7 +571,7 @@ class _ZipLayoutState extends State<ZipLayout>
       final limit = wantsSeries ? 0.66 : 0.84;
       if (k > 1.02 && (!fits || y - top > room * limit)) continue;
       final left = bottom - y - 24;
-      if (wantsSeries && left > 56) {
+      if (fits && wantsSeries && left > 56) {
         out.add(
           Positioned(
             left: x,
