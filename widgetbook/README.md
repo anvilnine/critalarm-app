@@ -62,7 +62,7 @@ build, point `foldable_ext` at a patched copy in a git-ignored
 |---|---|---|
 | Alarm / today | Ringing, Acknowledged | `lib/use_cases/alarm_screens.dart` |
 | Alarm / messages | Topic screen row, Message card | `lib/use_cases/message_views.dart` |
-| Alarm / next | Bottom bar A and B, nine ported layouts, Layout slot | `lib/use_cases/next_alarm_layouts.dart` |
+| Alarm / next | Bottom bar A and B, thirteen ported layouts, Layout slot | `lib/use_cases/next_alarm_layouts.dart` |
 
 Addons: viewport (iPhone, iPad, Android, Mac, a phone on its side, a flip
 phone's cover screen), text scale 1 to 3, light and dark theme, every
@@ -76,14 +76,16 @@ bar.
 - Bottom bar A: Split row, soft edge, on today's ringing screen
 - Bottom bar B: Icon, I'm up, icon, on today's ringing screen
 - Big mouth, High water, Height chart, Comic page, Build your own,
-  Sandwich board, All arms, Sunny side up, Unplugged: ported layouts from
+  Sandwich board, All arms, Sunny side up, Unplugged, Fuse, Unzip, Comet,
+  Spin cycle: ported layouts from
   `lib/features/incidents/presentation/alarm_layouts/`
 - Layout slot: a placeholder, one per layout not yet ported
 
 Each ported layout has a "Report (proposed field)" knob. The contract has no
 report yet, so its presets (`lib/fixtures/alarm_report_fixture.dart`) fill
 the fields a layout shows beyond the title, topic, message and ring time.
-The "knobs" preset uses only the incident knobs.
+The "knobs" preset uses only the incident knobs. Unzip also has a "Coat
+open" knob, so a still can show the coat open as dragging Crit down does.
 
 The two bars are the arms of an A/B test, and both go on every alarm screen.
 Remote Config picks one per user. The steps to swap the layout placeholder
