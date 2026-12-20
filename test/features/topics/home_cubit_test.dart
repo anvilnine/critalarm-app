@@ -61,6 +61,7 @@ class _GatedIncidents implements IncidentRepository {
   _GatedIncidents(this._inner);
 
   final IncidentRepository _inner;
+  final polled = <String>[];
 
   /// Set to hold the next poll open. Cleared as soon as it is used, so only
   /// one poll waits.
@@ -72,6 +73,7 @@ class _GatedIncidents implements IncidentRepository {
     required int poll,
     String? since,
   }) async {
+    polled.add(topic);
     final gate = hold;
     if (gate != null) {
       hold = null;
@@ -132,6 +134,44 @@ void main() {
   tearDown(() async {
     await incidentsCubit.close();
     await topicsCubit.close();
+  });
+
+  group('Home topic polling', () {
+    final names = [for (var i = 0; i < 6; i++) 'topic-$i'];
+    late Completer<void> gate;
+    late _GatedIncidents gated;
+    late HomeCubit cubit;
+
+    setUp(() {
+      for (final name in names) {
+        server.createTopic(name: name);
+      }
+      gate = Completer<void>();
+      gated = _GatedIncidents(incidentRepo)..hold = gate;
+      cubit = HomeCubit(incidentsCubit, topicsCubit, gated);
+      addTearDown(cubit.close);
+    });
+
+    test('refresh polls each topic once in batches of five', () async {
+      final refresh = cubit.refresh();
+      await _settle();
+      expect(gated.polled, names.take(5));
+
+      gate.complete();
+      await refresh;
+      expect(gated.polled, names);
+      expect(cubit.state.status, HomeStatus.success);
+    });
+
+    test('a superseded refresh skips the remaining topics', () async {
+      final slow = cubit.refresh();
+      await _settle();
+      await cubit.refresh();
+      gate.complete();
+      await slow;
+
+      expect(gated.polled, [...names.take(5), ...names]);
+    });
   });
 
   group('HomeCubit', () {
@@ -306,7 +346,6 @@ void main() {
         incidentsCubit,
         flakyTopicsCubit,
         gatedIncidents,
-        null,
         GetConnectionUsecase(connections),
       );
       addTearDown(cubit.close);
@@ -556,7 +595,6 @@ void main() {
         topicsCubit,
         incidentRepo,
         null,
-        null,
         clock,
       );
       addTearDown(cubit.close);
@@ -612,7 +650,6 @@ void main() {
         topicsCubit,
         gated,
         null,
-        null,
         () => now,
         const Duration(milliseconds: 10),
       );
@@ -661,7 +698,6 @@ void main() {
           incidentsCubit,
           topicsCubit,
           incidentRepo,
-          null,
           null,
           () => now,
           const Duration(milliseconds: 10),

@@ -192,7 +192,6 @@ class _FixedHome extends HomeCubit {
         getIt(),
         getIt(),
         getIt(),
-        getIt(),
         null,
         const Duration(seconds: 5),
         getIt(),
