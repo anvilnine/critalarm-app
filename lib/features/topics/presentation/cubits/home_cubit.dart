@@ -7,7 +7,6 @@ import 'package:critalarm/app/state/topics_cubit.dart';
 import 'package:critalarm/core/models/incident.dart';
 import 'package:critalarm/core/models/message.dart';
 import 'package:critalarm/core/models/topic.dart';
-import 'package:critalarm/core/sync/message_sync_service.dart';
 import 'package:critalarm/core/usecase/usecase.dart';
 import 'package:critalarm/features/incidents/domain/repositories/incident_repository.dart';
 import 'package:critalarm/features/onboarding/domain/usecases/get_connection_usecase.dart';
@@ -30,7 +29,6 @@ class HomeCubit extends Cubit<HomeState> {
     this._incidents,
     this._topics,
     this._incidentRepository, [
-    this._messageSync,
     this._getConnection,
     DateTime Function()? clock,
     this.tick = const Duration(seconds: 5),
@@ -47,9 +45,6 @@ class HomeCubit extends Cubit<HomeState> {
   /// Still here for the per-topic message poll, which is the one thing on this
   /// screen that is neither an incident nor a topic.
   final IncidentRepository _incidentRepository;
-
-  /// Catches up on priority 1-3, which push never delivers (api.md 1.7).
-  final MessageSyncService? _messageSync;
 
   /// Tells a load that failed because no server is set up from a load that
   /// failed because the server that is set up did not answer. Topics live on
@@ -475,22 +470,29 @@ class HomeCubit extends Cubit<HomeState> {
       );
     }
 
-    await _messageSync?.syncAll(topics.map((t) => t.name));
-
     final now = _now();
     final bound = await _window?.lowerBound();
+    if (isClosed || id != _buildId) return state;
+
+    // The repository fetches new messages and returns the saved history in
+    // one call per topic. Limit how many requests a large list starts at once.
+    const batchSize = 5;
     final polled = <String, List<Message>>{};
-    for (final t in topics) {
-      final pollResult = await _incidentRepository.pollMessages(
-        t.name,
-        poll: 1,
+    for (var start = 0; start < topics.length; start += batchSize) {
+      final batch = topics.skip(start).take(batchSize);
+      final results = await Future.wait(
+        batch.map((t) => _incidentRepository.pollMessages(t.name, poll: 1)),
       );
-      if (pollResult.isError()) {
-        _builtFromIncidents = null;
-        _builtFromTopics = null;
-        return _failureState(pollResult.exceptionOrNull()?.message);
+      // An old build must not start another batch or overwrite newer glances.
+      if (isClosed || id != _buildId) return state;
+      for (final (offset, result) in results.indexed) {
+        if (result.isError()) {
+          _builtFromIncidents = null;
+          _builtFromTopics = null;
+          return _failureState(result.exceptionOrNull()?.message);
+        }
+        polled[topics[start + offset].name] = result.getOrNull() ?? [];
       }
-      polled[t.name] = pollResult.getOrNull() ?? [];
     }
     final digest = _digest(
       topics,
@@ -513,13 +515,6 @@ class HomeCubit extends Cubit<HomeState> {
       now: now,
     );
 
-    // A newer build started while this one waited on the polls, so this list
-    // is already out of date and the caller throws the state away. Leave the
-    // lists the timer reads alone too, or its next tick draws this old list
-    // over the newer one: an acknowledge answer that arrived after the close
-    // painted the screen blue again.
-    if (id != _buildId) return state;
-
     // A topic this phone has never marked starts out read, so the first list
     // after an update does not put a badge on everything. From here on only
     // what arrives later counts. Only the newest build writes, and the rows
@@ -527,7 +522,10 @@ class HomeCubit extends Cubit<HomeState> {
     final prefs = _listPrefs;
     if (prefs != null) {
       for (final t in topics) {
-        if (prefs.lastReadAt(t.name) == null) await prefs.markRead(t.name, now);
+        if (prefs.lastReadAt(t.name) == null) {
+          await prefs.markRead(t.name, now);
+          if (isClosed || id != _buildId) return state;
+        }
       }
     }
 

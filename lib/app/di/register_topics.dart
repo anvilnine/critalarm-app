@@ -10,7 +10,6 @@ import 'package:critalarm/core/alarm/alarm_signal_store.dart';
 import 'package:critalarm/core/api/api_client.dart';
 import 'package:critalarm/core/storage/api_session_store.dart';
 import 'package:critalarm/core/storage/device_identity_store.dart';
-import 'package:critalarm/core/sync/message_sync_service.dart';
 import 'package:critalarm/features/challenges/domain/challenge_choices.dart';
 import 'package:critalarm/features/feature_guides/presentation/cubits/feature_guide_cubit.dart';
 import 'package:critalarm/features/in_app_notices/domain/repositories/in_app_notice_repository.dart';
@@ -141,7 +140,6 @@ void registerHome(GetIt getIt) {
         getIt<IncidentsCubit>(),
         getIt<TopicsCubit>(),
         getIt<IncidentRepository>(),
-        getIt<MessageSyncService>(),
         getIt<GetConnectionUsecase>(),
         null,
         const Duration(seconds: 5),

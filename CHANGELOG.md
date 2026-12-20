@@ -4,6 +4,7 @@ User-facing changes to the Crit Alarm app. Versions match `version:` in `pubspec
 ## Unreleased
 ### Changed
 - The ringing alarm has new buttons: I'm up is larger, and Silence and Read message sit beside it or under it in one row, so the message has more room above them.
+- Home refreshes faster when you follow several topics.
 
 ### Fixed
 - When you connect to a self-hosted server with an admin token, the app checks it against your server instead of failing on your phone.
