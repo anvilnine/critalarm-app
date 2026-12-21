@@ -1445,6 +1445,8 @@
     "check_missed_alarm": "Пропущений будильник",
     "check_missed_alarm_fine": "Немає пропущених будильників",
     "check_system_update_fine": "Немає оновлень для перевірки",
+    "check_work_profile": "Робочий профіль",
+    "check_work_profile_fine": "Робочий профіль. Будильники все одно дзвонять.",
     "last_push_ago": "{when} тому",
     "ago_minutes": "{n} хв",
     "ago_hours": "{n} год",

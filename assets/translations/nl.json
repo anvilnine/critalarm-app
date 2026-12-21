@@ -1421,6 +1421,8 @@
     "check_missed_alarm": "Gemist alarm",
     "check_missed_alarm_fine": "Geen gemiste alarmen om na te kijken",
     "check_system_update_fine": "Geen update om te controleren",
+    "check_work_profile": "Werkprofiel",
+    "check_work_profile_fine": "Werkprofiel. Alarmen gaan nog steeds af.",
     "last_push_ago": "{when} geleden",
     "ago_minutes": "{n} min",
     "ago_hours": "{n} u",

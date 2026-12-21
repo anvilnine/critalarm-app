@@ -1421,6 +1421,8 @@
     "check_missed_alarm": "応答のなかったアラーム",
     "check_missed_alarm_fine": "見直す必要のある応答なしのアラームはありません",
     "check_system_update_fine": "チェックが必要な更新はありません",
+    "check_work_profile": "仕事用プロファイル",
+    "check_work_profile_fine": "仕事用プロファイル。アラームは鳴ります。",
     "last_push_ago": "{when}前",
     "ago_minutes": "{n}分",
     "ago_hours": "{n}時間",

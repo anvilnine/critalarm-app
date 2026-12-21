@@ -1421,6 +1421,8 @@
     "check_missed_alarm": "Alarme perdido",
     "check_missed_alarm_fine": "Nenhum alarme perdido para revisar",
     "check_system_update_fine": "Nenhuma atualização para verificar",
+    "check_work_profile": "Perfil de trabalho",
+    "check_work_profile_fine": "Perfil de trabalho. Os alarmes continuam tocando.",
     "last_push_ago": "há {when}",
     "ago_minutes": "{n} min",
     "ago_hours": "{n} h",

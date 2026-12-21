@@ -1421,6 +1421,8 @@
     "check_missed_alarm": "Verpasster Alarm",
     "check_missed_alarm_fine": "Keine verpassten Alarme zu prüfen",
     "check_system_update_fine": "Kein Update zu prüfen",
+    "check_work_profile": "Arbeitsprofil",
+    "check_work_profile_fine": "Arbeitsprofil. Alarme klingeln trotzdem.",
     "last_push_ago": "vor {when}",
     "ago_minutes": "{n} min",
     "ago_hours": "{n} h",

@@ -1433,6 +1433,8 @@
     "check_missed_alarm": "Zmeškaný alarm",
     "check_missed_alarm_fine": "Žádné zmeškané alarmy ke kontrole",
     "check_system_update_fine": "Žádná aktualizace ke kontrole",
+    "check_work_profile": "Pracovní profil",
+    "check_work_profile_fine": "Pracovní profil. Alarmy přesto zvoní.",
     "last_push_ago": "před {when}",
     "ago_minutes": "{n} min",
     "ago_hours": "{n} h",

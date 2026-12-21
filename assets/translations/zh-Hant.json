@@ -1409,6 +1409,8 @@
     "check_missed_alarm": "未回應警報",
     "check_missed_alarm_fine": "沒有需要查看的未回應警報",
     "check_system_update_fine": "目前無需檢查系統更新",
+    "check_work_profile": "工作資料夾",
+    "check_work_profile_fine": "工作資料夾。警報仍會響起。",
     "last_push_ago": "{when} 前",
     "ago_minutes": "{n} 分鐘",
     "ago_hours": "{n} 小時",
