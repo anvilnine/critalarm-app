@@ -2,6 +2,9 @@
 User-facing changes to the Crit Alarm app. Versions match `version:` in `pubspec.yaml`. Entries are added with cider (`make log`), one line each. Rules: `AGENTS.md`, Changelogs. Changes only developers notice go in `dev-notes/CHANGELOG.md`.
 
 ## Unreleased
+### Added
+- Will it wake me now says when the app runs in a work profile, and that alarms still ring there.
+
 ### Changed
 - The ringing alarm has new buttons: I'm up is larger, and Silence and Read message sit beside it or under it in one row, so the message has more room above them.
 - Home refreshes faster when you follow several topics.
