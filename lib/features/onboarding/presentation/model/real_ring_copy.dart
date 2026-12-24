@@ -4,7 +4,7 @@ import 'package:critalarm/gen/locale_keys.g.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/foundation.dart';
 
-/// The words of the real ring step that differ by phone: the three
+/// The words of the real ring step that differ by phone: the two
 /// instruction lines and the list of things to check when no ring came.
 ///
 /// Each phone has its own keys. A line that reads the same on two phones
@@ -13,7 +13,7 @@ import 'package:flutter/foundation.dart';
 class RealRingCopy {
   const RealRingCopy({required this.steps, required this.checks});
 
-  /// Silence the phone, tap, lock the screen. In order.
+  /// Silence the phone, then tap and lock the screen. In order.
   final List<String> steps;
 
   /// What to look at when the server sent the alarm and the phone stayed
@@ -48,7 +48,6 @@ String _lockStep(
 RealRingCopy _iosAlarm(int waitSeconds) => RealRingCopy(
   steps: [
     LocaleKeys.onboarding_real_ring_ios_step_silence.tr(),
-    LocaleKeys.onboarding_real_ring_ios_step_tap.tr(),
     _lockStep(
       waitSeconds,
       now: LocaleKeys.onboarding_real_ring_ios_step_lock,
@@ -67,7 +66,6 @@ RealRingCopy _iosAlarm(int waitSeconds) => RealRingCopy(
 RealRingCopy _iosTimeSensitive(int waitSeconds) => RealRingCopy(
   steps: [
     LocaleKeys.onboarding_real_ring_ios_time_sensitive_step_ringer.tr(),
-    LocaleKeys.onboarding_real_ring_ios_time_sensitive_step_tap.tr(),
     _lockStep(
       waitSeconds,
       now: LocaleKeys.onboarding_real_ring_ios_time_sensitive_step_lock,
@@ -87,7 +85,6 @@ RealRingCopy _iosTimeSensitive(int waitSeconds) => RealRingCopy(
 RealRingCopy _android(int waitSeconds) => RealRingCopy(
   steps: [
     LocaleKeys.onboarding_real_ring_android_step_silence.tr(),
-    LocaleKeys.onboarding_real_ring_android_step_tap.tr(),
     _lockStep(
       waitSeconds,
       now: LocaleKeys.onboarding_real_ring_android_step_lock,
@@ -102,12 +99,14 @@ RealRingCopy _android(int waitSeconds) => RealRingCopy(
   ],
 );
 
-/// The line under the title. The words about silent mode come from [claim].
-String realRingSubtitle(RingClaim claim) => switch (claim) {
-  RingClaim.alarm => LocaleKeys.onboarding_real_ring_subtitle.tr(),
-  RingClaim.timeSensitive =>
-    LocaleKeys.onboarding_real_ring_subtitle_time_sensitive.tr(),
-};
+/// The line under the title, or null for no line. Only an iPad has one: it
+/// gets a notification where a phone rings. The phone's text is empty and the
+/// iPad's variant takes its place.
+String? realRingSubtitle(RingClaim claim) {
+  if (claim != RingClaim.alarm) return null;
+  final line = LocaleKeys.onboarding_real_ring_subtitle.tr();
+  return line.isEmpty ? null : line;
+}
 
 /// A problem said in a short title and, where the title is not enough, one
 /// plain line under it.
@@ -116,7 +115,7 @@ typedef RealRingReason = ({String title, String? line});
 /// No server is connected.
 RealRingReason realRingNoServerReason() => (
   title: LocaleKeys.onboarding_real_ring_no_server.tr(),
-  line: LocaleKeys.onboarding_real_ring_no_server_line.tr(),
+  line: null,
 );
 
 /// The server has no topic to ring.

@@ -45,14 +45,15 @@ class PermissionAnswerList extends StatelessWidget {
           minFontSize: setupTitleMinFontSize,
           style: AppTypography.headline(colors.onCanvas, fontSize: 30),
         ),
-        const SizedBox(height: Spacing.s2),
-        Text(
-          allAllowed
-              ? LocaleKeys.onboarding_permissions_came_back_all_allowed.tr()
-              : LocaleKeys.onboarding_permissions_came_back_some_missing.tr(),
-          textAlign: TextAlign.center,
-          style: AppTypography.body(colors.onCanvasMuted),
-        ),
+        // With something missing, the list and its buttons say it.
+        if (allAllowed) ...[
+          const SizedBox(height: Spacing.s2),
+          Text(
+            LocaleKeys.onboarding_permissions_came_back_all_allowed.tr(),
+            textAlign: TextAlign.center,
+            style: AppTypography.body(colors.onCanvasMuted),
+          ),
+        ],
         const SizedBox(height: Spacing.s5),
         AppSheet(
           child: Column(

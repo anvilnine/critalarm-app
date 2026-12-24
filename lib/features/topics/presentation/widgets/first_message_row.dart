@@ -43,9 +43,10 @@ class FirstMessageRow extends StatelessWidget {
     final title = isReceived
         ? LocaleKeys.onboarding_hook_up_arrived_title.tr()
         : LocaleKeys.onboarding_hook_up_waiting_title.tr();
+    // Waiting, the title says it all.
     final line = isReceived
         ? LocaleKeys.onboarding_hook_up_arrived_line.tr()
-        : LocaleKeys.onboarding_hook_up_waiting_line.tr();
+        : null;
 
     final row = Row(
       children: [
@@ -68,7 +69,7 @@ class FirstMessageRow extends StatelessWidget {
                   isBare && isReceived ? colors.onCanvasMuted : colors.onCanvas,
                 ).copyWith(fontWeight: FontWeight.w600),
               ),
-              if (!isCompact) ...[
+              if (!isCompact && line != null) ...[
                 const SizedBox(height: 2),
                 Text(
                   line,
@@ -90,7 +91,7 @@ class FirstMessageRow extends StatelessWidget {
     return Semantics(
       container: true,
       liveRegion: true,
-      label: '$title $line',
+      label: [title, ?line].join(' '),
       child: ExcludeSemantics(
         child: isBare
             ? Padding(

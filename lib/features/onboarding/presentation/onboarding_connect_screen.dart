@@ -693,11 +693,6 @@ class _OnboardingConnectViewState extends State<_OnboardingConnectView>
             ],
           ),
         ),
-        const SizedBox(height: 10),
-        Text(
-          LocaleKeys.onboarding_connect_cloud_description.tr(),
-          style: AppTypography.body(colors.ink2, fontSize: 14),
-        ),
         const SizedBox(height: 16),
         if (state.isConnecting)
           // Only when the screen was opened on its own: it waits here, with
