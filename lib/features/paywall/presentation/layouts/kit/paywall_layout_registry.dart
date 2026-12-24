@@ -299,8 +299,12 @@ class PaywallLayoutScreen extends StatelessWidget {
           param2: demoStatus,
         );
         if (isTryOut && cubit is DemoPaywallBuyCubit) cubit.isTryOut = true;
-        if (headline == PaywallHeadlineVariant.leaving &&
-            cubit is HostedPaywallBuyCubit) {
+        // The source too: when the leaving layout could not be worked out,
+        // the plain paywall opens in its place, with no headline.
+        final isLeaving =
+            headline == PaywallHeadlineVariant.leaving ||
+            source == PaywallSource.planSheetEnding;
+        if (isLeaving && cubit is HostedPaywallBuyCubit) {
           cubit.keepHeldPlan();
         }
         final reporter = _reporter();
