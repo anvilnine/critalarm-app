@@ -5,9 +5,11 @@ User-facing changes to the Crit Alarm app. Versions match `version:` in `pubspec
 ### Added
 - The sound page has two random choices: any sound, or only the sounds you liked with the new heart on each sound. Random from your liked sounds needs Pro.
 - Cloud Yearly shows its free trial, and what it costs afterwards, when your store account can take it.
+- Account and plan has a Run your own server row that opens the self-host guide.
 
 ### Changed
 - Setup, your first alarm, Home, Settings and the guides say the same things in fewer words.
+- When the app offers Cloud, it opens the plans at once, with Remind me later under the button.
 
 ### Fixed
 - The emergency alarm sounds loop with no gap of silence, when an alarm rings and when you play one on the sound page. On Android the sound page loops every sound the way the alarm rings it.

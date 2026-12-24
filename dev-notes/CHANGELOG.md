@@ -10,6 +10,7 @@ Changes developers need to know about: new tokens and components, prefs keys, bu
 
 ### Changed
 - setupStageGivesWay drops the big setup face under 700 points of height, and AppSize.isTight tightens Will it wake me at the same height.
+- showProAsk opens the Sheet or the Reel paywall as the Cloud ask, and ProAskSheet is gone. The close cross counts as Not now.
 
 ### Fixed
 - The 1 point line on a pass card's top edge fades out through the rounded corners, so it no longer stops at a hard end.
