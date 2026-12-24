@@ -203,6 +203,8 @@ Both are in the gallery at `/gallery`, under the scales.
   set. It does not paint its own.
 - `GlyphType.lock` is a padlock, for something a plan keeps shut. Draw it small, beside the name
   of the plan that opens it, as the locked chip on a paywall row does.
+- `GlyphType.heart` and `GlyphType.heartFilled` are a like that is off and on. Give the pair a 48
+  tap box (`AppTapTarget`) and a spoken label that names what is liked, as the sound rows do.
 - `AppCurves` has three curves (`lib/design/tokens/curves.dart`):
   - `easeOut`, `cubic-bezier(.16,1,.3,1)`: anything entering the frame.
   - `easeSpring`, `cubic-bezier(.34,1.2,.64,1)`: a hover, a press, a landing. It passes its end
