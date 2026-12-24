@@ -205,6 +205,24 @@ class IncidentDeliveryStore internal constructor(private val preferences: Shared
         preferences.getString("$SERVER_PREFIX$incidentId", null)?.takeIf(String::isNotEmpty)
 
     /**
+     * The sound a random choice drew when the incident first rang, or null
+     * when none was drawn. Every later ring of the incident plays it again.
+     */
+    fun drawnSoundOf(incidentId: String): String? =
+        preferences.getString("$DRAWN_SOUND_PREFIX$incidentId", null)?.takeIf(String::isNotEmpty)
+
+    /** The drawn sound that rang last, for any incident, so the next draw is another one. */
+    fun lastDrawnSound(): String? = preferences.getString(LAST_DRAWN_SOUND, null)
+
+    /** [incidentId] is null for a ring that belongs to no incident. */
+    fun rememberDrawnSound(incidentId: String?, soundId: String) {
+        preferences.edit().apply {
+            incidentId?.let { putString("$DRAWN_SOUND_PREFIX$it", soundId) }
+            putString(LAST_DRAWN_SOUND, soundId)
+        }.apply()
+    }
+
+    /**
      * The boot count the chains were last set again for, so the boot that
      * follows the unlock does not set them a second time.
      */
@@ -321,6 +339,11 @@ class IncidentDeliveryStore internal constructor(private val preferences: Shared
 
         const val SERVER_PREFIX = "server:"
 
+        const val DRAWN_SOUND_PREFIX = "drawn_sound:"
+
+        /** No incident prefix, so [prune] never drops it. */
+        const val LAST_DRAWN_SOUND = "last_drawn_sound"
+
         /** No incident prefix, so [prune] never drops it. */
         const val REARMED_BOOT = "rearmed_boot_count"
 
@@ -347,6 +370,7 @@ class IncidentDeliveryStore internal constructor(private val preferences: Shared
             TITLE_PREFIX,
             BODY_PREFIX,
             SERVER_PREFIX,
+            DRAWN_SOUND_PREFIX,
         )
     }
 }

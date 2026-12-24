@@ -1,14 +1,19 @@
 package app.critalarm.sound
 
 import android.content.SharedPreferences
+import app.critalarm.storage.InMemoryPreferences
+import app.critalarm.storage.IncidentDeliveryStore
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
+import kotlin.random.Random
 
 /**
  * What rings while own sounds are locked. The same cases as
@@ -38,7 +43,7 @@ class AlarmSoundOwnLockTest {
     }
 
     private fun rings(ids: List<String>, ownLocked: Boolean) =
-        AlarmSoundStore.resolveChain(sounds, ids, ownLocked, paths)
+        AlarmSoundStore.resolveChain(sounds, ids, ownLocked, importedPath = paths)
 
     @Before
     fun setUp() {
@@ -141,13 +146,25 @@ class AlarmSoundOwnLockTest {
     @Test
     fun theFallbackIsBundled() {
         val assetPath = AlarmSoundStore.assetPathFor(AlarmSoundStore.FALLBACK_ID)
-        var dir: File? = File("").absoluteFile
-        var found = false
-        while (dir != null && !found) {
-            found = File(dir, "pubspec.yaml").exists() && File(dir, assetPath).exists()
-            dir = dir.parentFile
-        }
-        assertTrue("$assetPath is not in the Flutter project", found)
+        assertTrue("$assetPath is not in the Flutter project", File(flutterProject(), assetPath).exists())
+    }
+
+    private fun flutterProject(): File =
+        generateSequence(File("").absoluteFile) { it.parentFile }.first { File(it, "pubspec.yaml").exists() }
+
+    /**
+     * A sound added to the app and not here would never be drawn. One taken
+     * out and left here would be drawn and not open.
+     */
+    @Test
+    fun theBundledListIsTheOneTheAppShipsAndLists() {
+        val bundled = AlarmSoundStore.BUNDLED_IDS
+        val files = File(flutterProject(), "assets/sounds").listFiles { file -> file.extension == "ogg" }!!
+        assertEquals(files.map { it.nameWithoutExtension }.sorted(), bundled.sorted())
+
+        val dart = File(flutterProject(), "lib/core/sound/bundled_sounds.dart").readText()
+        val listed = Regex("'([a-z0-9_]+)': Duration\\(").findAll(dart).map { it.groupValues[1] }.toList()
+        assertEquals(listed, bundled)
     }
 
     // The same, read from preferences under the names Dart writes. A key
@@ -158,6 +175,8 @@ class AlarmSoundOwnLockTest {
         topicSound: String? = "user_1",
         default: String? = "submarine_dive_horn",
         ownLocked: Any? = null,
+        liked: String? = null,
+        likedLocked: Boolean? = null,
     ): SharedPreferences {
         val values = mutableMapOf<String, Any?>(
             "flutter.alarm_sound_user_list" to
@@ -166,6 +185,8 @@ class AlarmSoundOwnLockTest {
         if (default != null) values["flutter.alarm_sound_default"] = default
         if (topicSound != null) values["flutter.alarm_sound_per_topic"] = """{"prod":"$topicSound"}"""
         if (ownLocked != null) values["flutter.alarm_sound_own_locked"] = ownLocked
+        if (liked != null) values["flutter.alarm_sound_liked"] = liked
+        if (likedLocked != null) values["flutter.alarm_sound_liked_locked"] = likedLocked
         return FakePrefs(values)
     }
 
@@ -234,6 +255,164 @@ class AlarmSoundOwnLockTest {
             fallback,
             ringsFor(FakePrefs(mutableMapOf("flutter.alarm_sound_own_locked" to true)), null).picked,
         )
+    }
+
+    // Random choices: the default is a draw, as the service asks for it.
+
+    private fun randomPrefs(
+        choice: String,
+        liked: String? = null,
+        ownLocked: Boolean? = null,
+        likedLocked: Boolean? = null,
+    ) = prefs(topicSound = null, default = choice, ownLocked = ownLocked, liked = liked, likedLocked = likedLocked)
+
+    /** Every id [prefs] ever rings: enough draws that a sound left out was left out by a rule. */
+    private fun drawnFrom(prefs: SharedPreferences): Set<String> {
+        val random = Random(1)
+        return (1..2000).map {
+            AlarmSoundStore.resolveFromPrefs(prefs, sounds, null, random = random).picked.first
+        }.toSet()
+    }
+
+    private val bundled = AlarmSoundStore.BUNDLED_IDS.toSet()
+
+    @Test
+    fun randomAnyDrawsEverySoundWithAFileAndNothingElse() {
+        otherOwn.delete()
+        File(sounds, "$pack.ogg").writeBytes(byteArrayOf(1))
+        // An empty copy, a half-written one and files no list names.
+        File(sounds, "pack_library_buzzer_1.ogg").createNewFile()
+        File(sounds, "pack_library_buzzer_2.ogg.part").writeBytes(byteArrayOf(1))
+        File(sounds, "user_9.wav").writeBytes(byteArrayOf(1))
+        File(sounds, "stray.ogg").writeBytes(byteArrayOf(1))
+
+        assertEquals(bundled + "user_1" + pack, drawnFrom(randomPrefs("random_any")))
+    }
+
+    @Test
+    fun aDrawnSoundComesWithItsOwnFileAndSaysItWasDrawn() {
+        val own = ringsFor(randomPrefs("random_liked", liked = """["user_1"]"""), null)
+        assertEquals("user_1" to AlarmSoundSource.Imported(this.own.path), own.picked)
+        assertEquals("random_liked", own.drawnFrom)
+        assertNull(ringsFor(prefs(), "prod").drawnFrom)
+    }
+
+    @Test
+    fun lockedOwnSoundsAreNeverDrawn() {
+        assertEquals(bundled, drawnFrom(randomPrefs("random_any", ownLocked = true)))
+        val liked = """["user_1","classic_siren","user_2"]"""
+        assertEquals(setOf("classic_siren"), drawnFrom(randomPrefs("random_liked", liked, ownLocked = true)))
+    }
+
+    @Test
+    fun randomLikedDrawsOnlyLikedSoundsThatAreThere() {
+        otherOwn.delete()
+        val liked = """["user_1","user_2","$pack","loop_dread","ui_tap","random_any"]"""
+        assertEquals(setOf("user_1", "loop_dread"), drawnFrom(randomPrefs("random_liked", liked)))
+    }
+
+    @Test
+    fun randomLikedWithNothingToDrawOrLockedRingsAsRandomAny() {
+        val any = bundled + "user_1" + "user_2"
+        for (liked in listOf(null, "", "[]", "not json", """{"a":1}""", """["$pack","user_7"]""")) {
+            assertEquals("liked=$liked", any, drawnFrom(randomPrefs("random_liked", liked)))
+        }
+        assertEquals(any, drawnFrom(randomPrefs("random_liked", """["loop_dread"]""", likedLocked = true)))
+        assertEquals(
+            setOf("loop_dread"),
+            drawnFrom(randomPrefs("random_liked", """["loop_dread"]""", likedLocked = false)),
+        )
+    }
+
+    private fun ringFor(prefs: SharedPreferences, incident: String?, saved: SharedPreferences, random: Random) =
+        AlarmSoundStore.resolveFromPrefs(
+            prefs,
+            sounds,
+            null,
+            incidentId = incident,
+            // A new store each time, as after the process died.
+            draws = IncidentDeliveryStore(saved),
+            random = random,
+        ).picked.first
+
+    @Test
+    fun noSoundRingsForTwoIncidentsInARow() {
+        val saved = InMemoryPreferences()
+        val random = Random(1)
+        val two = randomPrefs("random_liked", """["loop_dread","classic_siren"]""")
+        val rung = (1..50).map { ringFor(two, "inc_$it", saved, random) }
+        rung.zipWithNext { a, b -> assertNotEquals(a, b) }
+
+        // A pool of one has nothing else to ring.
+        val one = randomPrefs("random_liked", """["loop_dread"]""")
+        repeat(3) { assertEquals("loop_dread", ringFor(one, "inc_one_$it", saved, random)) }
+    }
+
+    @Test
+    fun everyRingOfAnIncidentPlaysTheSoundItDrewFirst() {
+        val saved = InMemoryPreferences()
+        val random = Random(1)
+        val any = randomPrefs("random_any")
+        val first = ringFor(any, "inc_a", saved, random)
+        val second = ringFor(any, "inc_b", saved, random)
+        assertNotEquals(first, second)
+        // The two overlap and take turns.
+        repeat(20) {
+            assertEquals(first, ringFor(any, "inc_a", saved, random))
+            assertEquals(second, ringFor(any, "inc_b", saved, random))
+        }
+        // A repeat is what rang last, so the next incident gets another sound.
+        repeat(100) {
+            assertEquals(first, ringFor(any, "inc_a", saved, random))
+            assertNotEquals(first, ringFor(any, "inc_new_$it", saved, random))
+        }
+    }
+
+    @Test
+    fun aDrawThatCanNoLongerRingIsReplacedOnce() {
+        val saved = InMemoryPreferences()
+        val random = Random(1)
+        val liked = """["user_1"]"""
+        assertEquals("user_1", ringFor(randomPrefs("random_liked", liked), "inc_a", saved, random))
+
+        val locked = randomPrefs("random_liked", liked, ownLocked = true, likedLocked = true)
+        val next = ringFor(locked, "inc_a", saved, random)
+        assertTrue(next in bundled)
+        repeat(20) { assertEquals(next, ringFor(locked, "inc_a", saved, random)) }
+    }
+
+    @Test
+    fun aPlainChoiceIgnoresAnEarlierDraw() {
+        val saved = InMemoryPreferences()
+        ringFor(randomPrefs("random_any"), "inc_a", saved, Random(1))
+        val plain = prefs(topicSound = null, default = "submarine_dive_horn")
+        repeat(5) { assertEquals("submarine_dive_horn", ringFor(plain, "inc_a", saved, Random(it))) }
+    }
+
+    @Test
+    fun aTopicCanBeOnADraw() {
+        val liked = """["loop_dread"]"""
+        val onTopic = ringsFor(prefs(topicSound = "random_liked", default = "classic_siren", liked = liked), "prod")
+        assertEquals("loop_dread", onTopic.picked.first)
+        // A topic whose own sound is gone rings the default, here a draw.
+        val gone = ringsFor(prefs(topicSound = pack, default = "random_liked", liked = liked), "prod")
+        assertEquals("loop_dread", gone.picked.first)
+        assertEquals("random_liked", gone.drawnFrom)
+    }
+
+    @Test
+    fun aDrawThatGoesWrongStillRings() {
+        // Nothing can be written: the draw rings anyway.
+        val readOnly = FakePrefs(emptyMap())
+        val liked = randomPrefs("random_liked", """["loop_dread"]""")
+        assertEquals("loop_dread", ringFor(liked, "inc_a", readOnly, Random(1)))
+
+        val broken = object : Random() {
+            override fun nextBits(bitCount: Int): Int = throw IllegalStateException("no random")
+        }
+        val choice = AlarmSoundStore.resolveFromPrefs(randomPrefs("random_any"), sounds, null, random = broken)
+        assertEquals(fallback, choice.picked)
+        assertNull(choice.drawnFrom)
     }
 
     /** Read-only preferences over a map, typed the way Android's are. */

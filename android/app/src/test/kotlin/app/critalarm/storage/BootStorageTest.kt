@@ -52,6 +52,8 @@ class BootStorageTest {
         "flutter.alarm_sound_per_topic" to """{"prod":"classic_siren"}""",
         "flutter.alarm_sound_user_list" to """[{"id":"user_1","path":"/data/user/0/app/files/sounds/user_1.wav"}]""",
         "flutter.alarm_sound_own_locked" to false,
+        "flutter.alarm_sound_liked" to """["classic_siren","user_1"]""",
+        "flutter.alarm_sound_liked_locked" to false,
         "flutter.ring_bright_screen" to true,
         "flutter.ring_vibrate" to false,
         "flutter.quiet_alarm" to false,
@@ -72,6 +74,7 @@ class BootStorageTest {
             markLocallyAcknowledged("inc_a", 1_757_462_500_000L)
             markClosed("inc_b", 1_757_462_500_000L)
             rememberRearmedBoot(4)
+            rememberDrawnSound("inc_a", "loop_dread")
         }
         val volume = InMemoryPreferences()
         PrefsSavedVolume(volume).write(6)
@@ -129,6 +132,8 @@ class BootStorageTest {
                 "flutter.quiet_hours_critical_rings",
                 "flutter.alarm_sound_default",
                 "flutter.alarm_sound_per_topic",
+                "flutter.alarm_sound_liked",
+                "flutter.alarm_sound_liked_locked",
                 "flutter.ring_bright_screen",
                 "flutter.ring_vibrate",
                 "flutter.quiet_alarm",
@@ -223,5 +228,20 @@ class BootStorageTest {
         assertNull(store.bodyOf("inc_a"))
         assertNull(store.serverOf("inc_a"))
         assertEquals(3, store.rearmedBootCount())
+    }
+
+    @Test
+    fun `a drawn sound goes when its incident is pruned and the last one drawn stays`() {
+        val store = IncidentDeliveryStore(InMemoryPreferences())
+        store.rememberDrawnSound("inc_a", "loop_dread")
+        store.rememberDrawnSound("inc_b", "classic_siren")
+        store.markClosed("inc_a", 1L)
+        store.activate("inc_b")
+
+        store.prune(nowMillis = 1L + 400L * 24 * 60 * 60 * 1000)
+
+        assertNull(store.drawnSoundOf("inc_a"))
+        assertEquals("classic_siren", store.drawnSoundOf("inc_b"))
+        assertEquals("classic_siren", store.lastDrawnSound())
     }
 }

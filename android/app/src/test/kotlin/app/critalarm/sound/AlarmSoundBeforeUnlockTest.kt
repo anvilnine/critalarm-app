@@ -1,6 +1,7 @@
 package app.critalarm.sound
 
 import app.critalarm.storage.BootMigration
+import app.critalarm.storage.IncidentDeliveryStore
 import app.critalarm.storage.InMemoryPreferences
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -10,6 +11,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
+import kotlin.random.Random
 
 /**
  * Before the first unlock after a reboot only the apk can be read, so only a
@@ -35,10 +37,11 @@ class AlarmSoundBeforeUnlockTest {
         SoundPackRules.installedFile(sounds, pack).writeBytes(byteArrayOf(1))
     }
 
-    private fun prefs(default: String, topicSound: String? = null) = InMemoryPreferences().apply {
+    private fun prefs(default: String, topicSound: String? = null, liked: String? = null) = InMemoryPreferences().apply {
         val edit = edit()
         BootMigration.putValue(edit, "flutter.alarm_sound_default", default)
         topicSound?.let { BootMigration.putValue(edit, "flutter.alarm_sound_per_topic", """{"prod":"$it"}""") }
+        liked?.let { BootMigration.putValue(edit, "flutter.alarm_sound_liked", it) }
         BootMigration.putValue(
             edit,
             "flutter.alarm_sound_user_list",
@@ -82,5 +85,43 @@ class AlarmSoundBeforeUnlockTest {
         assertTrue(AlarmSoundStore.isBundled("classic_siren"))
         assertFalse(AlarmSoundStore.isBundled(pack))
         assertFalse(AlarmSoundStore.isBundled("user_1"))
+    }
+
+    @Test
+    fun `a draw before the unlock takes only sounds in the apk`() {
+        val random = Random(1)
+        fun drawn(prefs: InMemoryPreferences) = (1..2000).map {
+            AlarmSoundStore.resolveFromPrefs(prefs, sounds, null, bundledOnly = true, random = random).picked.first
+        }.toSet()
+
+        val bundled = AlarmSoundStore.BUNDLED_IDS.toSet()
+        assertEquals(bundled, drawn(prefs("random_any")))
+        assertEquals(
+            setOf("classic_siren"),
+            drawn(prefs("random_liked", liked = """["user_1","$pack","classic_siren"]""")),
+        )
+        // No liked sound is in the apk, so any sound in it may ring.
+        assertEquals(bundled, drawn(prefs("random_liked", liked = """["user_1","$pack"]""")))
+    }
+
+    @Test
+    fun `an incident that drew a pack sound rings one bundled sound after a reboot`() {
+        val draws = IncidentDeliveryStore(InMemoryPreferences())
+        val random = Random(1)
+        fun ring(bundledOnly: Boolean) = AlarmSoundStore.resolveFromPrefs(
+            prefs("random_liked", liked = """["$pack"]"""),
+            sounds,
+            null,
+            bundledOnly = bundledOnly,
+            incidentId = "inc_a",
+            draws = draws,
+            random = random,
+        ).picked.first
+
+        assertEquals(pack, ring(bundledOnly = false))
+        val afterReboot = ring(bundledOnly = true)
+        assertTrue(AlarmSoundStore.isBundled(afterReboot))
+        repeat(10) { assertEquals(afterReboot, ring(bundledOnly = true)) }
+        assertEquals(afterReboot, ring(bundledOnly = false))
     }
 }
