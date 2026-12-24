@@ -242,10 +242,14 @@ class _HookUpViewState extends State<_HookUpView> with WidgetsBindingObserver {
         // screen, so it goes into the body, under the line.
         final textScale = setupTextScaleOf(context);
         final pinsRow = setupPinsFirstMessageRow(textScale);
-        final pinsSwitch = setupPinsAnalyticsRow(
-          textScale: textScale,
-          viewportHeight: MediaQuery.sizeOf(context).height,
-        );
+        // A list of tool steps is the job here and needs the room, so there
+        // the switch goes at the end of the page.
+        final pinsSwitch =
+            !_usesSteps(state) &&
+            setupPinsAnalyticsRow(
+              textScale: textScale,
+              viewportHeight: MediaQuery.sizeOf(context).height,
+            );
         // The one ask in setup: a row, no sheet, nothing held.
         final analyticsRow = AppToggleRow(
           title: LocaleKeys.onboarding_hook_up_analytics_title.tr(),
