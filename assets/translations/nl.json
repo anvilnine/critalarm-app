@@ -750,11 +750,8 @@
     "keeps": "Cloud blijft actief tot {date}. Je alarmen blijven afgaan."
   },
   "asks": {
-    "pro_title": "Dit krijg je met Cloud:",
     "pro_cap_refused": "Met Gratis kun je maximaal {free_critical_topics} kritieke topics aanmaken. Dit topic is niet aangemaakt, maar wat je hebt ingevuld staat er nog.",
-    "pro_free_keeps": "Alarmen blijven afgaan met Gratis, zonder limiet.",
     "pro_button": "Bekijk Cloud-abonnementen",
-    "trial_line": "Probeer Cloud per jaar {days} dagen gratis, daarna {price} per jaar. Je kunt altijd opzeggen.",
     "consent_title": "Help je ons bugs sneller te vinden?",
     "consent_crash": "Crashrapporten",
     "consent_analytics": "Gebruiksanalyse",

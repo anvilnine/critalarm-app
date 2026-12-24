@@ -22,7 +22,6 @@ enum HostedSurface {
   paywallStraight,
   paywallCompare,
   paywallOneJob,
-  askSheet,
   endingNotice(hasOwnServerLine: true),
   endedNotice(hasOwnServerLine: true),
   proLaterReminder,
@@ -76,7 +75,7 @@ class HostedBenefit {
   /// The matching free number, read from [AccountCaps.free].
   final int? freeValue;
 
-  /// A full line for the paywall, the ask sheet and `one_job`.
+  /// A full line for the paywall, the count card and `one_job`.
   final String shortKey;
 
   /// Compare table: row label, free cell, Hosted cell.
@@ -171,7 +170,6 @@ class HostedBenefit {
   String? keyFor(HostedSurface surface) => switch (surface) {
     HostedSurface.paywallStraight ||
     HostedSurface.paywallOneJob ||
-    HostedSurface.askSheet ||
     HostedSurface.createTopicCard => shortKey,
     HostedSurface.paywallCompare => compareLabelKey,
     HostedSurface.endingNotice || HostedSurface.endedNotice => loseKey,

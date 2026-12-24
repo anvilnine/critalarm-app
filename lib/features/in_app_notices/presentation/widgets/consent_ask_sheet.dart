@@ -8,7 +8,7 @@ import 'package:flutter/material.dart';
 
 /// Asks once whether to send crash reports and usage analytics.
 ///
-/// Like the Pro sheet, opening it is the ask. "Not now", a swipe and a tap
+/// Like the Cloud ask, opening it is the ask. "Not now", a swipe and a tap
 /// outside all leave both off, and the sheet never opens again. Only
 /// "Share" calls [onShare], with whichever switches are still on.
 ///

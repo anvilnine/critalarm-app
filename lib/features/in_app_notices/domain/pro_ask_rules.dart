@@ -3,7 +3,7 @@ import 'package:critalarm/features/account/domain/repositories/account_repositor
 import 'package:critalarm/features/in_app_notices/domain/home_ask_rules.dart';
 import 'package:critalarm/features/in_app_notices/domain/repositories/in_app_notice_repository.dart';
 
-/// Answers "should the Pro sheet ask right now". Holds no widgets and reads
+/// Answers "should the Cloud ask ask right now". Holds no widgets and reads
 /// the clock through the `now` it is given, so it tests without a screen
 /// and without waiting.
 ///
@@ -90,7 +90,7 @@ class ProAskRules {
   /// period starts the moment it opens.
   ///
   /// [otherAskedAt] holds the consent sheet, the review popup, the
-  /// feedback ask and the day-0 card. The Pro sheet waits out
+  /// feedback ask and the day-0 card. The Cloud ask waits out
   /// `HomeAskRules.gap` after any of them.
   static bool decide({
     required bool holdsHosted,

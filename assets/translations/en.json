@@ -750,11 +750,8 @@
     "keeps": "Cloud stays on until {date}. Your alarms keep ringing."
   },
   "asks": {
-    "pro_title": "Cloud adds:",
     "pro_cap_refused": "Free allows {free_critical_topics} critical topics. This one wasn't created, but your entries are still here.",
-    "pro_free_keeps": "Alarms keep ringing on Free, with no limit.",
     "pro_button": "See Cloud plans",
-    "trial_line": "Try Cloud Yearly free for {days} days, then {price} a year. Cancel any time.",
     "consent_title": "Help find bugs faster?",
     "consent_crash": "Crash reports",
     "consent_analytics": "Usage analytics",

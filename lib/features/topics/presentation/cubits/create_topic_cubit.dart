@@ -10,6 +10,7 @@ import 'package:critalarm/core/api/network_failure_message.dart';
 import 'package:critalarm/core/failures/cap_reached.dart';
 import 'package:critalarm/core/failures/failure.dart';
 import 'package:critalarm/core/models/account_access.dart';
+import 'package:critalarm/core/models/device_registration.dart';
 import 'package:critalarm/core/models/topic.dart';
 import 'package:critalarm/core/storage/device_identity_store.dart';
 import 'package:critalarm/core/usecase/usecase.dart';
@@ -397,6 +398,30 @@ class CreateTopicCubit extends Cubit<CreateTopicState> {
     if (state.serverUrl.trim().isNotEmpty) return state.serverUrl;
     final saved = await _getConnection?.call(const NoParams());
     return saved?.getOrNull()?.serverUrl ?? state.serverUrl;
+  }
+
+  /// The paywall a refused create opened is closed. Still on Free, the field
+  /// says the topic was not created and the entries are kept, in place of the
+  /// cap message and its card. Past the limit now, the refusal goes.
+  Future<void> refusalAskClosed() async {
+    final access = _featureAccess;
+    final isCapped =
+        access?.decide(AppFeature.unlimitedCriticalTopics)
+            is! FeatureConfirming &&
+        await _isCapped();
+    if (isClosed || state.status != CreateTopicStatus.failure) return;
+    final cleared = state.copyWith(clearError: true);
+    emit(
+      isCapped
+          ? cleared.copyWith(
+              errorMessage: LocaleKeys.asks_pro_cap_refused.tr(
+                namedArgs: {
+                  'free_critical_topics': '${AccountCaps.free.criticalTopics}',
+                },
+              ),
+            )
+          : cleared,
+    );
   }
 
   Future<void> createTopic() async {

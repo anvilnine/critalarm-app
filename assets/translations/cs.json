@@ -751,11 +751,8 @@
     "keeps": "Cloud zůstává aktivní do {date}. Alarmy ti budou dál zvonit."
   },
   "asks": {
-    "pro_title": "S Cloudem získáš:",
     "pro_cap_refused": "V tarifu Zdarma je limit kritických témat {free_critical_topics}. Toto téma se nevytvořilo, ale zadané údaje zůstaly zachované.",
-    "pro_free_keeps": "V tarifu Zdarma zvoní alarmy dál bez omezení.",
     "pro_button": "Zobrazit tarify Cloud",
-    "trial_line": "Vyzkoušej roční Cloud zdarma (počet dní: {days}), potom {price} ročně. Zrušit můžeš kdykoli.",
     "consent_title": "Pomůžeš nám rychleji hledat chyby?",
     "consent_crash": "Hlášení pádů",
     "consent_analytics": "Analýza používání",

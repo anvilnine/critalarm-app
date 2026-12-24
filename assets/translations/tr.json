@@ -750,11 +750,8 @@
     "keeps": "Cloud, {date} tarihine kadar açık kalır. Alarmların çalmaya devam eder."
   },
   "asks": {
-    "pro_title": "Cloud ile eklenenler:",
     "pro_cap_refused": "Ücretsiz planda {free_critical_topics} kritik konu olabilir. Bu konu oluşturulmadı ama yazdıkların yerinde duruyor.",
-    "pro_free_keeps": "Ücretsiz planda alarmlar sınırsız çalmaya devam eder.",
     "pro_button": "Cloud planlarını gör",
-    "trial_line": "Yıllık Cloud'u {days} gün ücretsiz dene, sonra yılda {price}. İstediğin zaman iptal edebilirsin.",
     "consent_title": "Hataları daha hızlı bulmamıza yardım eder misin?",
     "consent_crash": "Çökme raporları",
     "consent_analytics": "Kullanım analizi",

@@ -561,7 +561,7 @@ class _SheetPaywallLayoutState extends PaywallClockState<SheetPaywallLayout> {
                 child: ExcludeSemantics(
                   child: GestureDetector(
                     behavior: HitTestBehavior.opaque,
-                    onTap: _frame.close,
+                    onTap: _frame.dismiss,
                   ),
                 ),
               ),

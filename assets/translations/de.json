@@ -750,11 +750,8 @@
     "keeps": "Cloud bleibt bis {date} aktiv. Deine Alarme klingeln weiter."
   },
   "asks": {
-    "pro_title": "Cloud ergänzt:",
     "pro_cap_refused": "Kostenlos erlaubt {free_critical_topics} kritische Topics. Dieses wurde nicht erstellt, aber deine Eingaben sind noch da.",
-    "pro_free_keeps": "Mit Kostenlos klingeln Alarme weiter, ohne Limit.",
     "pro_button": "Cloud-Tarife ansehen",
-    "trial_line": "Teste Cloud im Jahresabo {days} Tage gratis, danach {price} im Jahr. Jederzeit kündbar.",
     "consent_title": "Hilfst du, Fehler schneller zu finden?",
     "consent_crash": "Absturzberichte",
     "consent_analytics": "Nutzungsanalyse",

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:critalarm/app/di.dart';
 import 'package:critalarm/core/account/account_identity_changes.dart';
 import 'package:critalarm/core/account/plan_changes.dart';
+import 'package:critalarm/core/paywall/paywall_ask.dart';
 import 'package:critalarm/core/paywall/paywall_headline.dart';
 import 'package:critalarm/core/paywall/paywall_layout.dart';
 import 'package:critalarm/core/paywall/paywall_outro.dart';
@@ -88,7 +89,7 @@ const String paywallTryOut = 'buy';
 /// is the person's own history rows for the history picture; its entries
 /// are left out when there are none. [leaving] is what the leaving paywall
 /// knows (the end date, the rest flag, the person's numbers); it is left
-/// out when null.
+/// out when null. [ask] marks a paywall the app opened by itself.
 /// [showsUnbuilt] asks for the
 /// developer view that lists every benefit, built or not, and [isTryOut]
 /// for the one where a build that skips the store confirms a purchase at
@@ -105,6 +106,7 @@ String paywallLayoutLocation(
   PaywallHeadlineVariant headline = PaywallHeadlineVariant.none,
   HistoryOwn? own,
   PaywallLeaving? leaving,
+  PaywallAsk? ask,
   bool showsUnbuilt = false,
   bool isTryOut = false,
 }) => Uri(
@@ -119,6 +121,7 @@ String paywallLayoutLocation(
     if (headline != PaywallHeadlineVariant.none) 'headline': headline.key,
     ...?leaving?.toQuery(),
     ...?own?.toQuery(),
+    if (ask != null) 'ask': ask.key,
     if (showsUnbuilt) 'benefits': paywallAllBenefits,
     if (isTryOut) 'try': paywallTryOut,
   },
@@ -201,6 +204,7 @@ class PaywallLayoutScreen extends StatelessWidget {
     this.headline = PaywallHeadlineVariant.none,
     this.historyOwn,
     this.leaving,
+    this.ask,
     super.key,
   });
 
@@ -253,6 +257,10 @@ class PaywallLayoutScreen extends StatelessWidget {
   /// under [PaywallStill]: no tear, no print.
   final PaywallLeaving? leaving;
 
+  /// Set when the app opened this paywall by itself, from `?ask=`. Its cross
+  /// and its "Remind me later" answer the ask.
+  final PaywallAsk? ask;
+
   /// What reports this paywall, or null in a build with no telemetry.
   PaywallLayoutReporter? _reporter() {
     if (!getIt.isRegistered<TelemetryGate>()) return null;
@@ -280,6 +288,13 @@ class PaywallLayoutScreen extends StatelessWidget {
   /// before there was a step. Hosted starts the app over at home, telling
   /// every screen the plan changed. Pro closes the paywall.
   void _afterThanks(BuildContext context) {
+    if (ask == PaywallAsk.stay) {
+      appPlanChanges.bump();
+      appAccountIdentityChanges.bump();
+      // Not maybePop: the step after the purchase holds back a plain one.
+      context.pop();
+      return;
+    }
     if (isTryOut || product == PaywallProduct.pro) {
       unawaited(Navigator.maybePop(context));
       return;
@@ -319,6 +334,9 @@ class PaywallLayoutScreen extends StatelessWidget {
         // purchase, that step has the screen and its button goes on.
         listenWhen: (before, after) =>
             !takesOver &&
+            // Stays on the block, whose Done button closes onto the screen
+            // the ask was made over.
+            ask != PaywallAsk.stay &&
             product == PaywallProduct.hosted &&
             _wasBuying(before) &&
             after.status == PaywallBuyStatus.done,
@@ -330,6 +348,7 @@ class PaywallLayoutScreen extends StatelessWidget {
           headline: headline,
           historyOwn: historyOwn,
           leaving: leaving,
+          ask: ask,
           showsUnbuilt: showsUnbuilt,
           child: Builder(
             builder: (context) {

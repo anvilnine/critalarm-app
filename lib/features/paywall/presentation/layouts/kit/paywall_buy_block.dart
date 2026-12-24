@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:critalarm/app/di.dart';
 import 'package:critalarm/core/constants/legal_links.dart';
+import 'package:critalarm/core/paywall/paywall_ask.dart';
 import 'package:critalarm/core/ui_sound/paywall_cues.dart';
 import 'package:critalarm/design/design.dart';
 import 'package:critalarm/features/paywall/domain/entities/paywall_product.dart';
@@ -307,8 +308,49 @@ class _Offer extends StatelessWidget {
                 : null,
           ),
         ),
-        const SizedBox(height: Spacing.s2),
+        // An ask can be put off without answering it for good.
+        if (PaywallRouteInfo.maybeOf(context)?.ask != null && !state.keepsPlan)
+          _RemindLater(color: tone.ink, isBusy: state.isBusy)
+        else
+          const SizedBox(height: Spacing.s2),
       ],
+    );
+  }
+}
+
+/// The one quiet button under the buy button of an ask's paywall. It pops the
+/// paywall with [PaywallAskAnswer.remindLater].
+class _RemindLater extends StatelessWidget {
+  const _RemindLater({required this.color, required this.isBusy});
+
+  final Color color;
+
+  /// True while the store is busy: putting the ask off would leave a
+  /// purchase half way.
+  final bool isBusy;
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: TextButton(
+        style: TextButton.styleFrom(
+          foregroundColor: color,
+          minimumSize: const Size(kMinTapTarget, kMinTapTarget),
+          padding: const EdgeInsets.symmetric(horizontal: Spacing.s4),
+          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        ),
+        onPressed: isBusy
+            ? null
+            : () => Navigator.of(context).pop(PaywallAskAnswer.remindLater),
+        child: Text(
+          LocaleKeys.asks_pro_later.tr(),
+          textAlign: TextAlign.center,
+          style: AppTypography.small(
+            color,
+            fontSize: 13,
+          ).copyWith(fontWeight: FontWeight.w600, letterSpacing: 0),
+        ),
+      ),
     );
   }
 }

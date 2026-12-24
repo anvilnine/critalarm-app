@@ -377,8 +377,17 @@ your layout gets less room. Use the same 20 point side inset, so the screen has 
 The yearly plan can carry a free trial (`PaywallPlanOption.trialDays`). While it is picked, its
 badge, the button and the legal line name the trial. `ReadHostedTrialUsecase` decides: only a
 plan the store sent, only a free offer in whole days or weeks, only when the store says this
-person can take it, and never for someone who had Cloud before. Any doubt shows no trial. The
-ask sheet reads the same usecase.
+person can take it, and never for someone who had Cloud before. Any doubt shows no trial.
+
+## The ask
+
+The app sometimes opens a paywall by itself: `showProAsk`, when `ProAskRules` says so. It is one
+of these layouts with `?ask=` on its location (`PaywallDoor.askLocation`). A create refused at the
+limit gets the Sheet of the count card, every other ask gets the plan of the `nudge` place, and no
+ask plays an intro. On an ask the buy block draws "Remind me later" under the button, the close
+cross answers "Not now", and the system back, a tap outside the sheet, a purchase and a restore
+answer nothing (`PaywallAskAnswer`). After a purchase an ask made on New topic (`ask=stay`) closes
+onto the form, and the others start the app over at home.
 
 ## One benefit
 

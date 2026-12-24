@@ -1,3 +1,4 @@
+import 'package:critalarm/core/paywall/paywall_ask.dart';
 import 'package:critalarm/core/ui_sound/paywall_cues.dart';
 import 'package:critalarm/features/paywall/domain/entities/paywall_product.dart';
 import 'package:critalarm/features/paywall/domain/entities/plan_saving.dart';
@@ -444,3 +445,16 @@ PaywallBuyState afterConfirmStep(
     status: PaywallBuyStatus.checking,
   ),
 };
+
+/// What the close cross of an ask's paywall answers. Nothing once money is on
+/// its way: a purchase or a restore, finished or not, is no "Not now".
+PaywallAskAnswer? paywallAskCrossAnswer(PaywallBuyStatus status) =>
+    switch (status) {
+      PaywallBuyStatus.purchasing ||
+      PaywallBuyStatus.checking ||
+      PaywallBuyStatus.done => null,
+      PaywallBuyStatus.loading ||
+      PaywallBuyStatus.ready ||
+      PaywallBuyStatus.notOnSale ||
+      PaywallBuyStatus.failed => PaywallAskAnswer.notNow,
+    };

@@ -749,11 +749,8 @@
     "keeps": "Cloud 可繼續使用至 {date}。你的警報仍會照常響鈴。"
   },
   "asks": {
-    "pro_title": "升級 Cloud 可享有：",
     "pro_cap_refused": "免費方案上限為 {free_critical_topics} 個重大警報主題。此主題尚未建立，但你輸入的內容仍在。",
-    "pro_free_keeps": "免費方案的警報依然會照常響鈴，沒有次數上限。",
     "pro_button": "查看 Cloud 方案",
-    "trial_line": "免費試用 Cloud 年費方案 {days} 天，之後每年 {price}。隨時可取消。",
     "consent_title": "幫我們更快找出問題？",
     "consent_crash": "當機報告",
     "consent_analytics": "使用分析",

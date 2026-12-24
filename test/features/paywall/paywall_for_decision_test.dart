@@ -3,6 +3,7 @@ import 'package:critalarm/core/access/feature_decision.dart';
 import 'package:critalarm/core/access/holding.dart';
 import 'package:critalarm/core/api/api_session.dart';
 import 'package:critalarm/core/paywall/paywall_source.dart';
+import 'package:critalarm/core/telemetry/local_reminder_analytics.dart';
 import 'package:critalarm/features/paywall/domain/lock_source.dart';
 import 'package:critalarm/features/paywall/domain/paywall_routing.dart';
 import 'package:critalarm/features/paywall/presentation/paywall_door.dart';
@@ -139,6 +140,33 @@ void main() {
         ),
         isNull,
       );
+    });
+  });
+
+  group('the ask', () {
+    /// The layout and the marks of the ask's location for [trigger].
+    String ask(HostedAskTrigger trigger) {
+      final uri = Uri.parse(proAskPaywallLocation(trigger));
+      final door = PaywallDoor(
+        developer: (_) => null,
+        hasSeenFalseAlarm: () => false,
+        markFalseAlarmSeen: () async => fail('an ask uses no false alarm'),
+      );
+      final location = Uri.parse(door.askLocation(trigger));
+      expect(location.queryParameters['ask'], uri.queryParameters['ask']);
+      expect(location.queryParameters['source'], 'ask_sheet');
+      expect(location.queryParameters['intro'], isNull);
+      return '${location.path} ${location.queryParameters['ask']}';
+    }
+
+    test('a refused create opens the Sheet and stays on New topic', () {
+      expect(ask(HostedAskTrigger.capRefused), '/plans/sheet stay');
+      expect(ask(HostedAskTrigger.lastCriticalUsed), '/plans/reel stay');
+    });
+
+    test('an ask after an alarm opens the Reel', () {
+      expect(ask(HostedAskTrigger.afterAck), '/plans/reel home');
+      expect(ask(HostedAskTrigger.owedAfterNightAck), '/plans/reel home');
     });
   });
 

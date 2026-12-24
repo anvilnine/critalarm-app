@@ -33,7 +33,7 @@ bool _isAsking = false;
 
 /// Runs whichever ask is due as home opens or comes back to the front.
 /// `LocalReminderHomeAskRules` goes first (the Local reminders sheet, or a
-/// Pro sheet a night ack left owed), then `HomeAskRules` (the consent sheet
+/// Cloud ask a night ack left owed), then `HomeAskRules` (the consent sheet
 /// or the store review popup). At most one shows.
 ///
 /// When one is due, waits a moment so home has settled, and gives up if
@@ -177,7 +177,7 @@ Future<bool> _stillFree(BuildContext context) async {
 }
 
 /// The Reminders sheet for an install that tested before this update, or a
-/// Pro sheet a night ack left for the daytime. Checked before the consent
+/// Cloud ask a night ack left for the daytime. Checked before the consent
 /// sheet and the review popup.
 Future<LocalReminderHomeAsk> _nextLocalReminderAsk() async {
   final store = getIt<LocalReminderStore>();

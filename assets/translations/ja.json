@@ -750,11 +750,8 @@
     "keeps": "Cloudは{date}まで使えます。アラームはこれからも鳴ります。"
   },
   "asks": {
-    "pro_title": "Cloudで追加:",
     "pro_cap_refused": "無料では重大トピックを{free_critical_topics}件まで作成できます。このトピックは作成されませんでしたが、入力内容は残っています。",
-    "pro_free_keeps": "無料でも、アラームは制限なく鳴り続けます。",
     "pro_button": "Cloudプランを見る",
-    "trial_line": "Cloud年額プランを{days}日間無料でお試しください。その後は年額{price}です。いつでも解約できます。",
     "consent_title": "不具合の早期発見に協力しますか？",
     "consent_crash": "クラッシュレポート",
     "consent_analytics": "利用状況の分析",

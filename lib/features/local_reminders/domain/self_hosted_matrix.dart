@@ -15,7 +15,7 @@ abstract final class SelfHostedMatrix {
     LocalReminderKind.feedbackAsk => true,
   };
 
-  /// The Offers switch, the sheet's Offers checkbox and the Pro sheet are
+  /// The Offers switch, the sheet's Offers checkbox and the Cloud ask are
   /// all hidden on a self-hosted server.
   static const bool showsOffers = false;
 }

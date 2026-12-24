@@ -37,8 +37,8 @@ final class LocalReminderAnalytics {
 
   final TelemetryGate _gate;
 
-  /// `pro_prompt_answered` values. "Remind me later" is its own value so it
-  /// is never counted as a "Not now".
+  /// Nothing sends this any more: the ask opens the paywall itself, with no
+  /// "See Cloud plans" step before it. Kept so old reports still read.
   static const String seePlans = 'see_plans';
   static const String remindLater = 'remind_later';
   static const String notNow = 'not_now';

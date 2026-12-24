@@ -1,7 +1,7 @@
 import 'package:critalarm/design/design.dart';
 import 'package:flutter/material.dart';
 
-/// The centred display title the Pro sheet and the Reminders sheet share.
+/// The centred display title the Cloud ask and the Reminders sheet share.
 class AskSheetTitle extends StatelessWidget {
   const AskSheetTitle(this.text, {super.key});
 

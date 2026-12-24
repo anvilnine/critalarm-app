@@ -750,11 +750,8 @@
     "keeps": "Cloud resta attivo fino al {date}. Gli allarmi continuano a suonare."
   },
   "asks": {
-    "pro_title": "Cloud include:",
     "pro_cap_refused": "Il piano Gratis consente {free_critical_topics} topic critici. Questo non è stato creato, ma i dati che hai inserito sono ancora qui.",
-    "pro_free_keeps": "Con Gratis gli allarmi continuano a suonare, senza limiti.",
     "pro_button": "Vedi i piani Cloud",
-    "trial_line": "Prova Cloud annuale gratis per {days} giorni, poi {price} all’anno. Puoi disdire quando vuoi.",
     "consent_title": "Ci aiuti a trovare i bug più in fretta?",
     "consent_crash": "Segnalazioni di arresti anomali",
     "consent_analytics": "Statistiche di utilizzo",

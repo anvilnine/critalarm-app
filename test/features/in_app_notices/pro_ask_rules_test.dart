@@ -1,8 +1,12 @@
 import 'package:critalarm/core/api/account_results.dart';
 import 'package:critalarm/core/api/api_session.dart';
+import 'package:critalarm/core/paywall/paywall_ask.dart';
 import 'package:critalarm/features/account/domain/repositories/account_repository.dart';
 import 'package:critalarm/features/in_app_notices/data/repositories/shared_prefs_in_app_notice_repository.dart';
 import 'package:critalarm/features/in_app_notices/domain/pro_ask_rules.dart';
+import 'package:critalarm/features/in_app_notices/presentation/pro_ask.dart';
+import 'package:critalarm/features/paywall/presentation/layouts/kit/paywall_buy_cubit.dart';
+import 'package:critalarm/features/paywall/presentation/layouts/kit/paywall_buy_rules.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -310,5 +314,44 @@ void main() {
         expect(await rules().shouldAsk(), isTrue);
       },
     );
+  });
+
+  group('how an ask is left', () {
+    late FakeInAppNoticeRepository repo;
+
+    setUp(() => repo = FakeInAppNoticeRepository()..now = () => today);
+
+    void left(PaywallAskAnswer? answer) =>
+        recordProAskAnswer(answer, repository: repo);
+
+    test('the close cross counts once', () {
+      left(paywallAskCrossAnswer(PaywallBuyStatus.ready));
+
+      expect(repo.getProAskDismissCount(), 1);
+      expect(repo.getProAskLaterAt(), isNull);
+    });
+
+    test('"Remind me later" never counts', () {
+      left(PaywallAskAnswer.remindLater);
+
+      expect(repo.getProAskDismissCount(), 0);
+      expect(repo.getProAskLaterAt(), today);
+    });
+
+    test('back, a purchase and a restore count nothing', () {
+      // Back pops with nothing.
+      left(null);
+      // The cross once money is on its way, or has arrived.
+      for (final status in const [
+        PaywallBuyStatus.purchasing,
+        PaywallBuyStatus.checking,
+        PaywallBuyStatus.done,
+      ]) {
+        left(paywallAskCrossAnswer(status));
+      }
+
+      expect(repo.getProAskDismissCount(), 0);
+      expect(repo.getProAskLaterAt(), isNull);
+    });
   });
 }

@@ -62,7 +62,7 @@ Future<void> showLocalRemindersSheet({
   );
 }
 
-/// The body of the Reminders sheet, in the Pro sheet's style.
+/// The body of the Reminders sheet, in the Cloud ask's style.
 class LocalRemindersSheet extends StatefulWidget {
   const LocalRemindersSheet({
     required this.isSelfHosted,

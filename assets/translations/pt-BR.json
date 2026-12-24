@@ -750,11 +750,8 @@
     "keeps": "O Cloud continua ativo até {date}. Seus alarmes continuam tocando."
   },
   "asks": {
-    "pro_title": "Com o Cloud, você tem:",
     "pro_cap_refused": "O plano Grátis permite {free_critical_topics} tópicos críticos. Este não foi criado, mas o que você digitou continua aqui.",
-    "pro_free_keeps": "No plano Grátis, os alarmes continuam tocando sem limite.",
     "pro_button": "Ver planos do Cloud",
-    "trial_line": "Teste o Cloud anual grátis por {days} dias, depois {price} ao ano. Cancele quando quiser.",
     "consent_title": "Quer ajudar a encontrar bugs mais rápido?",
     "consent_crash": "Relatórios de falhas",
     "consent_analytics": "Análise de uso",

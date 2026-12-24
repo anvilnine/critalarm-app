@@ -752,11 +752,8 @@
     "keeps": "Cloud działa do {date}. Twoje alarmy nadal będą dzwonić."
   },
   "asks": {
-    "pro_title": "W Cloud zyskujesz:",
     "pro_cap_refused": "W planie Bezpłatnym limit tematów krytycznych to {free_critical_topics}. Ten temat nie został utworzony, ale wpisane dane nadal tu są.",
-    "pro_free_keeps": "W planie Bezpłatnym alarmy nadal dzwonią bez ograniczeń.",
     "pro_button": "Zobacz plany Cloud",
-    "trial_line": "Wypróbuj roczny Cloud za darmo przez {days} dni, potem {price} rocznie. Możesz anulować w dowolnej chwili.",
     "consent_title": "Pomożesz szybciej wykrywać błędy?",
     "consent_crash": "Raporty o awariach",
     "consent_analytics": "Statystyki użytkowania",

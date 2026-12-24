@@ -5,6 +5,7 @@ import 'package:critalarm/core/access/feature_access.dart';
 import 'package:critalarm/core/access/feature_decision.dart';
 import 'package:critalarm/core/access/holding.dart';
 import 'package:critalarm/core/diagnostics/quietly.dart';
+import 'package:critalarm/core/paywall/paywall_ask.dart';
 import 'package:critalarm/core/paywall/paywall_intro.dart';
 import 'package:critalarm/core/paywall/paywall_layout.dart';
 import 'package:critalarm/core/paywall/paywall_layout_setting.dart';
@@ -12,6 +13,7 @@ import 'package:critalarm/core/paywall/paywall_outro.dart';
 import 'package:critalarm/core/paywall/paywall_source.dart';
 import 'package:critalarm/core/paywall/paywall_thanks.dart';
 import 'package:critalarm/core/push/push_deep_link.dart';
+import 'package:critalarm/core/telemetry/local_reminder_analytics.dart';
 import 'package:critalarm/features/paywall/domain/entities/paywall_benefit.dart';
 import 'package:critalarm/features/paywall/domain/entities/paywall_product.dart';
 import 'package:critalarm/features/paywall/domain/history_own.dart';
@@ -132,6 +134,7 @@ class PaywallDoor {
     PaywallProduct product,
     PaywallPlace place, {
     LeavingChoice? leaving,
+    bool playsNoIntro = false,
   }) {
     try {
       // A false alarm this build cannot draw would open with no intro and
@@ -142,7 +145,9 @@ class PaywallDoor {
         place: place,
         listedBenefits: _listedBenefits(product),
         developer: _developer(product),
-        developerIntro: _developerIntro(product),
+        developerIntro: playsNoIntro
+            ? PaywallIntroId.none
+            : _developerIntro(product),
         hasSeenFalseAlarm: !canDrawFalseAlarm || _hasSeenFalseAlarm(),
         developerThanks: _developerThanks(product),
         developerOutro: _developerOutro(product),
@@ -208,6 +213,34 @@ class PaywallDoor {
       lead: opening.lead,
       headline: opening.headline,
       own: opening.lead == PaywallBenefitId.history ? own : null,
+    );
+    return opening.lead == PaywallBenefitId.topics && facts != null
+        ? _withFacts(location, facts)
+        : location;
+  }
+
+  /// The location that opens the Cloud paywall as the ask [trigger]. A create
+  /// refused at the limit gets the paywall the count card on New topic opens,
+  /// with [facts]. Every other ask gets the layout the plain ask opens. Both
+  /// report as [PaywallSource.askSheet], and an ask plays no intro: a person
+  /// who was not reaching for anything gets no joke.
+  String askLocation(HostedAskTrigger trigger, {PaywallLeadFacts? facts}) {
+    final opening = openingFor(
+      PaywallProduct.hosted,
+      trigger == HostedAskTrigger.capRefused
+          ? PaywallPlace.criticalLimit
+          : paywallPlaceOf(PaywallSource.askSheet),
+      playsNoIntro: true,
+    );
+    final location = paywallLayoutLocation(
+      opening.layout,
+      PaywallProduct.hosted,
+      thanks: opening.thanks,
+      outro: opening.outro,
+      source: PaywallSource.askSheet,
+      lead: opening.lead,
+      headline: opening.headline,
+      ask: paywallAskFor(trigger),
     );
     return opening.lead == PaywallBenefitId.topics && facts != null
         ? _withFacts(location, facts)
@@ -376,7 +409,11 @@ PaywallOpening _planOpening(PaywallProduct product) => paywallOpeningFor(
 /// The location of the layout the plan place opens for [product]. What
 /// opens when no door is registered or the door fails. [sourceWire] is the
 /// `source` the location keeps for analytics. Never throws.
-String planPaywallLocation(PaywallProduct product, {String? sourceWire}) {
+String planPaywallLocation(
+  PaywallProduct product, {
+  String? sourceWire,
+  PaywallAsk? ask,
+}) {
   PaywallOpening opening;
   try {
     final planned = _planOpening(product);
@@ -400,6 +437,7 @@ String planPaywallLocation(PaywallProduct product, {String? sourceWire}) {
     thanks: opening.thanks,
     outro: opening.outro,
     sourceWire: sourceWire ?? directPaywallSource,
+    ask: ask,
   );
 }
 
@@ -414,6 +452,27 @@ String hostedPaywallLocation(
 }) =>
     _door?.hostedLocation(source, facts: facts) ??
     planPaywallLocation(PaywallProduct.hosted, sourceWire: source.wire);
+
+/// What an ask for [trigger] does after a purchase: the two asked on New
+/// topic leave that screen as it is.
+PaywallAsk paywallAskFor(HostedAskTrigger trigger) => switch (trigger) {
+  HostedAskTrigger.capRefused ||
+  HostedAskTrigger.lastCriticalUsed => PaywallAsk.stay,
+  HostedAskTrigger.afterAck ||
+  HostedAskTrigger.owedAfterNightAck => PaywallAsk.home,
+};
+
+/// The location of the ask's paywall: see [PaywallDoor.askLocation].
+String proAskPaywallLocation(
+  HostedAskTrigger trigger, {
+  PaywallLeadFacts? facts,
+}) =>
+    _door?.askLocation(trigger, facts: facts) ??
+    planPaywallLocation(
+      PaywallProduct.hosted,
+      sourceWire: PaywallSource.askSheet.wire,
+      ask: paywallAskFor(trigger),
+    );
 
 /// The location that opens the leaving paywall: see
 /// [PaywallDoor.leavingLocation]. Never throws.

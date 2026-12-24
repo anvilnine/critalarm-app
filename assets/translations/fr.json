@@ -750,11 +750,8 @@
     "keeps": "Cloud reste actif jusqu’au {date}. Vos alarmes continuent de sonner."
   },
   "asks": {
-    "pro_title": "Avec Cloud :",
     "pro_cap_refused": "L’offre Gratuit est limitée à {free_critical_topics} topics critiques. Ce topic n’a pas été créé, mais votre saisie est toujours là.",
-    "pro_free_keeps": "Avec l’offre Gratuit, les alarmes continuent de sonner, sans limite.",
     "pro_button": "Voir les offres Cloud",
-    "trial_line": "Essayez Cloud annuel gratuitement pendant {days} jours, puis {price} par an. Résiliez à tout moment.",
     "consent_title": "Aidez-nous à repérer les bugs plus vite ?",
     "consent_crash": "Rapports de plantage",
     "consent_analytics": "Statistiques d’utilisation",

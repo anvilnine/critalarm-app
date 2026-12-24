@@ -749,11 +749,8 @@
     "keeps": "Cloud는 {date}까지 유지돼요. 알람은 계속 울려요."
   },
   "asks": {
-    "pro_title": "Cloud 이용 혜택:",
     "pro_cap_refused": "무료에서는 긴급 토픽을 {free_critical_topics}개까지 만들 수 있어요. 이 토픽은 만들지 못했지만 입력한 내용은 그대로 있어요.",
-    "pro_free_keeps": "무료에서도 알람은 제한 없이 계속 울려요.",
     "pro_button": "Cloud 요금제 보기",
-    "trial_line": "Cloud 연간 요금제를 {days}일 동안 무료로 써 보세요. 이후 매년 {price}이며 언제든 해지할 수 있어요.",
     "consent_title": "버그를 더 빨리 찾도록 도와주실래요?",
     "consent_crash": "오류 보고서",
     "consent_analytics": "사용 분석",

@@ -5,7 +5,7 @@ import 'package:critalarm/features/local_reminders/domain/local_reminder_ids.dar
 import 'package:critalarm/features/local_reminders/domain/local_reminder_inputs.dart';
 import 'package:critalarm/features/local_reminders/domain/local_reminder_kind.dart';
 
-/// The Pro sheet's "Remind me later" with Offers on: the ask comes back as a
+/// The Cloud ask's "Remind me later" with Offers on: the ask comes back as a
 /// notification 30 days later instead of as the sheet.
 abstract final class ProLaterRule {
   static const Duration after = Duration(days: 30);

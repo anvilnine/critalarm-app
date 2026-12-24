@@ -749,11 +749,8 @@
     "keeps": "Cloud可继续使用至{date}。警报依然会响。"
   },
   "asks": {
-    "pro_title": "Cloud包含：",
     "pro_cap_refused": "免费方案最多支持{free_critical_topics}个关键主题。该主题未创建，但你填写的内容仍在。",
-    "pro_free_keeps": "免费方案下警报依然会响，不限次数。",
     "pro_button": "查看Cloud方案",
-    "trial_line": "免费试用 Cloud 年度方案{days}天，之后每年{price}。随时可取消。",
     "consent_title": "愿意帮我们更快发现问题吗？",
     "consent_crash": "崩溃报告",
     "consent_analytics": "使用情况分析",
