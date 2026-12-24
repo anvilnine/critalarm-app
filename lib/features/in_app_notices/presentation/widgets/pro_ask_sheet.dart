@@ -9,6 +9,7 @@ import 'package:critalarm/design/design.dart';
 import 'package:critalarm/features/in_app_notices/domain/repositories/in_app_notice_repository.dart';
 import 'package:critalarm/features/in_app_notices/presentation/widgets/ask_sheet_parts.dart';
 import 'package:critalarm/features/paywall/domain/entities/hosted_benefit.dart';
+import 'package:critalarm/features/paywall/domain/usecases/read_hosted_trial_usecase.dart';
 import 'package:critalarm/features/paywall/presentation/paywall_door.dart';
 import 'package:critalarm/gen/locale_keys.g.dart';
 import 'package:easy_localization/easy_localization.dart';
@@ -34,10 +35,16 @@ Future<void> showProAskSheet({
       : null;
   unawaited(repository.markProAsked());
   unawaited(analytics?.hostedAskShown(trigger: trigger));
+  // The sheet opens at once. The trial line joins it when the store answers,
+  // and never does when the store does not say yes.
+  final trial = getIt.isRegistered<ReadHostedTrialUsecase>()
+      ? getIt<ReadHostedTrialUsecase>().yearlyOffer()
+      : null;
   return showAppSheet<void>(
     context: context,
     content: (sheetContext) => ProAskSheet(
       trigger: trigger,
+      trial: trial,
       onSeePlans: () {
         Navigator.of(sheetContext).pop();
         unawaited(
@@ -74,6 +81,7 @@ class ProAskSheet extends StatelessWidget {
     this.onSeePlans,
     this.onRemindLater,
     this.onNotNow,
+    this.trial,
     super.key,
   });
 
@@ -81,6 +89,9 @@ class ProAskSheet extends StatelessWidget {
   final VoidCallback? onSeePlans;
   final VoidCallback? onRemindLater;
   final VoidCallback? onNotNow;
+
+  /// The yearly trial this person can take, once the store has answered.
+  final Future<({int days, String price})?>? trial;
 
   @override
   Widget build(BuildContext context) {
@@ -138,6 +149,26 @@ class ProAskSheet extends StatelessWidget {
                 style: AppTypography.small(colors.ink3, fontSize: 12),
               ),
             const SizedBox(height: 16),
+            FutureBuilder<({int days, String price})?>(
+              future: trial,
+              builder: (context, answer) {
+                final offer = answer.data;
+                if (offer == null) return const SizedBox.shrink();
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: Spacing.s3),
+                  child: Text(
+                    LocaleKeys.asks_trial_line.tr(
+                      namedArgs: {
+                        'days': '${offer.days}',
+                        'price': offer.price,
+                      },
+                    ),
+                    textAlign: TextAlign.center,
+                    style: AppTypography.small(colors.ink2),
+                  ),
+                );
+              },
+            ),
             AppButton(
               label: LocaleKeys.asks_pro_button.tr(),
               isFullWidth: true,

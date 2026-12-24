@@ -759,9 +759,10 @@
   },
   "asks": {
     "pro_title": "Cloud包含：",
-    "pro_cap_refused": "免费方案最多支持{free_critical_topics}个关键主题。该主题未创建，你填写的内容已保留。",
+    "pro_cap_refused": "免费方案最多支持{free_critical_topics}个关键主题。该主题未创建，但你填写的内容仍在。",
     "pro_free_keeps": "免费方案下警报依然会响，不限次数。",
     "pro_button": "查看Cloud方案",
+    "trial_line": "免费试用 Cloud 年度方案{days}天，之后每年{price}。随时可取消。",
     "consent_title": "愿意帮我们更快发现问题吗？",
     "consent_crash": "崩溃报告",
     "consent_analytics": "使用情况分析",
@@ -1574,10 +1575,13 @@
     "button_get_price": "购买{name} · {price}",
     "button_check_again": "重新检查",
     "button_done": "完成",
-    "legal_pro": "费用将从你的{store}扣除。",
+    "legal_pro": "一次付款，无需订阅。费用将从你的{store}扣除。",
     "legal_hosted": "自动续订，直至取消。\n随时可在{store}中取消。",
     "legal_hosted_yearly": "每年以{price}续订，直至取消。\n随时可在{store}中取消。",
     "legal_hosted_monthly": "每月以{price}续订，直至取消。\n随时可在{store}中取消。",
+    "trial_badge": "{days}天免费",
+    "trial_button": "开始免费试用",
+    "legal_trial": "{days}天免费，之后每年{price}，直至取消。\n随时可在{store}中取消。",
     "renews_yearly": "每年自动续订",
     "renews_monthly": "每月自动续订",
     "link_restore": "恢复购买",
@@ -2283,7 +2287,7 @@
   "paywall_sheet": {
     "headline": {
       "topics": "每个主题都支持关键推送",
-      "pushes": "更多推送额度",
+      "pushes": "更多高优先级推送",
       "history": "每次警报，保留更久",
       "widgets": "主屏幕警报",
       "app_icons": "自定义应用图标",
@@ -2314,7 +2318,7 @@
     }
   },
   "paywall_hero": {
-    "headline_hosted": "Cloud解除所有限制",
+    "headline_hosted": "让每个主题都支持关键提醒",
     "headline_pro": "用Pro定制你的警报",
     "stage_label": "展示中：{benefit}",
     "lines": {

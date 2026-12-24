@@ -759,9 +759,10 @@
   },
   "asks": {
     "pro_title": "升級 Cloud 可享有：",
-    "pro_cap_refused": "免費方案上限為 {free_critical_topics} 個重大警報主題。此主題尚未建立，你輸入的內容已為你保留。",
+    "pro_cap_refused": "免費方案上限為 {free_critical_topics} 個重大警報主題。此主題尚未建立，但你輸入的內容仍在。",
     "pro_free_keeps": "免費方案的警報依然會照常響鈴，沒有次數上限。",
     "pro_button": "查看 Cloud 方案",
+    "trial_line": "免費試用 Cloud 年費方案 {days} 天，之後每年 {price}。隨時可取消。",
     "consent_title": "幫我們更快找出問題？",
     "consent_crash": "當機報告",
     "consent_analytics": "使用分析",
@@ -1574,10 +1575,13 @@
     "button_get_price": "取得 {name}・{price}",
     "button_check_again": "再檢查一次",
     "button_done": "完成",
-    "legal_pro": "費用將由你的 {store} 扣款。",
+    "legal_pro": "一次付款，無需訂閱。費用將由你的 {store} 扣款。",
     "legal_hosted": "取消前會自動續訂。\n隨時可在你的 {store} 取消。",
     "legal_hosted_yearly": "取消前會以每年 {price} 自動續訂。\n隨時可在你的 {store} 取消。",
     "legal_hosted_monthly": "取消前會以每月 {price} 自動續訂。\n隨時可在你的 {store} 取消。",
+    "trial_badge": "{days} 天免費",
+    "trial_button": "開始免費試用",
+    "legal_trial": "{days} 天免費，之後每年 {price}，直到你取消。\n隨時可在你的 {store} 取消。",
     "renews_yearly": "每年續訂",
     "renews_monthly": "每月續訂",
     "link_restore": "回復購買",
@@ -2283,7 +2287,7 @@
   "paywall_sheet": {
     "headline": {
       "topics": "所有主題皆可設為重大",
-      "pushes": "容納每一次推播",
+      "pushes": "更多高優先等級推播",
       "history": "警報紀錄保留更久",
       "widgets": "主畫面警報",
       "app_icons": "自訂 App 圖像",
@@ -2314,7 +2318,7 @@
     }
   },
   "paywall_hero": {
-    "headline_hosted": "Cloud 解除所有限制",
+    "headline_hosted": "將每個主題都設為重大",
     "headline_pro": "Pro 讓警報專屬於你",
     "stage_label": "顯示：{benefit}",
     "lines": {

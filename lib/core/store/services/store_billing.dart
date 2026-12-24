@@ -60,6 +60,10 @@ abstract interface class StoreBilling {
 
   Future<StoreOfferings> readOfferings();
 
+  /// Whether this person can take the free trial on [entry], one the last
+  /// [readOfferings] handed out. False whenever the store does not say yes.
+  Future<bool> isTrialEligible(StoreCatalogEntry entry);
+
   /// Buys [entry], one the last [readOfferings] handed out.
   Future<StoreCustomer> purchase(StoreCatalogEntry entry);
 

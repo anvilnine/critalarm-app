@@ -761,9 +761,10 @@
   },
   "asks": {
     "pro_title": "S Cloudem získáš:",
-    "pro_cap_refused": "V tarifu Zdarma je limit kritických témat {free_critical_topics}. Toto téma se nevytvořilo. Zadané údaje zůstaly zachované.",
+    "pro_cap_refused": "V tarifu Zdarma je limit kritických témat {free_critical_topics}. Toto téma se nevytvořilo, ale zadané údaje zůstaly zachované.",
     "pro_free_keeps": "V tarifu Zdarma zvoní alarmy dál bez omezení.",
     "pro_button": "Zobrazit tarify Cloud",
+    "trial_line": "Vyzkoušej roční Cloud zdarma (počet dní: {days}), potom {price} ročně. Zrušit můžeš kdykoli.",
     "consent_title": "Pomůžeš nám rychleji hledat chyby?",
     "consent_crash": "Hlášení pádů",
     "consent_analytics": "Analýza používání",
@@ -1608,10 +1609,13 @@
     "button_get_price": "Získat {name} · {price}",
     "button_check_again": "Zkontrolovat znovu",
     "button_done": "Hotovo",
-    "legal_pro": "Platba přes {store}.",
+    "legal_pro": "Jedna platba, žádné předplatné. Platba přes {store}.",
     "legal_hosted": "Obnovuje se až do zrušení.\nZrušit můžeš kdykoli v {store}.",
     "legal_hosted_yearly": "Obnovuje se za {price} ročně až do zrušení.\nZrušit můžeš kdykoli v {store}.",
     "legal_hosted_monthly": "Obnovuje se za {price} měsíčně až do zrušení.\nZrušit můžeš kdykoli v {store}.",
+    "trial_badge": "Dny zdarma: {days}",
+    "trial_button": "Vyzkoušet zdarma",
+    "legal_trial": "Dny zdarma: {days}. Potom {price} ročně až do zrušení.\nZrušit můžeš kdykoli v {store}.",
     "renews_yearly": "obnovuje se ročně",
     "renews_monthly": "obnovuje se měsíčně",
     "link_restore": "Obnovit",
@@ -2357,7 +2361,7 @@
   "paywall_sheet": {
     "headline": {
       "topics": "Kritické doručování pro každé téma",
-      "pushes": "Místo pro každou push zprávu",
+      "pushes": "Více push zpráv s vysokou prioritou",
       "history": "Každý alarm uložený déle",
       "widgets": "Alarmy na ploše",
       "app_icons": "Vlastní ikona aplikace",
@@ -2388,7 +2392,7 @@
     }
   },
   "paywall_hero": {
-    "headline_hosted": "Cloud zruší všechny limity",
+    "headline_hosted": "Nastav každé téma jako kritické",
     "headline_pro": "S Pro bude alarm opravdu tvůj",
     "stage_label": "Zobrazeno: {benefit}",
     "lines": {

@@ -760,9 +760,10 @@
   },
   "asks": {
     "pro_title": "Avec Cloud :",
-    "pro_cap_refused": "L’offre Gratuit est limitée à {free_critical_topics} topics critiques. Ce topic n’a pas été créé, mais votre saisie est conservée.",
+    "pro_cap_refused": "L’offre Gratuit est limitée à {free_critical_topics} topics critiques. Ce topic n’a pas été créé, mais votre saisie est toujours là.",
     "pro_free_keeps": "Avec l’offre Gratuit, les alarmes continuent de sonner, sans limite.",
     "pro_button": "Voir les offres Cloud",
+    "trial_line": "Essayez Cloud annuel gratuitement pendant {days} jours, puis {price} par an. Résiliez à tout moment.",
     "consent_title": "Aidez-nous à repérer les bugs plus vite ?",
     "consent_crash": "Rapports de plantage",
     "consent_analytics": "Statistiques d’utilisation",
@@ -1591,10 +1592,13 @@
     "button_get_price": "Obtenir {name} · {price}",
     "button_check_again": "Vérifier à nouveau",
     "button_done": "Terminé",
-    "legal_pro": "Facturé sur votre {store}.",
+    "legal_pro": "Un seul paiement, sans abonnement. Facturé sur votre {store}.",
     "legal_hosted": "Renouvelé jusqu’à résiliation.\nRésiliez à tout moment dans votre {store}.",
     "legal_hosted_yearly": "Renouvelé à {price} par an jusqu’à résiliation.\nRésiliez à tout moment dans votre {store}.",
     "legal_hosted_monthly": "Renouvelé à {price} par mois jusqu’à résiliation.\nRésiliez à tout moment dans votre {store}.",
+    "trial_badge": "{days} jours offerts",
+    "trial_button": "Commencer l’essai gratuit",
+    "legal_trial": "{days} jours offerts, puis {price} par an jusqu’à résiliation.\nRésiliez à tout moment dans votre {store}.",
     "renews_yearly": "renouvellement annuel",
     "renews_monthly": "renouvellement mensuel",
     "link_restore": "Restaurer",
@@ -2320,7 +2324,7 @@
   "paywall_sheet": {
     "headline": {
       "topics": "Alertes critiques sur tous vos topics",
-      "pushes": "De la place pour chaque push",
+      "pushes": "Plus de notifications push prioritaires",
       "history": "Chaque alarme conservée plus longtemps",
       "widgets": "Alarmes sur l’écran d’accueil",
       "app_icons": "Choisissez votre icône d’app",
@@ -2351,7 +2355,7 @@
     }
   },
   "paywall_hero": {
-    "headline_hosted": "Cloud lève toutes les limites",
+    "headline_hosted": "Rendez chaque topic critique",
     "headline_pro": "Pro met l’alarme à votre image",
     "stage_label": "À l’écran : {benefit}",
     "lines": {

@@ -81,6 +81,15 @@ class RevenueCatService {
     return Purchases.getOfferings();
   }
 
+  /// Asks whether this account can take the introductory offer of each
+  /// product. Google Play always answers unknown.
+  Future<Map<String, IntroEligibility>> checkTrialEligibility(
+    List<String> productIds,
+  ) async {
+    _ensureConfigured();
+    return Purchases.checkTrialOrIntroductoryPriceEligibility(productIds);
+  }
+
   /// Executes purchase for a package using modern [PurchaseParams].
   Future<CustomerInfo> purchasePackage(Package package) async {
     _ensureConfigured();

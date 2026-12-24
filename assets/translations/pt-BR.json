@@ -760,9 +760,10 @@
   },
   "asks": {
     "pro_title": "Com o Cloud, você tem:",
-    "pro_cap_refused": "O plano Grátis permite {free_critical_topics} tópicos críticos. Este tópico não foi criado, mas o que você digitou continua aqui.",
+    "pro_cap_refused": "O plano Grátis permite {free_critical_topics} tópicos críticos. Este não foi criado, mas o que você digitou continua aqui.",
     "pro_free_keeps": "No plano Grátis, os alarmes continuam tocando sem limite.",
     "pro_button": "Ver planos do Cloud",
+    "trial_line": "Teste o Cloud anual grátis por {days} dias, depois {price} ao ano. Cancele quando quiser.",
     "consent_title": "Quer ajudar a encontrar bugs mais rápido?",
     "consent_crash": "Relatórios de falhas",
     "consent_analytics": "Análise de uso",
@@ -1591,10 +1592,13 @@
     "button_get_price": "Comprar {name} · {price}",
     "button_check_again": "Verificar de novo",
     "button_done": "Concluído",
-    "legal_pro": "Cobrança pela sua {store}.",
+    "legal_pro": "Um único pagamento, sem assinatura. Cobrança pela sua {store}.",
     "legal_hosted": "Renova até você cancelar.\nCancele quando quiser na sua {store}.",
     "legal_hosted_yearly": "Renova por {price} ao ano até você cancelar.\nCancele quando quiser na sua {store}.",
     "legal_hosted_monthly": "Renova por {price} ao mês até você cancelar.\nCancele quando quiser na sua {store}.",
+    "trial_badge": "{days} dias grátis",
+    "trial_button": "Começar teste grátis",
+    "legal_trial": "{days} dias grátis, depois {price} ao ano até você cancelar.\nCancele quando quiser na sua {store}.",
     "renews_yearly": "renovação anual",
     "renews_monthly": "renovação mensal",
     "link_restore": "Restaurar",
@@ -2320,7 +2324,7 @@
   "paywall_sheet": {
     "headline": {
       "topics": "Entrega crítica em todos os tópicos",
-      "pushes": "Espaço para cada push",
+      "pushes": "Mais pushes de alta prioridade",
       "history": "Todos os alarmes, guardados por mais tempo",
       "widgets": "Alarmes na tela inicial",
       "app_icons": "Escolha o ícone do app",
@@ -2351,7 +2355,7 @@
     }
   },
   "paywall_hero": {
-    "headline_hosted": "O Cloud acaba com todos os limites",
+    "headline_hosted": "Torne todos os tópicos críticos",
     "headline_pro": "O Pro deixa o alarme do seu jeito",
     "stage_label": "Mostrando: {benefit}",
     "lines": {

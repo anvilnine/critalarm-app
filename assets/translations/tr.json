@@ -760,9 +760,10 @@
   },
   "asks": {
     "pro_title": "Cloud ile eklenenler:",
-    "pro_cap_refused": "Ücretsiz planda {free_critical_topics} kritik konu olabilir. Bu konu oluşturulmadı. Yazdıkların yerinde duruyor.",
+    "pro_cap_refused": "Ücretsiz planda {free_critical_topics} kritik konu olabilir. Bu konu oluşturulmadı ama yazdıkların yerinde duruyor.",
     "pro_free_keeps": "Ücretsiz planda alarmlar sınırsız çalmaya devam eder.",
     "pro_button": "Cloud planlarını gör",
+    "trial_line": "Yıllık Cloud'u {days} gün ücretsiz dene, sonra yılda {price}. İstediğin zaman iptal edebilirsin.",
     "consent_title": "Hataları daha hızlı bulmamıza yardım eder misin?",
     "consent_crash": "Çökme raporları",
     "consent_analytics": "Kullanım analizi",
@@ -1591,10 +1592,13 @@
     "button_get_price": "{name} Satın Al · {price}",
     "button_check_again": "Tekrar kontrol et",
     "button_done": "Bitti",
-    "legal_pro": "Ödeme {store} üzerinden tahsil edilir.",
+    "legal_pro": "Tek seferlik ödeme, abonelik yok. Ödeme {store} üzerinden tahsil edilir.",
     "legal_hosted": "İptal edene kadar yenilenir.\n{store} üzerinden istediğin zaman iptal edebilirsin.",
     "legal_hosted_yearly": "İptal edene kadar yılda {price} karşılığında yenilenir.\n{store} üzerinden istediğin zaman iptal edebilirsin.",
     "legal_hosted_monthly": "İptal edene kadar ayda {price} karşılığında yenilenir.\n{store} üzerinden istediğin zaman iptal edebilirsin.",
+    "trial_badge": "{days} gün ücretsiz",
+    "trial_button": "Ücretsiz denemeyi başlat",
+    "legal_trial": "{days} gün ücretsiz, sonra iptal edene kadar yılda {price}.\n{store} üzerinden istediğin zaman iptal edebilirsin.",
     "renews_yearly": "her yıl yenilenir",
     "renews_monthly": "her ay yenilenir",
     "link_restore": "Geri yükle",
@@ -2320,7 +2324,7 @@
   "paywall_sheet": {
     "headline": {
       "topics": "Her konuda kritik iletim",
-      "pushes": "Her anlık bildirime yer var",
+      "pushes": "Daha fazla yüksek öncelikli anlık bildirim",
       "history": "Her alarm daha uzun saklansın",
       "widgets": "Ana ekran alarmları",
       "app_icons": "Kendi uygulama simgeni seç",
@@ -2351,7 +2355,7 @@
     }
   },
   "paywall_hero": {
-    "headline_hosted": "Cloud tüm sınırları kaldırır",
+    "headline_hosted": "Her konuyu kritik yap",
     "headline_pro": "Pro alarmı sana özel yapar",
     "stage_label": "Gösterilen: {benefit}",
     "lines": {

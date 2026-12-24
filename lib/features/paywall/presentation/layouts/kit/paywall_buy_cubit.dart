@@ -38,6 +38,7 @@ class PaywallPlanOption {
     this.perPeriodLine,
     this.savingLabel,
     this.renewalLine,
+    this.trialDays,
   });
 
   /// The ids of the two Hosted options. A Pro option carries the store's
@@ -65,6 +66,10 @@ class PaywallPlanOption {
   /// How long one purchase lasts and when it renews. Hosted only.
   final String? renewalLine;
 
+  /// The days free this person gets before [price] is charged. Set only on
+  /// the yearly plan, and only when the store said yes.
+  final int? trialDays;
+
   bool get isYearly => id == yearlyId;
 
   @override
@@ -75,11 +80,19 @@ class PaywallPlanOption {
       other.price == price &&
       other.perPeriodLine == perPeriodLine &&
       other.savingLabel == savingLabel &&
-      other.renewalLine == renewalLine;
+      other.renewalLine == renewalLine &&
+      other.trialDays == trialDays;
 
   @override
-  int get hashCode =>
-      Object.hash(id, title, price, perPeriodLine, savingLabel, renewalLine);
+  int get hashCode => Object.hash(
+    id,
+    title,
+    price,
+    perPeriodLine,
+    savingLabel,
+    renewalLine,
+    trialDays,
+  );
 
   @override
   String toString() => 'PaywallPlanOption($id)';

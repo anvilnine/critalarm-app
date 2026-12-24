@@ -760,9 +760,10 @@
   },
   "asks": {
     "pro_title": "Dit krijg je met Cloud:",
-    "pro_cap_refused": "Met Gratis kun je maximaal {free_critical_topics} kritieke topics aanmaken. Dit topic is niet aangemaakt. Wat je hebt ingevuld, staat er nog.",
+    "pro_cap_refused": "Met Gratis kun je maximaal {free_critical_topics} kritieke topics aanmaken. Dit topic is niet aangemaakt, maar wat je hebt ingevuld staat er nog.",
     "pro_free_keeps": "Alarmen blijven afgaan met Gratis, zonder limiet.",
     "pro_button": "Bekijk Cloud-abonnementen",
+    "trial_line": "Probeer Cloud per jaar {days} dagen gratis, daarna {price} per jaar. Je kunt altijd opzeggen.",
     "consent_title": "Help je ons bugs sneller te vinden?",
     "consent_crash": "Crashrapporten",
     "consent_analytics": "Gebruiksanalyse",
@@ -1591,10 +1592,13 @@
     "button_get_price": "Neem {name} · {price}",
     "button_check_again": "Opnieuw controleren",
     "button_done": "Klaar",
-    "legal_pro": "Wordt afgeschreven via je {store}.",
+    "legal_pro": "Eén betaling, geen abonnement. Wordt afgeschreven via je {store}.",
     "legal_hosted": "Wordt verlengd tot je opzegt.\nJe kunt altijd opzeggen via je {store}.",
     "legal_hosted_yearly": "Wordt verlengd voor {price} per jaar tot je opzegt.\nJe kunt altijd opzeggen via je {store}.",
     "legal_hosted_monthly": "Wordt verlengd voor {price} per maand tot je opzegt.\nJe kunt altijd opzeggen via je {store}.",
+    "trial_badge": "{days} dagen gratis",
+    "trial_button": "Start gratis proefperiode",
+    "legal_trial": "{days} dagen gratis, daarna {price} per jaar tot je opzegt.\nJe kunt altijd opzeggen via je {store}.",
     "renews_yearly": "wordt jaarlijks verlengd",
     "renews_monthly": "wordt maandelijks verlengd",
     "link_restore": "Herstellen",
@@ -2320,7 +2324,7 @@
   "paywall_sheet": {
     "headline": {
       "topics": "Elk topic kritiek",
-      "pushes": "Ruimte voor elk pushbericht",
+      "pushes": "Meer pushberichten met hoge prioriteit",
       "history": "Elk alarm langer bewaard",
       "widgets": "Alarmen op je beginscherm",
       "app_icons": "Kies je eigen appicoon",
@@ -2351,7 +2355,7 @@
     }
   },
   "paywall_hero": {
-    "headline_hosted": "Cloud heft elke limiet op",
+    "headline_hosted": "Maak elk topic kritiek",
     "headline_pro": "Pro maakt het alarm helemaal van jou",
     "stage_label": "In beeld: {benefit}",
     "lines": {

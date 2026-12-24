@@ -71,6 +71,9 @@ class PaywallPlanPicker extends StatelessWidget {
             final isOnly = count == 1;
             return _PlanCard(
               option: option,
+              badge: option == null
+                  ? null
+                  : planCardBadge(option, selectedId: state.selectedId),
               tone: tone,
               isWide: isOnly || style == PaywallPlanPickerStyle.rows,
               isChoice: option != null && !isOnly,
@@ -106,7 +109,7 @@ class PaywallPlanPicker extends StatelessWidget {
                       SizedBox(
                         height:
                             i >= state.options.length ||
-                                planCardBadge(state.options[i]) == null
+                                !planCardCanBadge(state.options[i])
                             ? _gap
                             : math.max(_gap, badgeRise * scale + 2),
                       ),
@@ -148,6 +151,7 @@ class PaywallPlanPicker extends StatelessWidget {
 class _PlanCard extends StatelessWidget {
   const _PlanCard({
     required this.option,
+    required this.badge,
     required this.tone,
     required this.isWide,
     required this.isChoice,
@@ -157,6 +161,7 @@ class _PlanCard extends StatelessWidget {
 
   /// Null while the store is being asked: an empty card of the same size.
   final PaywallPlanOption? option;
+  final String? badge;
   final PaywallTone tone;
 
   /// True for a card that has the full width to itself.
@@ -259,7 +264,7 @@ class _PlanCard extends StatelessWidget {
       );
     }
 
-    final badge = option == null ? null : planCardBadge(option);
+    final badge = this.badge;
     final card = Stack(
       clipBehavior: Clip.none,
       fit: StackFit.expand,

@@ -759,9 +759,10 @@
   },
   "asks": {
     "pro_title": "Cloud 이용 혜택:",
-    "pro_cap_refused": "무료에서는 긴급 토픽을 {free_critical_topics}개까지 만들 수 있어요. 이 토픽은 만들지 못했어요. 입력한 내용은 그대로 있어요.",
+    "pro_cap_refused": "무료에서는 긴급 토픽을 {free_critical_topics}개까지 만들 수 있어요. 이 토픽은 만들지 못했지만 입력한 내용은 그대로 있어요.",
     "pro_free_keeps": "무료에서도 알람은 제한 없이 계속 울려요.",
     "pro_button": "Cloud 요금제 보기",
+    "trial_line": "Cloud 연간 요금제를 {days}일 동안 무료로 써 보세요. 이후 매년 {price}이며 언제든 해지할 수 있어요.",
     "consent_title": "버그를 더 빨리 찾도록 도와주실래요?",
     "consent_crash": "오류 보고서",
     "consent_analytics": "사용 분석",
@@ -1574,10 +1575,13 @@
     "button_get_price": "{name} 구매 · {price}",
     "button_check_again": "다시 확인",
     "button_done": "완료",
-    "legal_pro": "{store} 계정으로 청구돼요.",
+    "legal_pro": "한 번만 결제하고 구독은 없어요. {store} 계정으로 청구돼요.",
     "legal_hosted": "해지할 때까지 자동으로 갱신돼요.\n{store}에서 언제든 해지할 수 있어요.",
     "legal_hosted_yearly": "해지할 때까지 매년 {price}에 자동 갱신돼요.\n{store}에서 언제든 해지할 수 있어요.",
     "legal_hosted_monthly": "해지할 때까지 매월 {price}에 자동 갱신돼요.\n{store}에서 언제든 해지할 수 있어요.",
+    "trial_badge": "{days}일 무료",
+    "trial_button": "무료 체험 시작",
+    "legal_trial": "{days}일 무료 후 해지할 때까지 매년 {price}에 자동 갱신돼요.\n{store}에서 언제든 해지할 수 있어요.",
     "renews_yearly": "매년 갱신",
     "renews_monthly": "매월 갱신",
     "link_restore": "구매 복원",
@@ -2283,7 +2287,7 @@
   "paywall_sheet": {
     "headline": {
       "topics": "모든 토픽에 긴급 전달",
-      "pushes": "모든 푸시를 여유롭게",
+      "pushes": "높은 우선순위 푸시를 더 많이",
       "history": "모든 알람 기록을 더 오래 보관",
       "widgets": "홈 화면의 알람",
       "app_icons": "앱 아이콘 직접 선택",
@@ -2314,7 +2318,7 @@
     }
   },
   "paywall_hero": {
-    "headline_hosted": "Cloud로 모든 한도를 해제해 보세요",
+    "headline_hosted": "모든 토픽을 긴급으로 설정하세요",
     "headline_pro": "Pro로 알람을 나답게",
     "stage_label": "표시 중: {benefit}",
     "lines": {
