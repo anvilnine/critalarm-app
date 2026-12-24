@@ -3,8 +3,11 @@ import 'dart:async';
 import 'package:critalarm/app/sound_lock_sync.dart';
 import 'package:critalarm/core/access/app_feature.dart';
 import 'package:critalarm/core/access/holding.dart';
+import 'package:critalarm/core/account/account_tag.dart';
 import 'package:critalarm/core/api/api_session.dart';
+import 'package:critalarm/core/sound/own_sound_lock_flag.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/access/access_fakes.dart';
 
@@ -363,6 +366,34 @@ void main() {
       access.pro.set(HoldingState.notHeld);
       await settle();
       expect(writes, [true]);
+    });
+  });
+
+  group('the liked draw flag', () {
+    test('a phone that only has the own flag gets both on the next sure '
+        'answer, and one publish carries them', () async {
+      final tag = accountTagFor('acc_1');
+      SharedPreferences.setMockInitialValues({
+        'alarm_sound_own_locked': true,
+        'alarm_sound_own_locked_for': tag!,
+      });
+      final prefs = await SharedPreferences.getInstance();
+      final flag = OwnSoundLockFlag(prefs);
+      await flag.keepOnlyFor(tag);
+      final sync = build(
+        isLocked: () async => true,
+        readWritten: () => flag.written,
+        write: flag.write,
+      );
+
+      await sync.check();
+      expect(prefs.getBool('alarm_sound_liked_locked'), isTrue);
+      expect(prefs.getBool('alarm_sound_own_locked'), isTrue);
+      expect(publishes, 1);
+
+      // The same answer again writes and publishes nothing.
+      await sync.check();
+      expect(publishes, 1);
     });
   });
 }

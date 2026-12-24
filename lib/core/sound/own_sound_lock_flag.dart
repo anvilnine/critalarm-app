@@ -5,11 +5,14 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// The own sounds lock flag in the app's preferences, and the account it
 /// was written for.
 ///
-/// Two keys:
+/// Three keys:
 ///
 /// - `alarm_sound_own_locked`: the boolean native code reads
-///   ([ownSoundsLockedKey]). Native reads this key and nothing else, so it
-///   stays a plain boolean.
+///   ([ownSoundsLockedKey]). Native reads it as a plain boolean.
+/// - `alarm_sound_liked_locked`: the boolean native code reads to know
+///   that the draw from the liked sounds is locked
+///   ([likedSoundsLockedKey]). Pro opens both, so it always holds the same
+///   value and is written, trusted and taken away with the first.
 /// - `alarm_sound_own_locked_for`: the tag of the account the boolean was
 ///   written for ([accountTagFor]). Only Dart reads it.
 ///
@@ -44,13 +47,18 @@ class OwnSoundLockFlag {
 
   /// The flag as written for the account this phone is on. Null when it
   /// never was, when it was written for another account or for none, and
-  /// when the key holds something that is not a boolean.
+  /// when a key holds something that is not a boolean.
+  ///
+  /// Null too while the liked flag is missing or says something else, as
+  /// on a phone that last wrote before that flag existed. The writer then
+  /// writes both on its next sure answer.
   bool? get written {
     if (!noteIsForAccount(noteTag: _writtenFor, accountTag: _accountTag)) {
       return null;
     }
     try {
-      return _prefs.getBool(ownSoundsLockedKey);
+      final own = _prefs.getBool(ownSoundsLockedKey);
+      return own == _prefs.getBool(likedSoundsLockedKey) ? own : null;
     } on Object catch (_) {
       return null;
     }
@@ -78,13 +86,17 @@ class OwnSoundLockFlag {
     final tag = _accountTag;
     if (tag == null) throw StateError('No account to write the flag for');
     await _prefs.setBool(ownSoundsLockedKey, locked);
+    await _prefs.setBool(likedSoundsLockedKey, locked);
     if (_writtenFor != tag) await _prefs.setString(accountKey, tag);
   }
 
-  /// Takes the flag and its tag away. True when the flag was there.
+  /// Takes both flags and the tag away. True when a flag was there.
   Future<bool> clear() async {
-    final wasThere = _prefs.containsKey(ownSoundsLockedKey);
+    final wasThere =
+        _prefs.containsKey(ownSoundsLockedKey) ||
+        _prefs.containsKey(likedSoundsLockedKey);
     await _prefs.remove(ownSoundsLockedKey);
+    await _prefs.remove(likedSoundsLockedKey);
     await _prefs.remove(accountKey);
     return wasThere;
   }

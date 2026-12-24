@@ -25,7 +25,8 @@ import 'package:critalarm/features/search/domain/repositories/recent_searches_re
 ///    topics, and every `topic_challenge_owed.<topic>` flag with its tag.
 /// 5. Alarm looks: the phone's look, every topic's look, and the note
 ///    `alarm_style_open_when_last_sure`.
-/// 6. The own sounds lock flag `alarm_sound_own_locked` with its tag.
+/// 6. The own sounds lock flag `alarm_sound_own_locked` with its tag, and
+///    `alarm_sound_liked_locked`, which is written with it.
 /// 7. The proof log: the weeks an alarm or a check got through.
 /// 8. The own alarm look: the photo file, the record of how bright it is
 ///    (`alarm_style_own_photo`), the accent (`alarm_style_own_accent`)
