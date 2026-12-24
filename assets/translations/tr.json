@@ -1157,6 +1157,8 @@
     "plan_selfhosted_title_tablet": "Bu tablet kendi sunucunu kullanıyor",
     "plan_selfhosted_title_computer": "Bu bilgisayar kendi sunucunu kullanıyor",
     "plan_selfhosted_subtitle": "Sınır yok, ücret yok.",
+    "own_server_row_title": "Kendi sunucunu çalıştır",
+    "own_server_row_line": "Sınır yok, ücret yok.",
     "plan_selfhosted_cloud_note": "Sunucu çalıştırmak istemiyorsan bizimki hazır.",
     "pro_title": "Pro",
     "pro_line": "Uyanma görevleri, özel sesler, araç takımları.",

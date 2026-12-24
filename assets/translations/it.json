@@ -1157,6 +1157,8 @@
     "plan_selfhosted_title_tablet": "Questo tablet usa il tuo server",
     "plan_selfhosted_title_computer": "Questo computer usa il tuo server",
     "plan_selfhosted_subtitle": "Senza limiti, senza costi.",
+    "own_server_row_title": "Usa il tuo server",
+    "own_server_row_line": "Senza limiti, senza costi.",
     "plan_selfhosted_cloud_note": "Se preferisci non gestire un server, puoi usare il nostro.",
     "pro_title": "Pro",
     "pro_line": "Sfide per svegliarti, suoni personalizzati, widget.",

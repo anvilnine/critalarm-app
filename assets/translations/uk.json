@@ -1181,6 +1181,8 @@
     "plan_selfhosted_title_tablet": "Цей планшет працює з твоїм власним сервером",
     "plan_selfhosted_title_computer": "Цей комп’ютер працює з твоїм власним сервером",
     "plan_selfhosted_subtitle": "Без обмежень і без оплати.",
+    "own_server_row_title": "Запустіть власний сервер",
+    "own_server_row_line": "Без обмежень і без оплати.",
     "plan_selfhosted_cloud_note": "Якщо не хочеш тримати свій сервер, скористайся нашим.",
     "pro_title": "Pro",
     "pro_line": "Завдання, власні звуки, віджети.",

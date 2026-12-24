@@ -13,6 +13,8 @@ double? planUsageFraction({required int used, required int? limit}) {
 ///
 /// The card draws and reports taps. What the pill does belongs to the caller.
 /// The Pro row is the same card with no usage line and a mark after its name.
+/// The own-server row is the same card with [onTap]: an arrow in place of the
+/// pill, and the whole card is one button.
 class SettingsPlanCard extends StatelessWidget {
   const SettingsPlanCard({
     required this.title,
@@ -21,10 +23,15 @@ class SettingsPlanCard extends StatelessWidget {
     this.fraction,
     this.actionLabel,
     this.onAction,
+    this.onTap,
     super.key,
   }) : assert(
          (actionLabel == null) == (onAction == null),
          'An action needs both a label and a callback.',
+       ),
+       assert(
+         onTap == null || onAction == null,
+         'A card is one button or has a pill, not both.',
        );
 
   final String title;
@@ -40,6 +47,9 @@ class SettingsPlanCard extends StatelessWidget {
 
   final String? actionLabel;
   final VoidCallback? onAction;
+
+  /// Makes the whole card one button, marked with an arrow.
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -123,6 +133,36 @@ class SettingsPlanCard extends StatelessWidget {
     );
 
     final scale = MediaQuery.textScalerOf(context).scale(16) / 16;
+    final onTap = this.onTap;
+    if (onTap != null) {
+      return MergeSemantics(
+        child: Semantics(
+          button: true,
+          child: Material(
+            color: colors.cream,
+            borderRadius: Radii.lgAll,
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: onTap,
+              child: Padding(
+                padding: const EdgeInsets.all(14),
+                child: Row(
+                  children: [
+                    Expanded(child: words),
+                    const SizedBox(width: Spacing.s3),
+                    AppGlyph(
+                      GlyphType.arrow,
+                      size: 18 * scale.clamp(1, kChromeMaxTextScale),
+                      color: colors.ink,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
     // Full width with or without a pill: a card with no pill would otherwise
     // shrink to its words when its parent does not stretch it.
     return SizedBox(

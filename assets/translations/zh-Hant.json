@@ -1145,6 +1145,8 @@
     "plan_selfhosted_title_tablet": "這台平板使用你自己的伺服器",
     "plan_selfhosted_title_computer": "這台電腦使用你自己的伺服器",
     "plan_selfhosted_subtitle": "無使用限制，完全免費。",
+    "own_server_row_title": "架設自己的伺服器",
+    "own_server_row_line": "無使用限制，完全免費。",
     "plan_selfhosted_cloud_note": "如果你不想自己架設伺服器，也可以直接使用我們的服務。",
     "pro_title": "Pro",
     "pro_line": "清醒挑戰、自訂音效、小工具。",

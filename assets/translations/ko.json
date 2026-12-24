@@ -1145,6 +1145,8 @@
     "plan_selfhosted_title_tablet": "이 태블릿은 직접 운영하는 서버를 사용해요",
     "plan_selfhosted_title_computer": "이 컴퓨터는 직접 운영하는 서버를 사용해요",
     "plan_selfhosted_subtitle": "제한도 요금도 없어요.",
+    "own_server_row_title": "내 서버 직접 운영하기",
+    "own_server_row_line": "제한도 요금도 없어요.",
     "plan_selfhosted_cloud_note": "서버를 직접 운영하고 싶지 않다면 Cloud를 이용해 보세요.",
     "pro_title": "Pro",
     "pro_line": "잠 깨기 미션, 나만의 소리, 위젯.",

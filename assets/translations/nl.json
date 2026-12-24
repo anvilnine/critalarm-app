@@ -1157,6 +1157,8 @@
     "plan_selfhosted_title_tablet": "Deze tablet gebruikt je eigen server",
     "plan_selfhosted_title_computer": "Deze computer gebruikt je eigen server",
     "plan_selfhosted_subtitle": "Geen limieten, geen kosten.",
+    "own_server_row_title": "Draai je eigen server",
+    "own_server_row_line": "Geen limieten, geen kosten.",
     "plan_selfhosted_cloud_note": "Draai je liever geen eigen server? Wij hosten er een voor je.",
     "pro_title": "Pro",
     "pro_line": "Uitdagingen, eigen geluiden, widgets.",

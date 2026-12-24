@@ -1157,6 +1157,8 @@
     "plan_selfhosted_title_tablet": "Cette tablette utilise votre propre serveur",
     "plan_selfhosted_title_computer": "Cet ordinateur utilise votre propre serveur",
     "plan_selfhosted_subtitle": "Sans limite, sans frais.",
+    "own_server_row_title": "Héberger votre serveur",
+    "own_server_row_line": "Sans limite, sans frais.",
     "plan_selfhosted_cloud_note": "Si vous préférez ne pas gérer de serveur, nous en gérons un.",
     "pro_title": "Pro",
     "pro_line": "Défis de réveil, sons personnalisés, widgets.",

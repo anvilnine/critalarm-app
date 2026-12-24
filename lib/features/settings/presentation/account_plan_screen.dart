@@ -20,14 +20,16 @@ import 'package:critalarm/features/settings/presentation/widgets/settings_pane.d
 import 'package:critalarm/gen/locale_keys.g.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 /// Settings, Account and plan: the card on top of Settings opens it.
 ///
-/// The plan and Pro first, then who is signed in and the join code, then
-/// Sign out and Delete account at the bottom. A server of one's own has no
-/// accounts, so it shows the plan and Pro alone.
+/// The plan, Pro and the way to an own server first, then who is signed in
+/// and the join code, then Sign out and Delete account at the bottom. A server
+/// of one's own has no accounts, so it shows the plan and Pro alone.
 class AccountPlanScreen extends StatelessWidget {
   const AccountPlanScreen({super.key, this.settingsCubit, this.accountCubit});
 
@@ -112,7 +114,38 @@ class _AccountPlanView extends StatelessWidget {
   }
 }
 
-/// The plan card and the Pro row, as they were on Settings.
+/// The self-host guide on critalarm.app, the same page the docs list opens.
+const String selfHostGuideUrl = 'https://critalarm.app/install/docker/';
+
+/// Opens the self-host guide in a browser sheet, as the other docs links open.
+Future<void> openSelfHostGuide(BuildContext context) async {
+  final messenger = ScaffoldMessenger.of(context);
+  AppHaptics.capture();
+  var opened = false;
+  try {
+    opened = await launchUrl(
+      Uri.parse(selfHostGuideUrl),
+      mode: LaunchMode.inAppBrowserView,
+    );
+  } on Exception {
+    opened = false;
+  }
+  if (opened) return;
+  // The row never does nothing: the address is copied instead.
+  await Clipboard.setData(const ClipboardData(text: selfHostGuideUrl));
+  messenger.showSnackBar(
+    SnackBar(
+      content: Text(
+        LocaleKeys.settings_copied_toast.tr(
+          namedArgs: {'url': selfHostGuideUrl},
+        ),
+      ),
+      duration: const Duration(seconds: 2),
+    ),
+  );
+}
+
+/// The plan card, the Pro row and the own-server row.
 class _PlanCards extends StatelessWidget {
   const _PlanCards({required this.state});
 
@@ -142,6 +175,14 @@ class _PlanCards extends StatelessWidget {
                 openProPaywall(context, ProPackSheetSource.settingsPlan),
               );
             },
+          ),
+        ],
+        if (!isOwnServerMode(state.serverMode)) ...[
+          const SizedBox(height: 8),
+          SettingsPlanCard(
+            title: LocaleKeys.settings_own_server_row_title.tr(),
+            usage: LocaleKeys.settings_own_server_row_line.tr(),
+            onTap: () => unawaited(openSelfHostGuide(context)),
           ),
         ],
       ],

@@ -1169,6 +1169,8 @@
     "plan_selfhosted_title_tablet": "Tablet používá vlastní server",
     "plan_selfhosted_title_computer": "Počítač používá vlastní server",
     "plan_selfhosted_subtitle": "Bez limitů, zdarma.",
+    "own_server_row_title": "Provozujte vlastní server",
+    "own_server_row_line": "Bez limitů, zdarma.",
     "plan_selfhosted_cloud_note": "Pokud nechceš provozovat server, můžeš využít náš.",
     "pro_title": "Pro",
     "pro_line": "Úkoly na probuzení, vlastní zvuky, widgety.",

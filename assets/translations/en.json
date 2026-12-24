@@ -1157,6 +1157,8 @@
     "plan_selfhosted_title_tablet": "This tablet uses your own server",
     "plan_selfhosted_title_computer": "This computer uses your own server",
     "plan_selfhosted_subtitle": "No limits, no charge.",
+    "own_server_row_title": "Run your own server",
+    "own_server_row_line": "No limits, no charge.",
     "plan_selfhosted_cloud_note": "If you would rather not run a server, we run one.",
     "pro_title": "Pro",
     "pro_line": "Challenges, own sounds, widgets.",

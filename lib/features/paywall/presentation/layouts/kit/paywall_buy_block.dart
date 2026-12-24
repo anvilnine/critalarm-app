@@ -31,8 +31,6 @@ class PaywallBuyBlockStyle {
     this.showsPicker = true,
     this.horizontalPadding = 20,
     this.buttonLabel,
-    this.note,
-    this.showsNote = true,
   });
 
   final PaywallPlanPickerStyle pickerStyle;
@@ -52,16 +50,8 @@ class PaywallBuyBlockStyle {
   /// the store has them. A paused check still says "Check again".
   final String? buttonLabel;
 
-  /// The small print under the button, in place of the own-server promise.
-  /// Null keeps the promise.
-  final String? note;
-
-  /// False leaves the small print out altogether, [note] or the promise,
-  /// and the renewal lines follow the button.
-  final bool showsNote;
-
-  /// This style with the fields given changed. [note] and [buttonLabel]
-  /// keep their value when left out.
+  /// This style with the fields given changed. [buttonLabel] keeps its
+  /// value when left out.
   PaywallBuyBlockStyle copyWith({
     PaywallPlanPickerStyle? pickerStyle,
     PaywallTone? tone,
@@ -69,8 +59,6 @@ class PaywallBuyBlockStyle {
     bool? showsPicker,
     double? horizontalPadding,
     String? buttonLabel,
-    String? note,
-    bool? showsNote,
   }) => PaywallBuyBlockStyle(
     pickerStyle: pickerStyle ?? this.pickerStyle,
     tone: tone ?? this.tone,
@@ -78,8 +66,6 @@ class PaywallBuyBlockStyle {
     showsPicker: showsPicker ?? this.showsPicker,
     horizontalPadding: horizontalPadding ?? this.horizontalPadding,
     buttonLabel: buttonLabel ?? this.buttonLabel,
-    note: note ?? this.note,
-    showsNote: showsNote ?? this.showsNote,
   );
 }
 
@@ -90,8 +76,8 @@ String paywallProductName(PaywallProduct product) => switch (product) {
 };
 
 /// The bottom block of every layout, top to bottom: the plans, the button,
-/// the own-server promise, the legal line, and one line with Restore, Terms
-/// and Privacy. Every part keeps the same side inset.
+/// the legal lines, and one line with Restore, Terms and Privacy. Every part
+/// keeps the same side inset.
 ///
 /// The button is the only cobalt thing in it. A plan card is cream when
 /// picked and a quiet tint when not, and the saving is a small ink badge.
@@ -322,29 +308,14 @@ class _Offer extends StatelessWidget {
           ),
         ),
         const SizedBox(height: Spacing.s2),
-        // After the action it reads as a promise: nothing is lost by not
-        // buying.
-        if (state.product == PaywallProduct.hosted &&
-            style.showsNote &&
-            !state.keepsPlan) ...[
-          Text(
-            style.note ?? LocaleKeys.paywall_self_hosted_note.tr(),
-            textAlign: TextAlign.center,
-            style: AppTypography.small(
-              tone.note,
-              fontSize: 12.5,
-            ).copyWith(height: 1.3),
-          ),
-          const SizedBox(height: Spacing.s1),
-        ],
       ],
     );
   }
 }
 
 /// What the store does with the money, in whole sentences: for Hosted,
-/// that it renews, at what price and where to cancel. Ten points, two
-/// lines at the default text size. It is never cut and never scrolls.
+/// that it renews, at what price and where to cancel. The first line is the
+/// money, larger and heavier. The rest is smaller. Never cut, never scrolls.
 class _LegalLine extends StatelessWidget {
   const _LegalLine({required this.state, required this.color});
 
@@ -353,13 +324,32 @@ class _LegalLine extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Text(
-      legalLine(
-        state,
-        store: storeAccountLabelFor(Theme.of(context).platform),
-      ),
-      textAlign: TextAlign.center,
-      style: AppTypography.body(color, fontSize: 10).copyWith(height: 1.35),
+    final lines = legalLine(
+      state,
+      store: storeAccountLabelFor(Theme.of(context).platform),
+    ).split('\n');
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          lines.first,
+          textAlign: TextAlign.center,
+          style: AppTypography.small(
+            color,
+            fontSize: 13,
+          ).copyWith(height: 1.35, fontWeight: FontWeight.w600),
+        ),
+        for (final line in lines.skip(1))
+          Text(
+            line,
+            textAlign: TextAlign.center,
+            style: AppTypography.body(
+              color,
+              fontSize: 11.5,
+            ).copyWith(height: 1.35),
+          ),
+      ],
     );
   }
 }

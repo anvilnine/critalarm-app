@@ -1145,6 +1145,8 @@
     "plan_selfhosted_title_tablet": "本机使用你自己的服务器",
     "plan_selfhosted_title_computer": "本机使用你自己的服务器",
     "plan_selfhosted_subtitle": "无限制，完全免费。",
+    "own_server_row_title": "运行自己的服务器",
+    "own_server_row_line": "无限制，完全免费。",
     "plan_selfhosted_cloud_note": "如果你不想自己运行服务器，可以用我们的。",
     "pro_title": "Pro",
     "pro_line": "清醒挑战、自定义声音、小组件。",

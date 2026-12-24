@@ -715,9 +715,9 @@ class _CreateTopicScreenContentState extends State<_CreateTopicScreenContent>
     );
   }
 
-  /// The plan count, what Hosted adds, the own-server line and the See Hosted
-  /// plans button. At a large text size the row has no room for both, so the
-  /// button moves under the text and the words wrap between words.
+  /// The plan count, what Hosted adds and the See Hosted plans button. At a
+  /// large text size the row has no room for both, so the button moves under
+  /// the text and the words wrap between words.
   Widget _criticalCountCard(BuildContext context, CreateTopicState state) {
     final colors = context.appColors;
     final textScale = MediaQuery.textScalerOf(context).scale(13) / 13;
@@ -749,18 +749,6 @@ class _CreateTopicScreenContentState extends State<_CreateTopicScreenContent>
             color: colors.ink3,
           ),
         ),
-        if (HostedSurface.createTopicCard.ownServerLine case final line?) ...[
-          const SizedBox(height: 2),
-          Text(
-            line,
-            style: TextStyle(
-              fontFamily: AppTypography.fontBody,
-              fontFamilyFallback: AppTypography.fontBodyFallbacks,
-              fontSize: 12,
-              color: colors.ink3,
-            ),
-          ),
-        ],
       ],
     );
     final button = AppButton(

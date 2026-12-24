@@ -36,8 +36,9 @@ class SettingsDestination {
   /// Only in a build that skips the paywall, matching the Settings screen.
   final bool devOnly;
 
-  /// Leads to a plan or a purchase. A self-hosted server has no plans, so
-  /// Settings does not draw the row and search must not find it.
+  /// Leads to a plan, a purchase or the way off them. A self-hosted server
+  /// has no plans, so Settings does not draw the row and search must not
+  /// find it.
   final bool hiddenWhenSelfHosted;
 }
 
@@ -325,6 +326,23 @@ abstract final class SettingsSearchIndex {
         'subscription',
         'billing',
         'pay',
+      ],
+      hiddenWhenSelfHosted: true,
+    ),
+    // The row under Pro on Account and plan. A phone on its own server does
+    // not draw it.
+    const SettingsDestination(
+      id: 'own_server',
+      routePath: '/settings/account',
+      titleKey: LocaleKeys.settings_own_server_row_title,
+      parentTitleKey: LocaleKeys.settings_account_plan_title,
+      keywords: <String>[
+        'own server',
+        'self host',
+        'self-host',
+        'selfhost',
+        'self hosted',
+        'docker',
       ],
       hiddenWhenSelfHosted: true,
     ),

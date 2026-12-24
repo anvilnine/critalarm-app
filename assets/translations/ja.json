@@ -1157,6 +1157,8 @@
     "plan_selfhosted_title_tablet": "このタブレットは自分のサーバーを使用中",
     "plan_selfhosted_title_computer": "このパソコンは自分のサーバーを使用中",
     "plan_selfhosted_subtitle": "制限なし、料金なし。",
+    "own_server_row_title": "自分のサーバーを使う",
+    "own_server_row_line": "制限なし、料金なし。",
     "plan_selfhosted_cloud_note": "サーバーを運用したくなければ、私たちのサーバーを使えます。",
     "pro_title": "Pro",
     "pro_line": "起床タスク、自分のサウンド、ウィジェット。",
