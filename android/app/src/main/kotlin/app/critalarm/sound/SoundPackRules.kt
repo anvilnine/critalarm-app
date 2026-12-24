@@ -36,6 +36,12 @@ object SoundPackRules {
         return file.isFile && file.length() > 0
     }
 
+    /** The id of every pack sound with a copy in [soundsDir]. */
+    fun installedIds(soundsDir: File): List<String> = soundsDir.list().orEmpty()
+        .filter { it.endsWith(".ogg") }
+        .map { it.removeSuffix(".ogg") }
+        .filter { isPackSound(it) && isSafeName(it) && isInstalled(soundsDir, it) }
+
     /**
      * Copies each of [soundIds] from `<packAssetsDir>/sounds/<id>.ogg` into
      * [soundsDir], through a temporary file so a half-written copy is never

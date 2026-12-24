@@ -80,7 +80,7 @@ class AlarmForegroundService : Service() {
         // The ringing card replaces whatever status card was up, whether it was
         // the silenced one a re-arm fire is ringing over, or a handover.
         IncidentCards.show(this, next.incidentId, IncidentPhoneState.Ringing)
-        player.start()
+        player.start(incidentId = next.incidentId)
         main.post {
             ringTimedOut = false
             refreshSignals()

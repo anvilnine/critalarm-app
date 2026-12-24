@@ -169,6 +169,8 @@ object BootMirror {
         "flutter.quiet_hours_critical_rings",
         "flutter.alarm_sound_default",
         "flutter.alarm_sound_per_topic",
+        "flutter.alarm_sound_liked",
+        "flutter.alarm_sound_liked_locked",
         "flutter.ring_bright_screen",
         "flutter.ring_vibrate",
         "flutter.quiet_alarm",

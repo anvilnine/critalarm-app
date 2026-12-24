@@ -50,6 +50,9 @@ class AlarmPlayer(
      * carried no topic. Loops on the alarm stream, which is what gets through
      * silent mode and Do Not Disturb.
      *
+     * [incidentId] is whose ring this is: a random choice draws once per
+     * incident and rings that sound again on every repeat.
+     *
      * The sound is decoded to PCM once and looped by [PcmLoopPlayer], so the
      * wrap from the last sample to the first has no gap. MediaPlayer's own
      * loop seeks back to 0 after the end and leaves a gap every time. If the
@@ -58,11 +61,11 @@ class AlarmPlayer(
      * Safe to call from any thread: everything runs on the main thread, see
      * [AlarmPlayerRules.onMain].
      */
-    fun start(topic: String? = null) {
-        AlarmPlayerRules.onMain(isMainThread(), { main.post(it) }) { startOnMain(topic) }
+    fun start(topic: String? = null, incidentId: String? = null) {
+        AlarmPlayerRules.onMain(isMainThread(), { main.post(it) }) { startOnMain(topic, incidentId) }
     }
 
-    private fun startOnMain(topic: String?) {
+    private fun startOnMain(topic: String?, incidentId: String?) {
         val playing = runCatching { player?.isPlaying == true }.getOrDefault(false)
         // A critical page overrides whatever the volume was set to, on every
         // start, also while the sound plays. That is the product. A quiet
@@ -82,10 +85,12 @@ class AlarmPlayer(
         releasePlayers()
         ringNumber += 1
         mediaRetried = false
-        val (soundId, source) = AlarmSoundStore.resolveForTopic(context, topic)
+        val choice = AlarmSoundStore.resolveForTopic(context, topic, incidentId)
+        val (soundId, source) = choice.picked
         Log.i(
             TAG,
-            "alarm_sound sound_id=$soundId source=$source topic=${topic ?: "-"}",
+            "alarm_sound sound_id=$soundId source=$source topic=${topic ?: "-"} " +
+                "drawn_from=${choice.drawnFrom ?: "-"}",
         )
         if (quiet) Log.i(TAG, "alarm_quiet_build ring_seconds=${QuietAlarm.RING_SECONDS}")
         hapticMode = runCatching { haptics.pickMode() }.getOrDefault(HapticMode.OFF)
