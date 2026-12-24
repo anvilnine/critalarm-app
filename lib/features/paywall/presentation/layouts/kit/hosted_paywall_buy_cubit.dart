@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:critalarm/core/store/services/store_catalog_entry.dart';
+import 'package:critalarm/core/store/services/store_customer.dart';
 import 'package:critalarm/core/usecase/usecase.dart';
 import 'package:critalarm/features/paywall/domain/entities/paywall_product.dart';
 import 'package:critalarm/features/paywall/domain/entities/subscription_tier.dart';
@@ -8,6 +9,7 @@ import 'package:critalarm/features/paywall/domain/price_book.dart';
 import 'package:critalarm/features/paywall/domain/usecases/get_offerings_usecase.dart';
 import 'package:critalarm/features/paywall/domain/usecases/purchase_package_usecase.dart';
 import 'package:critalarm/features/paywall/domain/usecases/restore_purchases_usecase.dart';
+import 'package:critalarm/features/paywall/presentation/layouts/kit/held_plan_store.dart';
 import 'package:critalarm/features/paywall/presentation/layouts/kit/paywall_buy_cubit.dart';
 import 'package:critalarm/features/paywall/presentation/layouts/kit/paywall_buy_rules.dart';
 import 'package:critalarm/gen/locale_keys.g.dart';
@@ -19,6 +21,11 @@ Future<void> _realWait(Duration d) => Future<void>.delayed(d);
 ///
 /// The store says a purchase went through before the server hears of it,
 /// so after the store finishes this reads the plan again a few times.
+///
+/// On the paywall for a plan that is ending ([keepHeldPlan]) a plan that is
+/// still held is never bought again. The button opens the store's own
+/// subscription page, and the plan is read again when the person comes back.
+/// Only a store answer that says the plan renews ends on done.
 class HostedPaywallBuyCubit extends PaywallBuyCubit {
   HostedPaywallBuyCubit({
     required this._getOfferings,
@@ -28,6 +35,7 @@ class HostedPaywallBuyCubit extends PaywallBuyCubit {
     required this._readIsRegisteredPaid,
     required this._refreshRegistration,
     this._priceBook = const EmptyPriceBook(),
+    this._heldPlan,
     List<Duration>? confirmWaits,
     Future<void> Function(Duration)? wait,
   }) : _confirmWaits = confirmWaits ?? defaultConfirmWaits,
@@ -58,6 +66,9 @@ class HostedPaywallBuyCubit extends PaywallBuyCubit {
 
   /// The prices drawn for a plan the store did not send.
   final PriceBook _priceBook;
+
+  /// Null in a cubit that can never keep a held plan.
+  final HeldPlanStore? _heldPlan;
   final List<Duration> _confirmWaits;
   final Future<void> Function(Duration) _wait;
 
@@ -65,11 +76,185 @@ class HostedPaywallBuyCubit extends PaywallBuyCubit {
   final Map<String, StoreCatalogEntry> _packages = {};
   bool _afterPurchase = false;
 
+  /// The store's page for the held plan, from the last answer that had one.
+  String? _manageAddress;
+
+  /// Stops watching for the person coming back. Null while not watching.
+  void Function()? _stopWatching;
+
+  /// The button's page or screen is being opened.
+  bool _isOpening = false;
+
+  /// Numbers the reads after a return, so a newer one takes over.
+  int _heldReads = 0;
+
+  /// Set by the leaving paywall, before [load]: a plan that is still held
+  /// is kept at the store and never bought again.
+  void keepHeldPlan() {
+    if (_heldPlan == null) return;
+    // Held until the store says otherwise, so no plan cards show first.
+    show(state.copyWith(keepsPlan: true));
+  }
+
   @override
   Future<void> load() async {
+    if (state.keepsPlan) return _loadHeld();
     if (await _readIsPaid()) {
       return show(state.copyWith(status: PaywallBuyStatus.done));
     }
+    await _loadPlans();
+  }
+
+  Future<void> _loadHeld() async {
+    final plan = await _readPlan();
+    if (isClosed) return;
+    if (plan?.willRenew ?? false) return _showRenewed();
+    // With no plan in the store's answer, or no answer, the app decides,
+    // once the server has had its say.
+    if (plan == null) {
+      await _refresh();
+      if (!await _readIsPaid()) return _sellPlans();
+    }
+    if (isClosed) return;
+    show(state.copyWith(status: PaywallBuyStatus.ready));
+    _stopWatching ??= _heldPlan!.watchResume(
+      () => unawaited(_readAfterReturn()),
+    );
+  }
+
+  /// The held plan as the store has it now, past its cache. Null when the
+  /// store has none or could not be read.
+  Future<StoreEntitlement?> _readPlan() async {
+    try {
+      await _heldPlan!.forgetCachedCustomer();
+    } on Object catch (_) {
+      // The cached answer is still worth reading.
+    }
+    try {
+      final customer = (await _heldPlan!.readCustomer()).getOrNull();
+      if (customer == null) return null;
+      _manageAddress = customer.managementUrl ?? _manageAddress;
+      return _planOf(customer);
+    } on Object catch (_) {
+      return null;
+    }
+  }
+
+  static StoreEntitlement? _planOf(StoreCustomer customer) =>
+      // Not a gate: whether the plan renews picks what the button does.
+      customer.entitlements.active[SubscriptionTier // access-ok: see above
+          .cloudEntitlement];
+
+  /// The plan ran out, so this is a normal purchase again.
+  Future<void> _sellPlans({String? messageKey}) async {
+    _endWatching();
+    show(
+      PaywallBuyState(product: state.product),
+    );
+    await _loadPlans(messageKey: messageKey);
+  }
+
+  Future<void> _showRenewed() async {
+    _endWatching();
+    show(state.copyWith(status: PaywallBuyStatus.done));
+    // So the server and the rest of the app hear of the renewal.
+    await _refresh();
+  }
+
+  void _endWatching() {
+    _heldReads++;
+    _stopWatching?.call();
+    _stopWatching = null;
+  }
+
+  /// The store can take a few seconds to report a renewal, so it is read a
+  /// few times. Nothing shows while it does: still cancelled is not an error.
+  Future<void> _readAfterReturn() async {
+    final read = ++_heldReads;
+    bool isStale() =>
+        isClosed ||
+        read != _heldReads ||
+        !state.keepsPlan ||
+        state.status != PaywallBuyStatus.ready;
+    for (final pause in _confirmWaits) {
+      if (pause > Duration.zero) await _wait(pause);
+      if (isStale()) return;
+      final plan = await _readPlan();
+      if (isStale()) return;
+      if (plan?.willRenew ?? false) return _showRenewed();
+      if (plan != null) continue;
+      await _refresh();
+      final stillPaid = await _readIsPaid();
+      if (isStale()) return;
+      if (!stillPaid) return _sellPlans();
+    }
+  }
+
+  @override
+  Future<void> manageHeldPlan() async {
+    if (!state.keepsPlan || state.isBusy || _isOpening) return;
+    if (state.status != PaywallBuyStatus.ready) return;
+    _isOpening = true;
+    // Drops the line a failed try left.
+    show(state.copyWith());
+    try {
+      // The page reports nothing back. Coming back to the app reads again.
+      if (await _openStorePage()) return;
+      await _heldPlan!.openManage();
+      unawaited(_readAfterReturn());
+    } on Object catch (_) {
+      show(
+        state.copyWith(
+          messageKey: LocaleKeys.purchase_errors_store_problem,
+        ),
+      );
+    } finally {
+      _isOpening = false;
+    }
+  }
+
+  Future<bool> _openStorePage() async {
+    final address = Uri.tryParse(_manageAddress ?? '');
+    if (address == null || !address.hasScheme) return false;
+    try {
+      return await _heldPlan!.openPage(address);
+    } on Object catch (_) {
+      return false;
+    }
+  }
+
+  /// A restore while keeping a held plan. Holding it is not news: only a
+  /// plan the store says renews ends on done.
+  Future<void> _restoreHeld() async {
+    final result = await _restorePurchases(const NoParams());
+    if (isClosed) return;
+    await result.fold(
+      (info) async {
+        final plan = _planOf(info);
+        if (plan?.willRenew ?? false) return _showRenewed();
+        if (plan == null && !await _readIsPaid()) {
+          return _sellPlans(
+            messageKey: LocaleKeys.paywall_kit_nothing_to_restore,
+          );
+        }
+        show(state.copyWith(status: PaywallBuyStatus.ready));
+      },
+      (_) async => show(
+        state.copyWith(
+          status: PaywallBuyStatus.ready,
+          messageKey: LocaleKeys.paywall_kit_failed,
+        ),
+      ),
+    );
+  }
+
+  @override
+  Future<void> close() {
+    _endWatching();
+    return super.close();
+  }
+
+  Future<void> _loadPlans({String? messageKey}) async {
     final offering = await _readOffering();
     final yearly = _packageFor(offering, SubscriptionTier.yearly);
     final monthly = _packageFor(offering, SubscriptionTier.monthly);
@@ -92,6 +277,7 @@ class HostedPaywallBuyCubit extends PaywallBuyCubit {
           yearly: quotes.yearly,
           monthly: quotes.monthly,
         ),
+        messageKey: messageKey,
       ),
     );
   }
@@ -180,6 +366,7 @@ class HostedPaywallBuyCubit extends PaywallBuyCubit {
     began(PaywallBuyAction.restore);
     _pausedKey = _confirmingKey;
     show(state.copyWith(status: PaywallBuyStatus.purchasing));
+    if (state.keepsPlan) return _restoreHeld();
     final result = await _restorePurchases(const NoParams());
     await result.fold(
       (info) async {

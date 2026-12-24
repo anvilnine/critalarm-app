@@ -19,6 +19,7 @@ import 'package:critalarm/features/paywall/presentation/layouts/bento_paywall_la
 import 'package:critalarm/features/paywall/presentation/layouts/doors_paywall_layout.dart';
 import 'package:critalarm/features/paywall/presentation/layouts/hero_paywall_layout.dart';
 import 'package:critalarm/features/paywall/presentation/layouts/kit/demo_paywall_buy_cubit.dart';
+import 'package:critalarm/features/paywall/presentation/layouts/kit/hosted_paywall_buy_cubit.dart';
 import 'package:critalarm/features/paywall/presentation/layouts/kit/paywall_buy_cubit.dart';
 import 'package:critalarm/features/paywall/presentation/layouts/kit/paywall_intro.dart';
 import 'package:critalarm/features/paywall/presentation/layouts/kit/paywall_intro_registry.dart';
@@ -298,6 +299,10 @@ class PaywallLayoutScreen extends StatelessWidget {
           param2: demoStatus,
         );
         if (isTryOut && cubit is DemoPaywallBuyCubit) cubit.isTryOut = true;
+        if (headline == PaywallHeadlineVariant.leaving &&
+            cubit is HostedPaywallBuyCubit) {
+          cubit.keepHeldPlan();
+        }
         final reporter = _reporter();
         cubit.reporter = reporter;
         reporter?.viewed();

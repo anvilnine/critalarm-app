@@ -95,6 +95,7 @@ class PaywallBuyState {
     this.selectedId,
     this.messageKey,
     this.isPaused = false,
+    this.keepsPlan = false,
   });
 
   final PaywallProduct product;
@@ -109,6 +110,11 @@ class PaywallBuyState {
   /// True when [status] is `checking` and the app has stopped asking on its
   /// own. The block then offers one button to ask again.
   final bool isPaused;
+
+  /// True when the plan is already held and the one button keeps it: it
+  /// opens the store's own subscription page. There is nothing to buy, so
+  /// there are no plans and no line about a price.
+  final bool keepsPlan;
 
   PaywallPlanOption? get selected {
     for (final option in options) {
@@ -144,6 +150,7 @@ class PaywallBuyState {
     String? selectedId,
     String? messageKey,
     bool isPaused = false,
+    bool? keepsPlan,
   }) => PaywallBuyState(
     product: product,
     status: status ?? this.status,
@@ -152,6 +159,7 @@ class PaywallBuyState {
     // A message belongs to the step that set it, so it never carries over.
     messageKey: messageKey,
     isPaused: isPaused,
+    keepsPlan: keepsPlan ?? this.keepsPlan,
   );
 
   @override
@@ -162,7 +170,8 @@ class PaywallBuyState {
       listEquals(other.options, options) &&
       other.selectedId == selectedId &&
       other.messageKey == messageKey &&
-      other.isPaused == isPaused;
+      other.isPaused == isPaused &&
+      other.keepsPlan == keepsPlan;
 
   @override
   int get hashCode => Object.hash(
@@ -172,12 +181,14 @@ class PaywallBuyState {
     selectedId,
     messageKey,
     isPaused,
+    keepsPlan,
   );
 
   @override
   String toString() =>
       'PaywallBuyState(${product.key}, $status, options: ${options.length}, '
-      'selected: $selectedId, message: $messageKey, paused: $isPaused)';
+      'selected: $selectedId, message: $messageKey, paused: $isPaused, '
+      'keeps: $keepsPlan)';
 }
 
 /// A trip to the store the buyer asked for.
@@ -219,6 +230,10 @@ abstract class PaywallBuyCubit extends Cubit<PaywallBuyState> {
   Future<void> buy();
 
   Future<void> restore();
+
+  /// Opens the store's page for a plan that is already held, while
+  /// [PaywallBuyState.keepsPlan] is set. Buys nothing.
+  Future<void> manageHeldPlan() async {}
 
   /// Asks again after a check that paused. Does nothing in any other state.
   Future<void> checkAgain();
