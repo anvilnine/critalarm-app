@@ -1,6 +1,10 @@
 # Dev notes
 Changes developers need to know about: new tokens and components, prefs keys, build flags, tooling, tests, refactors and small UI polish too minor for the user changelog. Added with cider (`make devlog`), one line each. Versions match the app's `pubspec.yaml`. This repo is public: no prices, keys, task numbers or planning links.
 
+## Unreleased
+### Added
+- iOS draws a random\_any or random\_liked choice in RandomSound (ios/Shared/RandomSound.swift) when a notification rings. The app publishes sound\_random\_pool, sound\_liked and sound\_liked\_locked to the app group, and each incident keeps its draw in a file under Library/SoundDraws there, so the extension and the local chain ring the same sound. Pack sounds a draw may ring get a caf (about 32 MB for the whole library pack).
+
 ## 1.2.0+20 - 2026-12-23
 ### Added
 - Firebase In-App Messaging campaigns draw with Crit Alarm's own widgets through fiam\_custom\_display (lib/features/in\_app\_messages/), on the Play and App Store phone builds only. Fetching follows the analytics switch, stays off in debug and desk builds, and is held while an alarm is under way, during onboarding and on the paywall. Custom data picks a layout (`layout: sheet`, `layout: survey`) and a picture drawn in the app (`art`). The debug /gallery route shows seven sample campaigns.
