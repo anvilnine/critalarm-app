@@ -528,6 +528,236 @@ final class SharedSoundsTests: XCTestCase {
     }
 }
 
+/// The draw for a saved random choice, as the extension makes it.
+final class RandomSoundTests: XCTestCase {
+    private var defaults: UserDefaults!
+    private var root: URL!
+    private var draws: RandomDrawStore!
+    private var missing: Set<String> = []
+    private let suite = "RandomSoundTests"
+
+    private let own = "user_1700000000000000"
+    private let siren = "classic_siren"
+    private let horn = "submarine_dive_horn"
+
+    override func setUp() {
+        super.setUp()
+        defaults = UserDefaults(suiteName: suite)
+        defaults.removePersistentDomain(forName: suite)
+        root = FileManager.default.temporaryDirectory.appendingPathComponent("RandomSoundTests-\(UUID().uuidString)")
+        draws = RandomDrawStore(directory: root)
+        missing = []
+    }
+
+    override func tearDown() {
+        defaults.removePersistentDomain(forName: suite)
+        try? FileManager.default.removeItem(at: root)
+        super.tearDown()
+    }
+
+    private func publish(
+        _ choice: String = "random_any",
+        pool: [String],
+        liked: [String] = [],
+        ownLocked: Bool = false,
+        likedLocked: Bool = false
+    ) {
+        defaults.set(choice, forKey: SharedSounds.defaultFileKey)
+        defaults.set(pool, forKey: RandomSoundInputs.poolKey)
+        defaults.set(liked, forKey: RandomSoundInputs.likedKey)
+        defaults.set(ownLocked, forKey: OwnSoundLock.groupKey)
+        defaults.set(likedLocked, forKey: RandomSoundInputs.likedLockedKey)
+    }
+
+    private func rings(
+        topic: String? = nil,
+        incident: String? = nil,
+        pick: (Int) -> Int = { _ in 0 }
+    ) -> String? {
+        SharedSounds.fileName(
+            forTopic: topic, incidentId: incident, defaults: defaults, draws: draws, pickIndex: pick
+        ) { !self.missing.contains($0) }
+    }
+
+    /// Every sound the next draw could land on.
+    private func canDraw() -> Set<String> {
+        defaults.removeObject(forKey: RandomSoundInputs.lastKey)
+        var count = 0
+        _ = rings { count = $0; return $0 }  // Out of range: draws nothing.
+        return Set((0..<count).compactMap { index in
+            defaults.removeObject(forKey: RandomSoundInputs.lastKey)
+            return rings { _ in index }
+        })
+    }
+
+    func testAnyDrawsFromEverySoundAndLikedOnlyFromTheLikedOnes() {
+        publish(pool: [siren, horn, own], liked: [horn])
+        XCTAssertEqual(canDraw(), ["\(siren).caf", "\(horn).caf", "\(own).caf"])
+        publish("random_liked", pool: [siren, horn, own], liked: [horn, own])
+        XCTAssertEqual(canDraw(), ["\(horn).caf", "\(own).caf"])
+    }
+
+    func testASoundWithNoFileIsNotDrawn() {
+        missing = ["\(siren).caf"]
+        publish(pool: [siren, horn, own])
+        XCTAssertEqual(canDraw(), ["\(horn).caf", "\(own).caf"])
+    }
+
+    func testOwnSoundsAreNotDrawnWhileTheyAreLocked() {
+        publish(pool: [siren, horn, own], ownLocked: true)
+        XCTAssertEqual(canDraw(), ["\(siren).caf", "\(horn).caf"])
+        publish("random_liked", pool: [siren, horn, own], liked: [own, horn], ownLocked: true)
+        XCTAssertEqual(canDraw(), ["\(horn).caf"])
+    }
+
+    /// The pool the app publishes never holds what iOS cannot ring.
+    func testThePoolLeavesOutWhatCannotRing() {
+        let ids = RandomSoundRule.ringableIds(
+            fileNames: [
+                "classic_siren.caf", "loop_long.caf", "loop_broken.caf", "pager_beep.caf",
+                "pack_library_buzzer_1.partial.caf", "loop_ascend.new.caf", "notes.txt",
+                "\(own).caf", "user_gone.caf",
+            ],
+            ownIds: [own],
+            durationMs: { ["loop_long.caf": 30_000, "loop_broken.caf": 0][$0] ?? 29_999 }
+        )
+        XCTAssertEqual(ids, [siren, own])
+    }
+
+    func testTheLikedDrawFallsBackToAnySound() {
+        let every: Set = ["\(siren).caf", "\(horn).caf"]
+        publish("random_liked", pool: [siren, horn])
+        XCTAssertEqual(canDraw(), every, "nothing liked")
+        publish("random_liked", pool: [siren, horn], liked: ["user_deleted"])
+        XCTAssertEqual(canDraw(), every, "no liked sound left")
+        publish("random_liked", pool: [siren, horn], liked: [horn], likedLocked: true)
+        XCTAssertEqual(canDraw(), every, "locked")
+    }
+
+    func testNoSoundRingsTwiceInARow() {
+        publish(pool: [siren, horn, "loop_ascend"])
+        var last: String?
+        for turn in 0..<60 {
+            let name = rings(incident: "inc_\(turn)") { turn % $0 }
+            XCTAssertNotNil(name)
+            XCTAssertNotEqual(name, last)
+            last = name
+        }
+    }
+
+    func testAPoolOfOneKeepsRingingIt() {
+        publish(pool: [siren])
+        XCTAssertEqual(rings(incident: "inc_1"), "\(siren).caf")
+        XCTAssertEqual(rings(incident: "inc_2"), "\(siren).caf")
+    }
+
+    func testAnIncidentKeepsItsFirstDraw() {
+        publish(pool: [siren, horn, own])
+        let first = rings(incident: "inc_1")
+        XCTAssertEqual(first, "\(siren).caf")
+        _ = rings(incident: "inc_2") { $0 - 1 }
+        // The pool and the liked list change between two repeats.
+        publish("random_liked", pool: [horn, own], liked: [horn])
+        XCTAssertEqual(rings(incident: "inc_1") { $0 - 1 }, first)
+    }
+
+    func testADrawThatCanNoLongerRingIsReplacedOnce() {
+        publish(pool: [siren, horn, own])
+        XCTAssertEqual(rings(incident: "inc_1") { _ in 2 }, "\(own).caf")
+        defaults.set(true, forKey: OwnSoundLock.groupKey)
+        XCTAssertEqual(rings(incident: "inc_1") { _ in 1 }, "\(horn).caf")
+        XCTAssertEqual(rings(incident: "inc_1") { _ in 0 }, "\(horn).caf")
+        missing = ["\(horn).caf"]
+        XCTAssertEqual(rings(incident: "inc_1"), "\(siren).caf")
+    }
+
+    /// The app and the extension handle one push at the same moment. Only
+    /// one draw is stored, and both answer it.
+    func testTwoDrawsAtOnceEndOnOneSound() {
+        let store = draws!
+        for turn in 0..<50 {
+            var answers = [String](repeating: "", count: 8)
+            let lock = NSLock()
+            DispatchQueue.concurrentPerform(iterations: 8) { index in
+                let stored = store.claim("sound_\(index)", incidentId: "inc_\(turn)")
+                lock.lock()
+                answers[index] = stored
+                lock.unlock()
+            }
+            XCTAssertEqual(Set(answers).count, 1)
+            XCTAssertEqual(store.soundId(incidentId: "inc_\(turn)"), answers[0])
+        }
+        // Nothing half written is left beside the 50 draws.
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: root.path).count, 50)
+    }
+
+    func testOldDrawsArePruned() {
+        let now = Date()
+        _ = draws.claim(siren, incidentId: "old", now: now.addingTimeInterval(-RandomDrawStore.keepFor - 1))
+        _ = draws.claim(horn, incidentId: "new", now: now)
+        draws.prune(now: now)
+        XCTAssertNil(draws.soundId(incidentId: "old"))
+        XCTAssertEqual(draws.soundId(incidentId: "new"), horn)
+    }
+
+    func testNothingToDrawLeavesThePayloadSound() {
+        publish(pool: [])
+        XCTAssertNil(rings(incident: "inc_1"))
+        defaults.removeObject(forKey: RandomSoundInputs.poolKey)
+        XCTAssertNil(rings(incident: "inc_1"))
+        XCTAssertNil(draws.soundId(incidentId: "inc_1"))
+    }
+
+    func testATopicDrawAndAPlainDefaultStayApart() {
+        publish(pool: [horn])
+        SharedSounds.publish(defaultFile: "\(siren).caf", perTopicFiles: ["prod": "random_any"], to: defaults)
+        XCTAssertEqual(rings(topic: "prod", incident: "inc_1"), "\(horn).caf")
+        // The draw of an incident never leaks into a plain choice.
+        XCTAssertEqual(rings(topic: "web", incident: "inc_1"), "\(siren).caf")
+        XCTAssertNil(SharedSounds.savedDraw(forTopic: "web", defaults: defaults) { _ in true })
+    }
+
+    /// A topic whose plain sound is gone falls to the default, which may be
+    /// a draw.
+    func testATopicWithNoFileFallsToADrawnDefault() {
+        publish(pool: [horn])
+        SharedSounds.publish(defaultFile: "random_any", perTopicFiles: ["prod": "user_gone.caf"], to: defaults)
+        missing = ["user_gone.caf"]
+        XCTAssertEqual(rings(topic: "prod"), "\(horn).caf")
+    }
+
+    func testTheHapticsFollowTheDrawAndDrawNothing() {
+        publish(pool: [siren, horn])
+        func haptics(_ incidents: [String]) -> String? {
+            SharedSounds.ringingFileName(
+                forTopic: nil, incidentIds: incidents, defaults: defaults, draws: draws
+            ) { _ in true }
+        }
+        XCTAssertNil(haptics(["inc_1"]))
+        XCTAssertNil(draws.soundId(incidentId: "inc_1"))
+        XCTAssertEqual(rings(incident: "inc_1"), "\(siren).caf")
+        XCTAssertEqual(rings(incident: "inc_2"), "\(horn).caf")
+        XCTAssertEqual(haptics(["inc_unknown", "inc_1"]), "\(siren).caf")
+        XCTAssertEqual(haptics([]), "\(horn).caf")
+    }
+
+    func testTheSavedDrawIsPublishedAsItsId() {
+        let choices = SharedSounds.choicesToPublish(
+            defaultId: "random_any", perTopicIds: ["prod": "random_liked", "web": siren], ownLocked: true,
+            ringableFileName: SharedSounds.fileNameFor(soundID:)
+        )
+        XCTAssertEqual(choices.defaultFile, "random_any")
+        XCTAssertEqual(choices.perTopicFiles, ["prod": "random_liked", "web": "\(siren).caf"])
+    }
+
+    func testALikedListThatWillNotReadIsEmpty() {
+        XCTAssertEqual(RandomSoundInputs.liked(json: "[\"a\",3,\"\",\"pager_beep\"]"), ["a"])
+        for bad in [nil, "", "{}", "not json"] {
+            XCTAssertEqual(RandomSoundInputs.liked(json: bad), [])
+        }
+    }
+}
+
 /// What rings while own sounds are locked. The same cases as
 /// test/core/sound/own_sound_rule_test.dart, run on the three things iOS
 /// has: what the app publishes, what the extension resolves, and the name

@@ -108,6 +108,47 @@ final class SoundPackBridgeTests: XCTestCase {
         XCTAssertFalse(FileManager.default.fileExists(atPath: caf(bell).path))
     }
 
+    /// A random choice keeps the cafs of the pack sounds it may draw, and
+    /// makes the missing ones one at a time, outside the publish.
+    func testDrawnPackSoundsAreKeptAndMadeOneByOne() throws {
+        let buzzer = "pack_library_buzzer_1"
+        try packHolds(bell)
+        try packHolds(buzzer)
+        let b = bridge(store: store)
+        b.sync(inUse: [bell], drawn: [bell, buzzer], choicesReadable: true, convertMissing: true) {}
+        XCTAssertEqual(converted, ["\(bell).m4a"])
+        XCTAssertEqual(b.makeNextCopy(of: [bell, buzzer, "classic_siren"]), buzzer)
+        XCTAssertNil(b.makeNextCopy(of: [bell, buzzer, "classic_siren"]))
+        b.sync(inUse: [], drawn: [buzzer], choicesReadable: true, convertMissing: true) {}
+        XCTAssertFalse(FileManager.default.fileExists(atPath: caf(bell).path))
+        XCTAssertTrue(FileManager.default.fileExists(atPath: caf(buzzer).path))
+    }
+
+    /// A launch with no Dart still knows which sounds the pack holds.
+    func testTheSoundsAPackHoldsAreRemembered() throws {
+        let suite = "SoundPackBridgeTests-\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        func fresh() -> SoundPackBridge {
+            SoundPackBridge(store: store, soundsDirectory: { [sounds] in sounds }, convert: { _, _ in false }, defaults: defaults)
+        }
+        try packHolds(bell)
+        _ = fresh().install(pack, soundIDs: [bell, "pack_library_missing"])
+        XCTAssertEqual(fresh().heldSoundIDs, [bell])
+    }
+
+    func testOnlyADrawThatCanLandOnAPackSoundNeedsItsCaf() {
+        let held: Set = [bell, "pack_library_buzzer_1"]
+        func drawn(_ choices: Set<String>, liked: Set<String> = [], locked: Bool = false) -> Set<String> {
+            RandomSoundRule.packSoundsToDraw(choices: choices, held: held, liked: liked, likedLocked: locked)
+        }
+        XCTAssertEqual(drawn(["classic_siren", bell]), [])
+        XCTAssertEqual(drawn(["random_any"]), held)
+        XCTAssertEqual(drawn(["random_liked"], liked: [bell, "classic_siren"]), [bell])
+        XCTAssertEqual(drawn(["random_liked"]), held)
+        XCTAssertEqual(drawn(["random_liked"], liked: [bell], locked: true), held)
+    }
+
     func testOnlyASoundInUseGetsACaf() throws {
         let buzzer = "pack_library_buzzer_1"
         try packHolds(bell)

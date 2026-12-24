@@ -281,4 +281,28 @@ final class SoundPublishTests: XCTestCase {
         XCTAssertEqual(rings("prod"), "loop_ascend.caf")
         XCTAssertEqual(rings(nil), "loop_ascend.caf")
     }
+
+    /// The keys Dart writes for the two random choices, end to end: what
+    /// the app publishes is what the extension draws from.
+    func testThePublishHandsOverTheLikedListItsLockAndThePool() throws {
+        let sounds = FileManager.default.temporaryDirectory.appendingPathComponent("SoundPublish-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: sounds, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: sounds) }
+        try Data([1]).write(to: sounds.appendingPathComponent("unreadable.caf"))
+
+        app.set("random_liked", forKey: "flutter.alarm_sound_default")
+        app.set("[\"classic_siren\",\"\(own)\"]", forKey: "flutter.alarm_sound_liked")
+        app.set(true, forKey: "flutter.alarm_sound_liked_locked")
+        SoundLibrary.publishChoices(defaults: app, to: group)
+        SoundLibrary.publishRandomPool(defaults: app, to: group, directory: sounds)
+        XCTAssertEqual(group.string(forKey: "sound_default_file"), "random_liked")
+        XCTAssertEqual(group.stringArray(forKey: "sound_liked"), ["classic_siren", own])
+        XCTAssertTrue(group.bool(forKey: "sound_liked_locked"))
+        XCTAssertEqual(group.stringArray(forKey: "sound_random_pool"), [])
+
+        // Back on a plain sound, nothing is kept to draw from.
+        app.set("classic_siren", forKey: "flutter.alarm_sound_default")
+        SoundLibrary.publishRandomPool(defaults: app, to: group, directory: sounds)
+        XCTAssertNil(group.stringArray(forKey: "sound_random_pool"))
+    }
 }
