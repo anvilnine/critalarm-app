@@ -115,8 +115,6 @@ class _RingingView extends StatelessWidget {
                           AppCardRow(
                             title: LocaleKeys.settings_priorities_row_title
                                 .tr(),
-                            detail: LocaleKeys.settings_priorities_row_subtitle
-                                .tr(),
                             onTap: () => unawaited(
                               context.push(SettingsLinks.priorities),
                             ),

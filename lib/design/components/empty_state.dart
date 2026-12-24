@@ -13,7 +13,7 @@ import 'package:flutter/material.dart';
 class AppEmptyState extends StatelessWidget {
   const AppEmptyState({
     required this.title,
-    required this.description,
+    this.description,
     this.buttonLabel,
     this.onButtonPressed,
     this.faceState = FaceState.watching,
@@ -25,7 +25,9 @@ class AppEmptyState extends StatelessWidget {
   });
 
   final String title;
-  final String description;
+
+  /// Null draws the title alone, with no line or gap under it.
+  final String? description;
   final String? buttonLabel;
   final VoidCallback? onButtonPressed;
   final FaceState faceState;
@@ -93,15 +95,17 @@ class AppEmptyState extends StatelessWidget {
                 style: AppTypography.headline(colors.onCanvas, fontSize: 30),
               ),
             ),
-            const SizedBox(height: Spacing.s2),
-            ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 380),
-              child: Text(
-                description,
-                textAlign: TextAlign.center,
-                style: AppTypography.body(colors.onCanvasMuted),
+            if (description != null) ...[
+              const SizedBox(height: Spacing.s2),
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 380),
+                child: Text(
+                  description!,
+                  textAlign: TextAlign.center,
+                  style: AppTypography.body(colors.onCanvasMuted),
+                ),
               ),
-            ),
+            ],
             if (buttonLabel != null && onButtonPressed != null) ...[
               const SizedBox(height: Spacing.s5),
               AppButton(

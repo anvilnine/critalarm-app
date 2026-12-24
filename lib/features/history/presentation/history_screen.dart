@@ -251,7 +251,7 @@ class _HistoryScreenContentState extends State<_HistoryScreenContent> {
                             ? LocaleKeys.history_empty_body_free.tr(
                                 namedArgs: {'days': '${state.shownDays}'},
                               )
-                            : LocaleKeys.history_empty_body.tr(),
+                            : null,
                         showFace: false,
                         isLive: false,
                       ),

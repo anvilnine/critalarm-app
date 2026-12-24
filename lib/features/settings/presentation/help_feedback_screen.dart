@@ -34,8 +34,6 @@ class HelpFeedbackScreen extends StatelessWidget {
                   leading: [
                     AppCardRow(
                       title: LocaleKeys.settings_feature_guides_row_title.tr(),
-                      detail: LocaleKeys.settings_feature_guides_row_subtitle
-                          .tr(),
                       onTap: () =>
                           unawaited(showFeatureGuidePickerSheet(context)),
                     ),
