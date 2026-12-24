@@ -30,7 +30,8 @@
 //   _end     scrolled to the foot
 //
 // Phones: 390 (390 x 844), 320 (320 x 640) and 320tall (320 x 2600, the whole
-// page at once).
+// page at once). The switch scenes also use 393 (393 x 852), fold8 (416 x 657)
+// and duo (466 x 678, the iPhone Duo cover).
 //
 // Optional:
 //   --dart-define=OUT=<folder>   where the PNGs go
@@ -67,17 +68,27 @@ const _out = String.fromEnvironment('OUT', defaultValue: 'build/captures');
 const _only = String.fromEnvironment('ONLY');
 
 class _Phone {
-  const _Phone(this.name, this.size, {required this.top, this.bottom = 0});
+  const _Phone(
+    this.name,
+    this.size, {
+    required this.top,
+    this.bottom = 0,
+    this.right = 0,
+  });
 
   final String name;
   final Size size;
   final double top;
   final double bottom;
+  final double right;
 }
 
 const _p390 = _Phone('390', Size(390, 844), top: 47, bottom: 34);
 const _p320 = _Phone('320', Size(320, 640), top: 24);
 const _p320tall = _Phone('320tall', Size(320, 2600), top: 24);
+const _p393 = _Phone('393', Size(393, 852), top: 59, bottom: 34);
+const _fold8 = _Phone('fold8', Size(416, 657), top: 28, bottom: 24);
+const _duo = _Phone('duo', Size(466, 678), top: 0, bottom: 34, right: 84);
 
 const _kuma = 'tool=uptime_kuma&use=homelab';
 const _healthchecks = 'tool=healthchecks&use=jobs';
@@ -307,6 +318,13 @@ List<_Shot> _list() {
     }
   }
 
+  // Short and normal phones: the analytics switch at rest.
+  add(
+    ['hook_curl_servers', 'hook_cron', 'hook_kuma', 'hook_arrived'],
+    [_p393, _fold8, _duo],
+    [light],
+    [1],
+  );
   // The three tools and today's curl screen: everything.
   add(
     ['hook_kuma', 'hook_healthchecks', 'hook_home_assistant'],
@@ -462,6 +480,7 @@ void main() {
         tester.view.padding = FakeViewPadding(
           top: shot.phone.top * dpr,
           bottom: shot.phone.bottom * dpr,
+          right: shot.phone.right * dpr,
         );
         tester.view.viewPadding = tester.view.padding;
         addTearDown(tester.view.reset);

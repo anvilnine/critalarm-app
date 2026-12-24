@@ -89,17 +89,21 @@ const _out = String.fromEnvironment('OUT', defaultValue: 'build/captures');
 const _only = String.fromEnvironment('ONLY');
 
 class _Phone {
-  const _Phone(this.name, this.size, this.top, this.bottom);
+  const _Phone(this.name, this.size, this.top, this.bottom, {this.right = 0});
 
   final String name;
   final Size size;
   final double top;
   final double bottom;
+  final double right;
 }
 
 const _phones = [
   _Phone('390', Size(390, 844), 47, 34),
   _Phone('320', Size(320, 640), 24, 0),
+  _Phone('fold8', Size(416, 657), 28, 24),
+  _Phone('fold8open', Size(816, 616), 28, 24),
+  _Phone('duo', Size(466, 678), 0, 34, right: 84),
 ];
 
 const _scales = [1.0, 1.3, 2.0];
@@ -183,6 +187,7 @@ Future<_Run> _open(
   tester.view.padding = FakeViewPadding(
     top: config.phone.top * dpr,
     bottom: config.phone.bottom * dpr,
+    right: config.phone.right * dpr,
   );
   tester.view.viewPadding = tester.view.padding;
   addTearDown(tester.view.reset);

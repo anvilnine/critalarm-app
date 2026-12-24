@@ -258,6 +258,21 @@ const List<_Size> _sizes = [
   _Size('pixel-fold-inner', 841, 701, _Renders.android),
   _Size('pixel-fold-tabletop', 841, 701, _Renders.android, hingeY: 350),
   _Size('pixel-fold-inner-book', 841, 701, _Renders.android, hingeX: 420),
+  // Galaxy Z Fold 8, folded and open. The open screen is short and wide.
+  _Size(
+    'galaxy-z-fold8-cover',
+    416,
+    657,
+    _Renders.android,
+    insets: EdgeInsets.only(top: 28, bottom: 24),
+  ),
+  _Size(
+    'galaxy-z-fold8-inner',
+    816,
+    616,
+    _Renders.android,
+    insets: EdgeInsets.only(top: 28, bottom: 24),
+  ),
   _Size('razr-cover', 384, 388, _Renders.android),
   _Size('razr-cover-text13', 384, 388, _Renders.android, textScale: 1.3),
   // iPhone Duo, sizes and insets from Apple's iOS 27 design resource. iOS
