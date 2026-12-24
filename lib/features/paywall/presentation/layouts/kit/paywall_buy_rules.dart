@@ -59,6 +59,7 @@ String? yearlySavingLabel({
 List<PaywallPlanOption> hostedPlanOptions({
   required HostedPlanQuote? yearly,
   required HostedPlanQuote? monthly,
+  int? yearlyTrialDays,
 }) {
   final perMonth = yearly?.pricePerMonthString;
   return [
@@ -77,6 +78,7 @@ List<PaywallPlanOption> hostedPlanOptions({
           yearlyPrice: yearly.price,
         ),
         renewalLine: LocaleKeys.paywall_kit_renews_yearly.tr(),
+        trialDays: yearlyTrialDays,
       ),
     if (monthly != null)
       PaywallPlanOption(
@@ -158,11 +160,14 @@ String? priceOnButton(PaywallBuyState state) {
 }
 
 /// What the buy button says: "Check again" over a check that paused, the
-/// product and its price where no card shows the price, the product alone
-/// everywhere else.
+/// trial when the picked plan has one, the product and its price where no
+/// card shows the price, the product alone everywhere else.
 String buyButtonLabel(PaywallBuyState state, {required String name}) {
   if (state.status == PaywallBuyStatus.checking && state.isPaused) {
     return LocaleKeys.paywall_kit_button_check_again.tr();
+  }
+  if (state.selected?.trialDays != null) {
+    return LocaleKeys.paywall_kit_trial_button.tr();
   }
   final price = priceOnButton(state);
   return price == null
@@ -178,9 +183,23 @@ String buyButtonLabel(PaywallBuyState state, {required String name}) {
 String? planCardSecondLine(PaywallPlanOption option) =>
     option.perPeriodLine ?? option.renewalLine;
 
-/// The small badge on a plan card: the saving, and only where the store
-/// prices show one. Null draws no badge.
-String? planCardBadge(PaywallPlanOption option) => option.savingLabel;
+/// The small badge on a plan card: the trial while that plan is picked,
+/// otherwise the saving, and only where the store prices show one. Null draws
+/// no badge.
+String? planCardBadge(
+  PaywallPlanOption option, {
+  required String? selectedId,
+}) {
+  final days = option.trialDays;
+  if (days != null && option.id == selectedId) {
+    return LocaleKeys.paywall_kit_trial_badge.tr(namedArgs: {'days': '$days'});
+  }
+  return option.savingLabel;
+}
+
+/// Whether [option] can carry a badge at all.
+bool planCardCanBadge(PaywallPlanOption option) =>
+    option.savingLabel != null || option.trialDays != null;
 
 /// Whether the picker keeps room above its cards for a badge, which sits
 /// half over a card's top edge.
@@ -194,7 +213,9 @@ bool planPickerKeepsBadgeRoom(PaywallBuyState state) {
     return state.product == PaywallProduct.hosted;
   }
   if (planCardCount(state) == 0) return false;
-  return state.options.any((option) => planCardBadge(option) != null);
+  // A trial keeps the room whichever plan is picked, so picking moves
+  // nothing.
+  return state.options.any(planCardCanBadge);
 }
 
 /// The small print under the button, for the option that is picked.
@@ -208,6 +229,11 @@ String legalLine(PaywallBuyState state, {required String store}) {
     return LocaleKeys.paywall_kit_legal_pro.tr(namedArgs: {'store': store});
   }
   final picked = state.selected;
+  if (picked?.trialDays case final days?) {
+    return LocaleKeys.paywall_kit_legal_trial.tr(
+      namedArgs: {'days': '$days', 'price': picked!.price, 'store': store},
+    );
+  }
   final key = switch (picked?.id) {
     PaywallPlanOption.yearlyId => LocaleKeys.paywall_kit_legal_hosted_yearly,
     PaywallPlanOption.monthlyId => LocaleKeys.paywall_kit_legal_hosted_monthly,

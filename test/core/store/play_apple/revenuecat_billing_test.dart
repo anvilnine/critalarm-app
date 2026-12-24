@@ -70,6 +70,66 @@ Package _withIntro(IntroductoryPrice intro) => Package(
   const PresentedOfferingContext('default', null, null),
 );
 
+const _freeWeek = IntroductoryPrice(
+  0,
+  'FREE',
+  'P1W',
+  1,
+  PeriodUnit.week,
+  1,
+);
+
+const _phase = PricingPhase(
+  Period(PeriodUnit.week, 1, 'P1W'),
+  RecurrenceMode.finiteRecurring,
+  1,
+  Price('FREE', 0, 'XXX'),
+  null,
+);
+
+/// The yearly package as Google Play sends it: the trial sits on the option
+/// a purchase of the package buys.
+Package _fromPlay({PricingPhase? free, PricingPhase? paid}) => Package(
+  r'$rc_annual',
+  PackageType.annual,
+  StoreProduct(
+    'yearly',
+    'Yearly',
+    'Yearly',
+    80, // l10n-ok: demo data
+    'Y-PRICE',
+    'XXX',
+    introductoryPrice: _freeWeek,
+    defaultOption: SubscriptionOption(
+      'base:trial',
+      'yearly',
+      'yearly',
+      const [],
+      const [],
+      false,
+      null,
+      false,
+      null,
+      free,
+      paid,
+      null,
+      null,
+    ),
+  ),
+  const PresentedOfferingContext('default', null, null),
+);
+
+Offerings _offeringsOf(Package yearly) {
+  final offering = Offering(
+    'default',
+    'Default',
+    const <String, Object>{},
+    [yearly],
+    annual: yearly,
+  );
+  return Offerings({'default': offering}, current: offering);
+}
+
 CustomerInfo _info({List<String> active = const []}) {
   Map<String, Object?> entitlement(String id) => {
     'identifier': id,
@@ -114,6 +174,28 @@ class _FakeService extends RevenueCatService {
   Exception? logOutError;
   int logOuts = 0;
   final List<String> bought = [];
+
+  /// What Apple answers, or null for no entry for the product.
+  IntroEligibilityStatus? eligibility;
+  Exception? eligibilityError;
+  final List<List<String>> askedEligibility = [];
+
+  @override
+  Future<Map<String, IntroEligibility>> checkTrialEligibility(
+    List<String> productIds,
+  ) async {
+    askedEligibility.add(productIds);
+    final error = eligibilityError;
+    if (error != null) throw error;
+    return {
+      if (eligibility case final status?)
+        for (final id in productIds)
+          id: IntroEligibility.fromJson({
+            'status': status.index,
+            'description': '',
+          }),
+    };
+  }
 
   @override
   bool get isConfigured => true;
@@ -314,6 +396,78 @@ void main() {
         ).message,
         'RevenueCat error: receiptAlreadyInUseError',
       );
+    });
+  });
+
+  group('whether a trial can be taken', () {
+    late _FakeService service;
+
+    setUp(() => service = _FakeService());
+
+    Future<bool> ask(Package yearly, TargetPlatform platform) async {
+      service.offerings = _offeringsOf(yearly);
+      final billing = RevenueCatBilling(service, platform);
+      final offerings = await billing.readOfferings();
+      return billing.isTrialEligible(offerings.current!.annual!);
+    }
+
+    test('Apple saying eligible is a yes', () async {
+      service.eligibility =
+          IntroEligibilityStatus.introEligibilityStatusEligible;
+      expect(await ask(_withIntro(_freeWeek), TargetPlatform.iOS), isTrue);
+      expect(service.askedEligibility.single, ['yearly']);
+    });
+
+    test('any other answer from Apple is a no', () async {
+      for (final status in [
+        IntroEligibilityStatus.introEligibilityStatusIneligible,
+        IntroEligibilityStatus.introEligibilityStatusUnknown,
+        IntroEligibilityStatus.introEligibilityStatusNoIntroOfferExists,
+        null,
+      ]) {
+        service.eligibility = status;
+        expect(
+          await ask(_withIntro(_freeWeek), TargetPlatform.iOS),
+          isFalse,
+          reason: '$status',
+        );
+      }
+    });
+
+    test('a failed eligibility call is a store error, not a yes', () async {
+      service.eligibilityError = _error(PurchasesErrorCode.networkError);
+      await expectLater(
+        ask(_withIntro(_freeWeek), TargetPlatform.iOS),
+        throwsA(isA<StoreBillingException>()),
+      );
+    });
+
+    test('Play is not asked: it only sends offers this account can take, '
+        'on the option a purchase buys', () async {
+      expect(
+        await ask(_fromPlay(free: _phase), TargetPlatform.android),
+        isTrue,
+      );
+      expect(await ask(_fromPlay(), TargetPlatform.android), isFalse);
+      expect(service.askedEligibility, isEmpty);
+    });
+
+    test('another Android store gets no trial', () async {
+      service.eligibility =
+          IntroEligibilityStatus.introEligibilityStatusEligible;
+      expect(
+        await ask(_withIntro(_freeWeek), TargetPlatform.android),
+        isFalse,
+      );
+      expect(service.askedEligibility, isEmpty);
+    });
+
+    test('a free phase followed by a paid one is no trial', () {
+      final entry = storeCatalogEntryOf(
+        _fromPlay(free: _phase, paid: _phase),
+        offeringId: 'default',
+      );
+      expect(entry.trial, isNull);
     });
   });
 

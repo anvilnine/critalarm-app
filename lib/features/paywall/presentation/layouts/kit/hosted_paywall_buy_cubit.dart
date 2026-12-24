@@ -8,6 +8,7 @@ import 'package:critalarm/features/paywall/domain/entities/subscription_tier.dar
 import 'package:critalarm/features/paywall/domain/price_book.dart';
 import 'package:critalarm/features/paywall/domain/usecases/get_offerings_usecase.dart';
 import 'package:critalarm/features/paywall/domain/usecases/purchase_package_usecase.dart';
+import 'package:critalarm/features/paywall/domain/usecases/read_hosted_trial_usecase.dart';
 import 'package:critalarm/features/paywall/domain/usecases/restore_purchases_usecase.dart';
 import 'package:critalarm/features/paywall/presentation/layouts/kit/held_plan_store.dart';
 import 'package:critalarm/features/paywall/presentation/layouts/kit/paywall_buy_cubit.dart';
@@ -36,6 +37,7 @@ class HostedPaywallBuyCubit extends PaywallBuyCubit {
     required this._refreshRegistration,
     this._priceBook = const EmptyPriceBook(),
     this._heldPlan,
+    this._readTrialDays,
     List<Duration>? confirmWaits,
     Future<void> Function(Duration)? wait,
   }) : _confirmWaits = confirmWaits ?? defaultConfirmWaits,
@@ -69,6 +71,10 @@ class HostedPaywallBuyCubit extends PaywallBuyCubit {
 
   /// Null in a cubit that can never keep a held plan.
   final HeldPlanStore? _heldPlan;
+
+  /// The days free this person gets on the store's yearly entry. Null in a
+  /// cubit that names no trial.
+  final Future<int?> Function(StoreCatalogEntry yearly)? _readTrialDays;
   final List<Duration> _confirmWaits;
   final Future<void> Function(Duration) _wait;
 
@@ -256,14 +262,20 @@ class HostedPaywallBuyCubit extends PaywallBuyCubit {
 
   Future<void> _loadPlans({String? messageKey}) async {
     final offering = await _readOffering();
-    final yearly = _packageFor(offering, SubscriptionTier.yearly);
-    final monthly = _packageFor(offering, SubscriptionTier.monthly);
+    final yearly = hostedEntryIn(offering, SubscriptionTier.yearly);
+    final monthly = hostedEntryIn(offering, SubscriptionTier.monthly);
     _packages
       ..clear()
       ..addAll({
         PaywallPlanOption.yearlyId: ?yearly,
         PaywallPlanOption.monthlyId: ?monthly,
       });
+    // Asked before the plans show, so no line changes under a finger. Only a
+    // plan the store sent is asked about: a price from the book has no trial.
+    final trialDays = yearly == null
+        ? null
+        : await _readTrialDays?.call(yearly);
+    if (isClosed) return;
     // The store's price wins for each plan it sent. The book fills the rest.
     final quotes = hostedQuotesWithBook(
       yearly: _quote(yearly),
@@ -276,6 +288,7 @@ class HostedPaywallBuyCubit extends PaywallBuyCubit {
         options: hostedPlanOptions(
           yearly: quotes.yearly,
           monthly: quotes.monthly,
+          yearlyTrialDays: trialDays,
         ),
         messageKey: messageKey,
       ),
@@ -301,22 +314,7 @@ class HostedPaywallBuyCubit extends PaywallBuyCubit {
       _ => null,
     };
     if (tier == null) return null;
-    return _packageFor(await _readOffering(), tier);
-  }
-
-  static StoreCatalogEntry? _packageFor(
-    StoreOffering? offering,
-    SubscriptionTier tier,
-  ) {
-    if (offering == null) return null;
-    final named = tier == SubscriptionTier.yearly
-        ? offering.annual
-        : offering.monthly;
-    if (named != null) return named;
-    for (final package in offering.entries) {
-      if (SubscriptionTier.fromPackage(package) == tier) return package;
-    }
-    return null;
+    return hostedEntryIn(await _readOffering(), tier);
   }
 
   static HostedPlanQuote? _quote(StoreCatalogEntry? package) {

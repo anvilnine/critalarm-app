@@ -751,9 +751,10 @@
   },
   "asks": {
     "pro_title": "Cloudで追加:",
-    "pro_cap_refused": "無料では重大トピックを{free_critical_topics}件まで作成できます。このトピックは作成されませんでした。入力内容は残っています。",
+    "pro_cap_refused": "無料では重大トピックを{free_critical_topics}件まで作成できます。このトピックは作成されませんでしたが、入力内容は残っています。",
     "pro_free_keeps": "無料でも、アラームは制限なく鳴り続けます。",
     "pro_button": "Cloudプランを見る",
+    "trial_line": "Cloud年額プランを{days}日間無料でお試しください。その後は年額{price}です。いつでも解約できます。",
     "consent_title": "不具合の早期発見に協力しますか？",
     "consent_crash": "クラッシュレポート",
     "consent_analytics": "利用状況の分析",
@@ -1575,10 +1576,13 @@
     "button_get_price": "{name}を購入 · {price}",
     "button_check_again": "再チェック",
     "button_done": "完了",
-    "legal_pro": "{store}に請求されます。",
+    "legal_pro": "買い切りで、定期購入はありません。{store}に請求されます。",
     "legal_hosted": "解約するまで更新されます。\n{store}でいつでも解約できます。",
     "legal_hosted_yearly": "解約するまで年額{price}で更新されます。\n{store}でいつでも解約できます。",
     "legal_hosted_monthly": "解約するまで月額{price}で更新されます。\n{store}でいつでも解約できます。",
+    "trial_badge": "{days}日間無料",
+    "trial_button": "無料で試す",
+    "legal_trial": "{days}日間無料、その後は解約するまで年額{price}です。\n{store}でいつでも解約できます。",
     "renews_yearly": "毎年更新",
     "renews_monthly": "毎月更新",
     "link_restore": "復元",
@@ -2299,7 +2303,7 @@
   "paywall_sheet": {
     "headline": {
       "topics": "すべてのトピックを重大に",
-      "pushes": "プッシュの上限に余裕を",
+      "pushes": "高優先度プッシュをもっと多く",
       "history": "すべてのアラームを、より長く保存",
       "widgets": "ホーム画面のアラーム",
       "app_icons": "自分のアプリアイコンを選ぶ",
@@ -2330,7 +2334,7 @@
     }
   },
   "paywall_hero": {
-    "headline_hosted": "Cloudで上限をすべて解除",
+    "headline_hosted": "すべてのトピックを重大に設定",
     "headline_pro": "Proでアラームを自分好みに",
     "stage_label": "表示中: {benefit}",
     "lines": {

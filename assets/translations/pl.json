@@ -753,9 +753,10 @@
   },
   "asks": {
     "pro_title": "W Cloud zyskujesz:",
-    "pro_cap_refused": "W planie Bezpłatnym limit tematów krytycznych to {free_critical_topics}. Ten temat nie został utworzony. Wpisane dane nadal tu są.",
+    "pro_cap_refused": "W planie Bezpłatnym limit tematów krytycznych to {free_critical_topics}. Ten temat nie został utworzony, ale wpisane dane nadal tu są.",
     "pro_free_keeps": "W planie Bezpłatnym alarmy nadal dzwonią bez ograniczeń.",
     "pro_button": "Zobacz plany Cloud",
+    "trial_line": "Wypróbuj roczny Cloud za darmo przez {days} dni, potem {price} rocznie. Możesz anulować w dowolnej chwili.",
     "consent_title": "Pomożesz szybciej wykrywać błędy?",
     "consent_crash": "Raporty o awariach",
     "consent_analytics": "Statystyki użytkowania",
@@ -1609,10 +1610,13 @@
     "button_get_price": "Kup {name} · {price}",
     "button_check_again": "Sprawdź ponownie",
     "button_done": "Gotowe",
-    "legal_pro": "Płatność przez {store}.",
+    "legal_pro": "Jedna płatność, bez subskrypcji. Płatność przez {store}.",
     "legal_hosted": "Subskrypcja odnawia się automatycznie.\nMożesz anulować w dowolnej chwili w {store}.",
     "legal_hosted_yearly": "Odnawia się automatycznie w cenie {price} rocznie.\nMożesz anulować w dowolnej chwili w {store}.",
     "legal_hosted_monthly": "Odnawia się automatycznie w cenie {price} miesięcznie.\nMożesz anulować w dowolnej chwili w {store}.",
+    "trial_badge": "{days} dni za darmo",
+    "trial_button": "Zacznij darmowy okres",
+    "legal_trial": "{days} dni za darmo, potem {price} rocznie do anulowania.\nMożesz anulować w dowolnej chwili w {store}.",
     "renews_yearly": "odnawia się co rok",
     "renews_monthly": "odnawia się co miesiąc",
     "link_restore": "Przywróć",
@@ -2378,7 +2382,7 @@
   "paywall_sheet": {
     "headline": {
       "topics": "Dostarczanie krytyczne w każdym temacie",
-      "pushes": "Miejsce na każdy push",
+      "pushes": "Więcej powiadomień push o wysokim priorytecie",
       "history": "Każdy alarm zachowany na dłużej",
       "widgets": "Alarmy na ekranie początkowym",
       "app_icons": "Wybierz własną ikonę aplikacji",
@@ -2409,7 +2413,7 @@
     }
   },
   "paywall_hero": {
-    "headline_hosted": "Cloud znosi wszelkie limity",
+    "headline_hosted": "Ustaw każdy temat jako krytyczny",
     "headline_pro": "Pro dopasowuje alarm do ciebie",
     "stage_label": "Podgląd: {benefit}",
     "lines": {

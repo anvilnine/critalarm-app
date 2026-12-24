@@ -751,9 +751,10 @@
   },
   "asks": {
     "pro_title": "Cloud ergänzt:",
-    "pro_cap_refused": "Kostenlos erlaubt {free_critical_topics} kritische Topics. Dieses wurde nicht erstellt. Deine Eingabe ist noch da.",
+    "pro_cap_refused": "Kostenlos erlaubt {free_critical_topics} kritische Topics. Dieses wurde nicht erstellt, aber deine Eingaben sind noch da.",
     "pro_free_keeps": "Mit Kostenlos klingeln Alarme weiter, ohne Limit.",
     "pro_button": "Cloud-Tarife ansehen",
+    "trial_line": "Teste Cloud im Jahresabo {days} Tage gratis, danach {price} im Jahr. Jederzeit kündbar.",
     "consent_title": "Hilfst du, Fehler schneller zu finden?",
     "consent_crash": "Absturzberichte",
     "consent_analytics": "Nutzungsanalyse",
@@ -1575,10 +1576,13 @@
     "button_get_price": "{name} holen · {price}",
     "button_check_again": "Erneut prüfen",
     "button_done": "Erledigt",
-    "legal_pro": "Wird über {store} abgerechnet.",
+    "legal_pro": "Einmal zahlen, kein Abo. Wird über {store} abgerechnet.",
     "legal_hosted": "Verlängert sich, bis du kündigst.\nKündige jederzeit in deinem {store}.",
     "legal_hosted_yearly": "Verlängert sich für {price} im Jahr, bis du kündigst.\nKündige jederzeit in deinem {store}.",
     "legal_hosted_monthly": "Verlängert sich für {price} im Monat, bis du kündigst.\nKündige jederzeit in deinem {store}.",
+    "trial_badge": "{days} Tage gratis",
+    "trial_button": "Gratis testen",
+    "legal_trial": "{days} Tage gratis, danach {price} im Jahr, bis du kündigst.\nKündige jederzeit in deinem {store}.",
     "renews_yearly": "verlängert sich jährlich",
     "renews_monthly": "verlängert sich monatlich",
     "link_restore": "Wiederherstellen",
@@ -2304,7 +2308,7 @@
   "paywall_sheet": {
     "headline": {
       "topics": "Jedes Topic kritisch",
-      "pushes": "Platz für jeden Push",
+      "pushes": "Mehr Pushs mit hoher Priorität",
       "history": "Jeden Alarm länger behalten",
       "widgets": "Alarme auf dem Home-Bildschirm",
       "app_icons": "Wähle dein App-Symbol",
@@ -2335,7 +2339,7 @@
     }
   },
   "paywall_hero": {
-    "headline_hosted": "Cloud hebt jedes Limit auf",
+    "headline_hosted": "Mach jedes Topic kritisch",
     "headline_pro": "Pro macht den Alarm zu deinem",
     "stage_label": "Gezeigt: {benefit}",
     "lines": {

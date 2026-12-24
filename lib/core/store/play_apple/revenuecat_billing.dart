@@ -2,6 +2,7 @@ import 'package:critalarm/core/store/play_apple/revenuecat_service.dart';
 import 'package:critalarm/core/store/services/store_billing.dart';
 import 'package:critalarm/core/store/services/store_catalog_entry.dart';
 import 'package:critalarm/core/store/services/store_customer.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:purchases_flutter/purchases_flutter.dart';
 
@@ -12,11 +13,14 @@ import 'package:purchases_flutter/purchases_flutter.dart';
 /// packages behind the entries it handed out, so [purchase] can buy the
 /// exact package an entry came from.
 final class RevenueCatBilling implements StoreBilling {
-  RevenueCatBilling([RevenueCatService? service])
+  RevenueCatBilling([RevenueCatService? service, this._platform])
     : service = service ?? RevenueCatService();
 
   /// The SDK wrapper. `lib/app/di.dart` configures it with the store key.
   final RevenueCatService service;
+
+  /// Null reads the platform the app runs on.
+  final TargetPlatform? _platform;
 
   /// The packages behind the entries last read, by offering and package id.
   final Map<String, Package> _packages = {};
@@ -49,6 +53,27 @@ final class RevenueCatBilling implements StoreBilling {
 
   static String _key(String offeringId, String packageId) =>
       '$offeringId\u0000$packageId';
+
+  /// Google Play only hands the app offers this account can take, and the
+  /// purchase of a package buys its default option, the same one whose free
+  /// phase is read as the trial. Apple has to be asked, and only a plain yes
+  /// counts. Any other store is not known to filter, so it gets no trial.
+  @override
+  Future<bool> isTrialEligible(StoreCatalogEntry entry) => _store(() async {
+    final package = _packages[_key(entry.offeringId, entry.id)];
+    if (package == null || entry.trial == null) return false;
+    final product = package.storeProduct;
+    if (product.defaultOption case final option?) {
+      return option.freePhase != null;
+    }
+    final platform = _platform ?? defaultTargetPlatform;
+    if (platform != TargetPlatform.iOS && platform != TargetPlatform.macOS) {
+      return false;
+    }
+    final answers = await service.checkTrialEligibility([product.identifier]);
+    return answers[product.identifier]?.status ==
+        IntroEligibilityStatus.introEligibilityStatusEligible;
+  });
 
   @override
   Future<StoreCustomer> purchase(StoreCatalogEntry entry) => _store(() async {
@@ -126,6 +151,10 @@ StoreCatalogEntry storeCatalogEntryOf(
           cycles: introductory.cycles,
         );
   final isFree = introductory != null && introductory.price == 0;
+  // A Play offer can follow its free phase with a cheaper paid one. What is
+  // charged after the trial is then not the regular price, so it is no trial
+  // the app can word.
+  final hasPaidPhase = product.defaultOption?.introPhase != null;
   return StoreCatalogEntry(
     offeringId: offeringId,
     id: package.identifier,
@@ -146,7 +175,7 @@ StoreCatalogEntry storeCatalogEntryOf(
       PackageType.sixMonth => StorePeriod.other,
     },
     pricePerMonthString: product.pricePerMonthString,
-    trial: isFree ? offer : null,
+    trial: isFree && !hasPaidPhase ? offer : null,
     intro: isFree ? null : offer,
   );
 }

@@ -751,9 +751,10 @@
   },
   "asks": {
     "pro_title": "Cloud añade:",
-    "pro_cap_refused": "El plan Gratis permite {free_critical_topics} temas críticos. Este no se ha creado. Lo que escribiste sigue ahí.",
+    "pro_cap_refused": "El plan Gratis permite {free_critical_topics} temas críticos. Este no se ha creado, pero lo que escribiste sigue ahí.",
     "pro_free_keeps": "Las alarmas siguen sonando sin límite en el plan Gratis.",
     "pro_button": "Ver planes Cloud",
+    "trial_line": "Prueba Cloud anual gratis durante {days} días y después {price} al año. Cancela cuando quieras.",
     "consent_title": "¿Nos ayudas a encontrar errores más rápido?",
     "consent_crash": "Informes de fallos",
     "consent_analytics": "Estadísticas de uso",
@@ -1575,10 +1576,13 @@
     "button_get_price": "Obtener {name} · {price}",
     "button_check_again": "Comprobar de nuevo",
     "button_done": "Listo",
-    "legal_pro": "Se cargará en tu {store}.",
+    "legal_pro": "Un solo pago, sin suscripción. Se cargará en tu {store}.",
     "legal_hosted": "Se renueva hasta que canceles.\nCancela cuando quieras en tu {store}.",
     "legal_hosted_yearly": "Se renueva por {price} al año hasta que canceles.\nCancela cuando quieras en tu {store}.",
     "legal_hosted_monthly": "Se renueva por {price} al mes hasta que canceles.\nCancela cuando quieras en tu {store}.",
+    "trial_badge": "{days} días gratis",
+    "trial_button": "Empezar prueba gratis",
+    "legal_trial": "{days} días gratis y después {price} al año hasta que canceles.\nCancela cuando quieras en tu {store}.",
     "renews_yearly": "renovación anual",
     "renews_monthly": "renovación mensual",
     "link_restore": "Restaurar",
@@ -2304,7 +2308,7 @@
   "paywall_sheet": {
     "headline": {
       "topics": "Entrega crítica en todos los temas",
-      "pushes": "Espacio para cada push",
+      "pushes": "Más notificaciones push de prioridad alta",
       "history": "Guarda tus alarmas más tiempo",
       "widgets": "Alarmas en la pantalla de inicio",
       "app_icons": "Elige tu propio icono de la app",
@@ -2335,7 +2339,7 @@
     }
   },
   "paywall_hero": {
-    "headline_hosted": "Cloud elimina todos los límites",
+    "headline_hosted": "Haz críticos todos tus temas",
     "headline_pro": "Pro hace tuya la alarma",
     "stage_label": "Mostrando: {benefit}",
     "lines": {

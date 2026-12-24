@@ -46,6 +46,7 @@ import 'package:critalarm/features/paywall/domain/repositories/subscription_repo
 import 'package:critalarm/features/paywall/domain/usecases/get_customer_info_usecase.dart';
 import 'package:critalarm/features/paywall/domain/usecases/get_offerings_usecase.dart';
 import 'package:critalarm/features/paywall/domain/usecases/purchase_package_usecase.dart';
+import 'package:critalarm/features/paywall/domain/usecases/read_hosted_trial_usecase.dart';
 import 'package:critalarm/features/paywall/domain/usecases/restore_purchases_usecase.dart';
 import 'package:critalarm/features/paywall/presentation/cubits/paywall_cubit.dart';
 import 'package:critalarm/features/paywall/presentation/cubits/pro_status_cubit.dart';
@@ -205,6 +206,9 @@ void registerPaywallUsecases(GetIt getIt) {
       () => GetOfferingsUsecase(getIt<SubscriptionRepository>()),
     )
     ..registerLazySingleton(
+      () => ReadHostedTrialUsecase(getIt<StoreBilling>()),
+    )
+    ..registerLazySingleton(
       () => PurchasePackageUsecase(getIt<SubscriptionRepository>()),
     )
     ..registerLazySingleton(
@@ -349,6 +353,7 @@ void registerPaywall(GetIt getIt, {required LocalStore? localStore}) {
           PaywallProduct.hosted => HostedPaywallBuyCubit(
             priceBook: getIt<PriceBook>(),
             heldPlan: _heldPlanStore(getIt),
+            readTrialDays: getIt<ReadHostedTrialUsecase>().daysFor,
             getOfferings: getIt<GetOfferingsUsecase>(),
             purchasePackage: getIt<PurchasePackageUsecase>(),
             restorePurchases: getIt<RestorePurchasesUsecase>(),

@@ -373,6 +373,12 @@ ink, and the billed amount is the largest price: add nothing that competes. Its 
 growing at 1.3 times and no sentence is cut, so at a large text size the block is taller and
 your layout gets less room. Use the same 20 point side inset, so the screen has one left edge.
 
+The yearly plan can carry a free trial (`PaywallPlanOption.trialDays`). While it is picked, its
+badge, the button and the legal line name the trial. `ReadHostedTrialUsecase` decides: only a
+plan the store sent, only a free offer in whole days or weeks, only when the store says this
+person can take it, and never for someone who had Cloud before. Any doubt shows no trial. The
+ask sheet reads the same usecase.
+
 ## One benefit
 
 A product with one benefit is not a list of one. When `scope.benefits.length == 1`, return

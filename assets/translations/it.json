@@ -751,9 +751,10 @@
   },
   "asks": {
     "pro_title": "Cloud include:",
-    "pro_cap_refused": "Il piano Gratis consente {free_critical_topics} topic critici. Questo non è stato creato. Quello che hai scritto è ancora qui.",
+    "pro_cap_refused": "Il piano Gratis consente {free_critical_topics} topic critici. Questo non è stato creato, ma i dati che hai inserito sono ancora qui.",
     "pro_free_keeps": "Con Gratis gli allarmi continuano a suonare, senza limiti.",
     "pro_button": "Vedi i piani Cloud",
+    "trial_line": "Prova Cloud annuale gratis per {days} giorni, poi {price} all’anno. Puoi disdire quando vuoi.",
     "consent_title": "Ci aiuti a trovare i bug più in fretta?",
     "consent_crash": "Segnalazioni di arresti anomali",
     "consent_analytics": "Statistiche di utilizzo",
@@ -1575,10 +1576,13 @@
     "button_get_price": "Acquista {name} · {price}",
     "button_check_again": "Verifica di nuovo",
     "button_done": "Fatto",
-    "legal_pro": "Addebito sul tuo {store}.",
+    "legal_pro": "Un solo pagamento, senza abbonamento. Addebito sul tuo {store}.",
     "legal_hosted": "Si rinnova fino alla disdetta.\nPuoi disdire quando vuoi dal tuo {store}.",
     "legal_hosted_yearly": "Si rinnova a {price} all’anno fino alla disdetta.\nPuoi disdire quando vuoi dal tuo {store}.",
     "legal_hosted_monthly": "Si rinnova a {price} al mese fino alla disdetta.\nPuoi disdire quando vuoi dal tuo {store}.",
+    "trial_badge": "{days} giorni gratis",
+    "trial_button": "Inizia la prova gratuita",
+    "legal_trial": "{days} giorni gratis, poi {price} all’anno fino alla disdetta.\nPuoi disdire quando vuoi dal tuo {store}.",
     "renews_yearly": "rinnovo annuale",
     "renews_monthly": "rinnovo mensile",
     "link_restore": "Ripristina",
@@ -2304,7 +2308,7 @@
   "paywall_sheet": {
     "headline": {
       "topics": "Invio critico su ogni topic",
-      "pushes": "Spazio per ogni notifica push",
+      "pushes": "Più notifiche push ad alta priorità",
       "history": "Ogni allarme conservato più a lungo",
       "widgets": "Allarmi sulla schermata Home",
       "app_icons": "Scegli l’icona dell’app",
@@ -2335,7 +2339,7 @@
     }
   },
   "paywall_hero": {
-    "headline_hosted": "Cloud rimuove ogni limite",
+    "headline_hosted": "Rendi critico ogni topic",
     "headline_pro": "Con Pro l’allarme è tuo",
     "stage_label": "In primo piano: {benefit}",
     "lines": {
