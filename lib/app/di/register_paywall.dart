@@ -50,6 +50,7 @@ import 'package:critalarm/features/paywall/domain/usecases/restore_purchases_use
 import 'package:critalarm/features/paywall/presentation/cubits/paywall_cubit.dart';
 import 'package:critalarm/features/paywall/presentation/cubits/pro_status_cubit.dart';
 import 'package:critalarm/features/paywall/presentation/layouts/kit/demo_paywall_buy_cubit.dart';
+import 'package:critalarm/features/paywall/presentation/layouts/kit/held_plan_store.dart';
 import 'package:critalarm/features/paywall/presentation/layouts/kit/hosted_paywall_buy_cubit.dart';
 import 'package:critalarm/features/paywall/presentation/layouts/kit/paywall_buy_cubit.dart';
 import 'package:critalarm/features/paywall/presentation/layouts/kit/pro_paywall_buy_cubit.dart';
@@ -58,8 +59,10 @@ import 'package:critalarm/features/pro_pack/domain/pro_pack_access.dart';
 import 'package:critalarm/features/pro_pack/domain/pro_pack_shop.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart' show rootBundle;
+import 'package:flutter/widgets.dart' show AppLifecycleListener;
 import 'package:get_it/get_it.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 /// The developer paywall layout switches.
 void registerDevPaywallLayoutSwitches(
@@ -212,6 +215,16 @@ void registerPaywallUsecases(GetIt getIt) {
     );
 }
 
+/// What keeping a held plan reads and opens.
+HeldPlanStore _heldPlanStore(GetIt getIt) => HeldPlanStore(
+  readCustomer: () => getIt<SubscriptionRepository>().getCustomerInfo(),
+  forgetCachedCustomer: () => getIt<StoreBilling>().invalidateCustomerCache(),
+  openPage: (address) =>
+      launchUrl(address, mode: LaunchMode.externalApplication),
+  openManage: () => getIt<ManageSubscription>().open(),
+  watchResume: (onResume) => AppLifecycleListener(onResume: onResume).dispose,
+);
+
 /// The paywall cubit, the door, the cues and the buy cubits.
 void registerPaywall(GetIt getIt, {required LocalStore? localStore}) {
   getIt
@@ -335,6 +348,7 @@ void registerPaywall(GetIt getIt, {required LocalStore? localStore}) {
           ),
           PaywallProduct.hosted => HostedPaywallBuyCubit(
             priceBook: getIt<PriceBook>(),
+            heldPlan: _heldPlanStore(getIt),
             getOfferings: getIt<GetOfferingsUsecase>(),
             purchasePackage: getIt<PurchasePackageUsecase>(),
             restorePurchases: getIt<RestorePurchasesUsecase>(),

@@ -207,7 +207,10 @@ class PaywallBuyBlock extends StatelessWidget {
     );
   }
 
+  /// Nothing is bought while a held plan is kept, so no line about what
+  /// renews at what price.
   static bool _showsLegal(PaywallBuyState state) =>
+      !state.keepsPlan &&
       state.status != PaywallBuyStatus.done &&
       state.status != PaywallBuyStatus.notOnSale;
 }
@@ -297,7 +300,11 @@ class _Offer extends StatelessWidget {
           label: busyLabel,
           // 48 points. The 60 point size is for the alarm screen only.
           child: AppButton(
-            label: isPaused || style.buttonLabel == null
+            label: state.keepsPlan
+                ? LocaleKeys.paywall_leaving_button.tr(
+                    namedArgs: {'name': name},
+                  )
+                : isPaused || style.buttonLabel == null
                 ? buyButtonLabel(state, name: name)
                 : style.buttonLabel!,
             variant: variant,
@@ -305,7 +312,9 @@ class _Offer extends StatelessWidget {
             isLoading: state.isBusy,
             // Finger down on the main button.
             onPressDown: () => getIt<PaywallCues>().play(PaywallCue.press),
-            onPressed: isPaused
+            onPressed: state.keepsPlan && !state.isBusy
+                ? () => unawaited(cubit.manageHeldPlan())
+                : isPaused
                 ? () => unawaited(cubit.checkAgain())
                 : state.canBuy
                 ? () => unawaited(cubit.buy())
@@ -315,7 +324,9 @@ class _Offer extends StatelessWidget {
         const SizedBox(height: Spacing.s2),
         // After the action it reads as a promise: nothing is lost by not
         // buying.
-        if (state.product == PaywallProduct.hosted && style.showsNote) ...[
+        if (state.product == PaywallProduct.hosted &&
+            style.showsNote &&
+            !state.keepsPlan) ...[
           Text(
             style.note ?? LocaleKeys.paywall_self_hosted_note.tr(),
             textAlign: TextAlign.center,
