@@ -34,27 +34,25 @@ class FirstTopicCardCopy {
   /// Only while the switch is off.
   final String? offLineKey;
 
-  /// Null off the free plan. Takes `used` and `limit`.
+  /// Only while the switch is on, and null off the free plan. Takes `used`
+  /// and `limit`.
   final String? planLineKey;
 
   /// The one line under the title: what off costs, or what on adds.
   String? get lineKey => offLineKey ?? subtitleKey;
 }
 
-/// The words for the card, by [claim], the switch and whether the free plan
-/// line applies. The one place that chooses them.
+/// The words for the card, by [claim], the switch and whether the account is
+/// on the free plan. The one place that chooses them.
 FirstTopicCardCopy firstTopicCardCopy({
   required RingClaim claim,
   required bool isCritical,
   required bool hasPlanLine,
 }) {
-  // The same count either way. Off, the line says the slot is taken only
-  // once the switch is on, so it never reads as one already used.
-  final planKey = !hasPlanLine
-      ? null
-      : isCritical
+  // No talk of a limit until the switch is on.
+  final planKey = hasPlanLine && isCritical
       ? LocaleKeys.create_topic_first_topic_critical_plan_line
-      : LocaleKeys.create_topic_first_topic_critical_plan_line_off;
+      : null;
   return switch ((claim, isCritical)) {
     (RingClaim.alarm, false) => FirstTopicCardCopy(
       titleKey: LocaleKeys.create_topic_first_topic_critical_title,

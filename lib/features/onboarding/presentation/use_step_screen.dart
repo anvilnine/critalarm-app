@@ -144,15 +144,6 @@ class _UseStepScreenState extends State<UseStepScreen> {
     final cornerIsTaken = OnboardingAmbientScope.hasQuietLineOf(context);
     final canAnswer = !_isMovingOn;
 
-    final footer = Text(
-      LocaleKeys.onboarding_use_footer.tr(),
-      textAlign: TextAlign.center,
-      style: AppTypography.mono(
-        colors.onCanvasMuted,
-        fontSize: 12,
-      ).copyWith(height: 1.4),
-    );
-
     return AppScreenScaffold(
       backgroundColor: Colors.transparent,
       withGhosts: false,
@@ -243,7 +234,6 @@ class _UseStepScreenState extends State<UseStepScreen> {
                   ],
                 ),
                 const SizedBox(height: Spacing.s5),
-                footer,
               ],
             ),
           ),

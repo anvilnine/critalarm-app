@@ -1078,15 +1078,18 @@ class _CreateTopicScreenContentState extends State<_CreateTopicScreenContent>
       ),
     );
 
-    // The face and what names the step. In setup it gives way to the
-    // form when the keyboard is up, unless it has a pane of its own.
+    // The face and what names the step give way to the form in a short
+    // window, and in setup when the keyboard is up, unless they have a pane
+    // of their own.
+    final isShort = setupStageGivesWayOf(context);
+    final givesWay = !splits && (isShort || (isSetup && hasKeyboard));
     final stageBox = _CreateStage(
       isSetup: isSetup,
       face: face,
       frame: frame,
       faceBase: isSetup ? frame.setupFaceBaseOf(context) : 0,
       stepDuration: stepDuration,
-      givesWayToForm: hasKeyboard && !splits,
+      givesWayToForm: givesWay,
     );
 
     final formCard = _FormCard(
@@ -1130,11 +1133,10 @@ class _CreateTopicScreenContentState extends State<_CreateTopicScreenContent>
         isTokenStep: isTokenStep,
         isSuccess: isSuccess,
         face: face,
-        // Only asked in setup with the keyboard up, as before.
+        // The big face moved up here. Not over the Back of step 2.
         showsSmallFace:
-            isSetup &&
-            hasKeyboard &&
-            !splits &&
+            givesWay &&
+            !(isTokenStep && !isSuccess) &&
             !OnboardingAmbientScope.showsTrackerOf(context),
         onBack: () {
           cubit.previousStep();

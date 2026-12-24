@@ -242,6 +242,21 @@ class _HookUpViewState extends State<_HookUpView> with WidgetsBindingObserver {
         // screen, so it goes into the body, under the line.
         final textScale = setupTextScaleOf(context);
         final pinsRow = setupPinsFirstMessageRow(textScale);
+        // A list of tool steps is the job here and needs the room, so there
+        // the switch goes at the end of the page.
+        final pinsSwitch =
+            !_usesSteps(state) &&
+            setupPinsAnalyticsRow(
+              textScale: textScale,
+              viewportHeight: MediaQuery.sizeOf(context).height,
+            );
+        // The one ask in setup: a row, no sheet, nothing held.
+        final analyticsRow = AppToggleRow(
+          title: LocaleKeys.onboarding_hook_up_analytics_title.tr(),
+          subtitle: LocaleKeys.onboarding_hook_up_analytics_line.tr(),
+          value: state.isAnalyticsOn,
+          onChanged: (isOn) => unawaited(cubit.setAnalytics(isOn: isOn)),
+        );
         final waitingLineKey = _stepsWaitingLineKey(context, state);
         // The row that waits for the message. The steps layout has its own
         // card for it, which turns into the same row when the message lands.
@@ -277,6 +292,10 @@ class _HookUpViewState extends State<_HookUpView> with WidgetsBindingObserver {
           bottomBar: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
+              if (pinsSwitch) ...[
+                analyticsRow,
+                const SizedBox(height: Spacing.s2),
+              ],
               if (showsRow && pinsRow) ...[
                 waitingRow(
                   // Waiting, the row is a face, one line and the empty
@@ -312,16 +331,10 @@ class _HookUpViewState extends State<_HookUpView> with WidgetsBindingObserver {
                       const SizedBox(height: Spacing.s5),
                       waitingRow(isCompact: !state.isFirstMessageReceived),
                     ],
-                    const SizedBox(height: Spacing.s5),
-                    // The one ask in setup: a row, no sheet, nothing held.
-                    AppToggleRow(
-                      title: LocaleKeys.onboarding_hook_up_analytics_title.tr(),
-                      subtitle: LocaleKeys.onboarding_hook_up_analytics_line
-                          .tr(),
-                      value: state.isAnalyticsOn,
-                      onChanged: (isOn) =>
-                          unawaited(cubit.setAnalytics(isOn: isOn)),
-                    ),
+                    if (!pinsSwitch) ...[
+                      const SizedBox(height: Spacing.s5),
+                      analyticsRow,
+                    ],
                   ],
                 ),
               ),
@@ -400,7 +413,11 @@ class _HookUpViewState extends State<_HookUpView> with WidgetsBindingObserver {
     ),
   );
 
-  Widget _face(FaceState face) => Center(child: SetupFace(state: face));
+  /// Gone in a short window, so the analytics switch is not under the
+  /// pinned button.
+  Widget _face(FaceState face) => setupStageGivesWayOf(context)
+      ? const SizedBox.shrink()
+      : Center(child: SetupFace(state: face));
 
   /// A problem: the face, then one card with what is wrong and, where
   /// there is one, the thing to do about it.
@@ -550,7 +567,7 @@ class _HookUpViewState extends State<_HookUpView> with WidgetsBindingObserver {
               ? FaceState.realization
               : FaceState.love,
         ),
-        const SizedBox(height: Spacing.s4),
+        if (!setupStageGivesWayOf(context)) const SizedBox(height: Spacing.s4),
         AppFittedTitle(
           LocaleKeys.onboarding_hook_up_title.tr(),
           minFontSize: setupTitleMinFontSize,

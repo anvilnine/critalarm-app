@@ -4,6 +4,16 @@
 // entirely, then the spacing, and a screen that still does not fit scrolls.
 // At the default text size nothing here changes a thing.
 
+/// A window shorter than this is too short for a form under a big face and
+/// title: the short, wide cover screens of a foldable, and its open screen.
+const double setupShortViewportHeight = 700;
+
+/// Whether a screen with a form or a switch under its face drops the big face
+/// (and the title under it) at [viewportHeight], so the switch is in view at
+/// rest. Large text still scrolls as before.
+bool setupStageGivesWay(double viewportHeight) =>
+    viewportHeight < setupShortViewportHeight;
+
 /// The size of the face on a task step, in logical pixels, or 0 when the face
 /// should not be drawn at all.
 ///
@@ -74,6 +84,15 @@ double setupButtonHeightFor({
 /// is large it would take a third of the screen, so it moves into the page
 /// under the command, where it scrolls with the rest.
 bool setupPinsFirstMessageRow(double textScale) => textScale <= 1.5;
+
+/// Whether the hook-up step pins the analytics switch above its button, so it
+/// is in view at rest under any command or list of steps. In a window too
+/// short for the pinned block, or with large text, it goes at the end of the
+/// page and scrolls.
+bool setupPinsAnalyticsRow({
+  required double textScale,
+  required double viewportHeight,
+}) => textScale <= 1.3 && viewportHeight >= 600;
 
 /// Whether the hook-up steps layout stacks its three chips, one under the
 /// other. At the default size and a little above they share one row; from

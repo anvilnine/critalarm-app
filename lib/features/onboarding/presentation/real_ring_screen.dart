@@ -31,7 +31,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
-/// The real ring step: Ring me for real asks the server to send the test
+/// The real ring step: the ring button asks the server to send the test
 /// alarm, the push carries it here, and the alarm screen takes over.
 ///
 /// The screen draws what [RealRingCubit] decided and nothing else. Every
@@ -338,6 +338,9 @@ class _RealRingViewState extends State<_RealRingView>
 
   Widget _heading(BuildContext context, RealRingState state) {
     final colors = context.appColors;
+    // The words about silent mode come from RingClaim, so an iPhone older
+    // than iOS 26 is never told it comes through it.
+    final line = realRingSubtitle(state.claim);
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -346,14 +349,14 @@ class _RealRingViewState extends State<_RealRingView>
           minFontSize: setupTitleMinFontSize,
           style: AppTypography.headline(colors.onCanvas, fontSize: 30),
         ),
-        const SizedBox(height: Spacing.s2),
-        // The words about silent mode come from RingClaim, so an iPhone
-        // older than iOS 26 is never told it rings through it.
-        Text(
-          realRingSubtitle(state.claim),
-          textAlign: TextAlign.center,
-          style: AppTypography.body(colors.onCanvasMuted),
-        ),
+        if (line != null) ...[
+          const SizedBox(height: Spacing.s2),
+          Text(
+            line,
+            textAlign: TextAlign.center,
+            style: AppTypography.body(colors.onCanvasMuted),
+          ),
+        ],
       ],
     );
   }
@@ -574,7 +577,7 @@ class _RealRingViewState extends State<_RealRingView>
 
   /// The wait between the tap and the call to the server: the seconds
   /// left, what to do with them, and a terminal typing the command a tool
-  /// would send. One line under it says who sends this one.
+  /// would send.
   ///
   /// The words sit on a card, like every problem and wait in setup: the
   /// canvas behind this state moves.
@@ -638,12 +641,6 @@ class _RealRingViewState extends State<_RealRingView>
                 semanticLabel: LocaleKeys
                     .onboarding_real_ring_send_terminal_aria
                     .tr(namedArgs: {'topic': topic}),
-              ),
-              const SizedBox(height: Spacing.s3),
-              Text(
-                LocaleKeys.onboarding_real_ring_send_countdown_note.tr(),
-                textAlign: TextAlign.center,
-                style: AppTypography.small(colors.ink2),
               ),
             ],
           ),
