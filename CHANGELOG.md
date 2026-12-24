@@ -7,6 +7,7 @@ User-facing changes to the Crit Alarm app. Versions match `version:` in `pubspec
 
 ### Fixed
 - The emergency alarm sounds loop with no gap of silence, when an alarm rings and when you play one on the sound page. On Android the sound page loops every sound the way the alarm rings it.
+- Keep Cloud on a plan that is ending now opens your store's subscription page so you can switch renewal back on, instead of saying Cloud is already on.
 
 ## 1.2.0+20 - 2026-12-23
 ### Added

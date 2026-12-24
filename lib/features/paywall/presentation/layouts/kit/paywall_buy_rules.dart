@@ -142,6 +142,7 @@ List<PaywallPlanOption> proPlanOptions(List<ProPackOffer> offers) => [
 /// is nothing to pick, so its price goes on the button. While the store is
 /// being asked, Hosted holds room for the two plans it usually has.
 int planCardCount(PaywallBuyState state) {
+  if (state.keepsPlan) return 0;
   final isHosted = state.product == PaywallProduct.hosted;
   if (state.status == PaywallBuyStatus.loading) return isHosted ? 2 : 0;
   if (!isHosted && state.options.length == 1) return 0;
@@ -188,6 +189,7 @@ String? planCardBadge(PaywallPlanOption option) => option.savingLabel;
 /// Hosted, whose yearly plan usually has one, so the cards do not move
 /// when the prices arrive.
 bool planPickerKeepsBadgeRoom(PaywallBuyState state) {
+  if (state.keepsPlan) return false;
   if (state.status == PaywallBuyStatus.loading) {
     return state.product == PaywallProduct.hosted;
   }

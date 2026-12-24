@@ -6,12 +6,16 @@ import 'package:critalarm/core/store/services/store_catalog_entry.dart';
 import 'package:critalarm/core/store/services/store_customer.dart';
 import 'package:critalarm/features/paywall/data/repositories/in_memory_subscription_repository.dart';
 import 'package:critalarm/features/paywall/domain/entities/paywall_product.dart';
+import 'package:critalarm/features/paywall/domain/entities/subscription_tier.dart';
 import 'package:critalarm/features/paywall/domain/usecases/get_offerings_usecase.dart';
 import 'package:critalarm/features/paywall/domain/usecases/purchase_package_usecase.dart';
 import 'package:critalarm/features/paywall/domain/usecases/restore_purchases_usecase.dart';
 import 'package:critalarm/features/paywall/presentation/layouts/kit/demo_paywall_buy_cubit.dart';
+import 'package:critalarm/features/paywall/presentation/layouts/kit/held_plan_store.dart';
 import 'package:critalarm/features/paywall/presentation/layouts/kit/hosted_paywall_buy_cubit.dart';
 import 'package:critalarm/features/paywall/presentation/layouts/kit/paywall_buy_cubit.dart';
+import 'package:critalarm/features/paywall/presentation/layouts/kit/paywall_buy_rules.dart';
+import 'package:critalarm/features/paywall/presentation/layouts/kit/paywall_thanks_rules.dart';
 import 'package:critalarm/features/paywall/presentation/layouts/kit/pro_paywall_buy_cubit.dart';
 import 'package:critalarm/features/pro_pack/domain/pro_pack_access.dart';
 import 'package:critalarm/features/pro_pack/domain/pro_pack_override.dart';
@@ -75,6 +79,9 @@ class _Store extends InMemorySubscriptionRepository {
   final List<String> purchased = [];
   int restores = 0;
 
+  /// What a restore that works hands back, when set.
+  StoreCustomer Function()? restored;
+
   @override
   Future<AppResult<StoreCustomer>> purchasePackage(
     StoreCatalogEntry package,
@@ -90,8 +97,91 @@ class _Store extends InMemorySubscriptionRepository {
     restores++;
     final failure = restoreFailure;
     if (failure != null) return failure.toFailure();
+    if (restored case final read?) return Success(read());
     return restoreFindsHosted ? super.restorePurchases() : getCustomerInfo();
   }
+}
+
+const _address = 'https://example.com/subscriptions';
+
+StoreCustomer _customer({
+  required bool willRenew,
+  String? address = _address,
+}) {
+  final hosted = StoreEntitlement(
+    id: SubscriptionTier.cloudEntitlement,
+    isActive: true,
+    willRenew: willRenew,
+    productId: 'yearly',
+  );
+  return StoreCustomer(
+    entitlements: StoreEntitlements(
+      all: {hosted.id: hosted},
+      active: {hosted.id: hosted},
+    ),
+    managementUrl: address,
+  );
+}
+
+/// The store and the phone behind a held plan.
+class _Plan {
+  StoreCustomer customer = const StoreCustomer();
+
+  /// Answers handed out first, one per read.
+  List<StoreCustomer> next = [];
+  Failure? failure;
+  bool pageOpens = true;
+  bool manageFails = false;
+  void Function()? onManage;
+  final List<String> calls = [];
+  final List<Uri> opened = [];
+  int managed = 0;
+  final List<void Function()> _resumes = [];
+
+  int get watching => _resumes.length;
+
+  void resume() {
+    for (final onResume in [..._resumes]) {
+      onResume();
+    }
+  }
+
+  HeldPlanStore asStore() => HeldPlanStore(
+    readCustomer: () async {
+      calls.add('read');
+      final failure = this.failure;
+      if (failure != null) return failure.toFailure();
+      return Success(next.isEmpty ? customer : customer = next.removeAt(0));
+    },
+    forgetCachedCustomer: () async => calls.add('forget'),
+    openPage: (address) async {
+      opened.add(address);
+      return pageOpens;
+    },
+    openManage: () async {
+      managed++;
+      if (manageFails) throw StateError('no screen');
+      onManage?.call();
+    },
+    watchResume: (onResume) {
+      _resumes.add(onResume);
+      return () => _resumes.remove(onResume);
+    },
+  );
+}
+
+class _Reporter implements PaywallBuyReporter {
+  final List<PaywallBuyAction> starts = [];
+
+  @override
+  void started(PaywallBuyAction action, PaywallBuyState state) =>
+      starts.add(action);
+
+  @override
+  void finished(PaywallBuyAction action, PaywallBuyState state) {}
+
+  @override
+  void closed() {}
 }
 
 const _offer = ProPackOffer(handle: 'a', title: 'Store title A', price: 'P1');
@@ -372,6 +462,235 @@ void main() {
       expect(store.purchased, isEmpty);
       expect(store.restores, 0);
       expect(cubit.state.status, PaywallBuyStatus.done);
+    });
+  });
+
+  group('Hosted, on the paywall for a plan that is ending', () {
+    late _Store store;
+    late bool appHolds;
+    late _Plan plan;
+    late List<Duration> waits;
+
+    HostedPaywallBuyCubit build() => HostedPaywallBuyCubit(
+      getOfferings: GetOfferingsUsecase(store),
+      purchasePackage: PurchasePackageUsecase(store),
+      restorePurchases: RestorePurchasesUsecase(store),
+      readIsPaid: () async => appHolds,
+      readIsRegisteredPaid: () async => appHolds,
+      refreshRegistration: () async {},
+      wait: (d) async => waits.add(d),
+      heldPlan: plan.asStore(),
+    )..keepHeldPlan();
+
+    Future<HostedPaywallBuyCubit> opened() async {
+      final cubit = build();
+      await cubit.load();
+      await settle();
+      return cubit;
+    }
+
+    setUp(() {
+      store = _Store()..restored = () => plan.customer;
+      appHolds = true;
+      plan = _Plan()..customer = _customer(willRenew: false);
+      waits = [];
+    });
+
+    tearDown(() => store.dispose());
+
+    test('a plan that will not renew keeps a button and no plans', () async {
+      final cubit = await opened();
+      expect(cubit.state.status, PaywallBuyStatus.ready);
+      expect(cubit.state.keepsPlan, isTrue);
+      expect(cubit.state.options, isEmpty);
+      expect(cubit.state.canRestore, isTrue);
+      expect(planCardCount(cubit.state), 0);
+      expect(planPickerKeepsBadgeRoom(cubit.state), isFalse);
+      // The read went past the store's cache.
+      expect(plan.calls.take(2), ['forget', 'read']);
+    });
+
+    test('the button opens the store page and buys nothing', () async {
+      final cubit = await opened();
+      final reporter = _Reporter();
+      cubit.reporter = reporter;
+      await cubit.buy();
+      await cubit.manageHeldPlan();
+      expect(plan.opened, [Uri.parse(_address)]);
+      expect(plan.managed, 0);
+      expect(store.purchased, isEmpty);
+      expect(reporter.starts, isEmpty);
+      expect(cubit.lastAction, isNull);
+      expect(cubit.state.status, PaywallBuyStatus.ready);
+    });
+
+    test('a plan already switched back on ends on done', () async {
+      plan.customer = _customer(willRenew: true);
+      final cubit = await opened();
+      expect(cubit.state.status, PaywallBuyStatus.done);
+      expect(plan.watching, 0);
+    });
+
+    test('a plan that ended sells the plans, and buys', () async {
+      appHolds = false;
+      plan.customer = const StoreCustomer();
+      final cubit = await opened();
+      expect(cubit.state.status, PaywallBuyStatus.ready);
+      expect(cubit.state.keepsPlan, isFalse);
+      expect(cubit.state.options, hasLength(2));
+      expect(plan.watching, 0);
+      await cubit.manageHeldPlan();
+      expect(plan.opened, isEmpty);
+      appHolds = true;
+      await cubit.buy();
+      expect(store.purchased, [r'$rc_annual']);
+    });
+
+    test('a store that cannot be read keeps the held plan', () async {
+      plan.failure = const Failure.unexpected(message: 'offline');
+      final cubit = await opened();
+      expect(cubit.state.keepsPlan, isTrue);
+      expect(cubit.state.options, isEmpty);
+      await cubit.buy();
+      await cubit.manageHeldPlan();
+      expect(plan.managed, 1);
+      expect(store.purchased, isEmpty);
+    });
+
+    test(
+      'no address, or one that does not open, opens the app screen',
+      () async {
+        plan.customer = _customer(willRenew: false, address: null);
+        var cubit = await opened();
+        await cubit.manageHeldPlan();
+        expect(plan.opened, isEmpty);
+        expect(plan.managed, 1);
+        await cubit.close();
+
+        plan
+          ..customer = _customer(willRenew: false)
+          ..pageOpens = false;
+        cubit = await opened();
+        await cubit.manageHeldPlan();
+        expect(plan.opened, hasLength(1));
+        expect(plan.managed, 2);
+        expect(cubit.state.messageKey, isNull);
+      },
+    );
+
+    test('when nothing opens it says so, and the button still works', () async {
+      plan
+        ..pageOpens = false
+        ..manageFails = true;
+      final cubit = await opened();
+      await cubit.manageHeldPlan();
+      expect(cubit.state.status, PaywallBuyStatus.ready);
+      expect(cubit.state.messageKey, LocaleKeys.purchase_errors_store_problem);
+      plan.manageFails = false;
+      await cubit.manageHeldPlan();
+      expect(plan.managed, 2);
+      expect(cubit.state.messageKey, isNull);
+    });
+
+    test('back from the store still cancelled: nothing changes', () async {
+      final cubit = await opened();
+      await cubit.manageHeldPlan();
+      final states = <PaywallBuyState>[];
+      final sub = cubit.stream.listen(states.add);
+      plan.calls.clear();
+      plan.resume();
+      await settle();
+      await sub.cancel();
+      expect(states, isEmpty);
+      final reads = HostedPaywallBuyCubit.defaultConfirmWaits.length;
+      expect(plan.calls, [
+        for (var i = 0; i < reads; i++) ...['forget', 'read'],
+      ]);
+    });
+
+    test('back from the store renewed: done, on a later read', () async {
+      final cubit = await opened();
+      await cubit.manageHeldPlan();
+      plan
+        ..calls.clear()
+        ..next = [_customer(willRenew: false), _customer(willRenew: true)];
+      final statuses = <PaywallBuyStatus>[];
+      final sub = cubit.stream.listen((s) => statuses.add(s.status));
+      plan.resume();
+      await settle();
+      await sub.cancel();
+      expect(statuses, [PaywallBuyStatus.done]);
+      expect(waits, [const Duration(seconds: 2)]);
+      expect(
+        paywallThanksKindFor(
+          const PaywallBuyState(
+            product: PaywallProduct.hosted,
+            status: PaywallBuyStatus.ready,
+          ),
+          cubit.state,
+          action: cubit.lastAction,
+        ),
+        PaywallThanksKind.owned,
+      );
+      // Nothing is left to watch for.
+      expect(plan.watching, 0);
+    });
+
+    test('renewed inside the app screen: done with no resume', () async {
+      plan.customer = _customer(willRenew: false, address: null);
+      final cubit = await opened();
+      plan.onManage = () => plan.customer = _customer(willRenew: true);
+      await cubit.manageHeldPlan();
+      await settle();
+      expect(cubit.state.status, PaywallBuyStatus.done);
+    });
+
+    test('the plan ending while away brings the plans back', () async {
+      final cubit = await opened();
+      appHolds = false;
+      plan
+        ..customer = const StoreCustomer()
+        ..resume();
+      await settle();
+      expect(cubit.state.keepsPlan, isFalse);
+      expect(cubit.state.options, hasLength(2));
+      expect(plan.watching, 0);
+    });
+
+    test('a restore on a plan that is still cancelled is not "on"', () async {
+      final cubit = await opened();
+      final statuses = <PaywallBuyStatus>[];
+      final sub = cubit.stream.listen((s) => statuses.add(s.status));
+      await cubit.restore();
+      await settle();
+      await sub.cancel();
+      expect(store.restores, 1);
+      expect(statuses, isNot(contains(PaywallBuyStatus.done)));
+      expect(cubit.state.status, PaywallBuyStatus.ready);
+      expect(cubit.state.keepsPlan, isTrue);
+    });
+
+    test('a restore that finds the plan renewing ends on done', () async {
+      final cubit = await opened();
+      plan.customer = _customer(willRenew: true);
+      await cubit.restore();
+      expect(cubit.state.status, PaywallBuyStatus.done);
+    });
+
+    test('a restore the store fails says so', () async {
+      store.restoreFailure = const Failure.unexpected(message: 'boom');
+      final cubit = await opened();
+      await cubit.restore();
+      expect(cubit.state.status, PaywallBuyStatus.ready);
+      expect(cubit.state.keepsPlan, isTrue);
+      expect(cubit.state.messageKey, LocaleKeys.paywall_kit_failed);
+    });
+
+    test('closing stops watching for the return', () async {
+      final cubit = await opened();
+      expect(plan.watching, 1);
+      await cubit.close();
+      expect(plan.watching, 0);
     });
   });
 
