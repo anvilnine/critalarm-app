@@ -45,6 +45,9 @@ enum SharedSounds {
     ///
     /// A saved id in [removedSoundIds] is read as [fallbackSoundId] first.
     ///
+    /// A saved draw (`RandomSoundRule.isRandom`) has no file. Its id is
+    /// published as it is, and the sound is drawn when the alarm rings.
+    ///
     /// The same rule as `OwnSoundRule` in lib/core/sound/own_sound_rule.dart
     /// and `AlarmSoundStore.resolveChain` on Android. The ids handed in are
     /// the saved ones and are not changed.
@@ -55,7 +58,10 @@ enum SharedSounds {
         ringableFileName: (String) -> String?
     ) -> (defaultFile: String?, perTopicFiles: [String: String]) {
         let defaultId = defaultId.map(replacingRemoved)
-        var defaultFile = defaultId.flatMap(ringableFileName)
+        func published(_ id: String) -> String? {
+            RandomSoundRule.isRandom(id) ? id : ringableFileName(id)
+        }
+        var defaultFile = defaultId.flatMap(published)
         if ownLocked, let id = defaultId, OwnSoundLock.isOwn(id) {
             defaultFile = packFallbackFile
         }
@@ -63,7 +69,7 @@ enum SharedSounds {
         for (topic, saved) in perTopicIds {
             let id = replacingRemoved(saved)
             if ownLocked && OwnSoundLock.isOwn(id) { continue }
-            if let name = ringableFileName(id) { perTopic[topic] = name }
+            if let name = published(id) { perTopic[topic] = name }
         }
         return (defaultFile, perTopic)
     }
@@ -123,12 +129,52 @@ enum SharedSounds {
     /// one is still published from before the lock and still on disk. The
     /// next choice plays, then [packFallbackFile], then the payload's own
     /// `alarm.caf`, which ships in the app.
+    ///
+    /// When the choice is a draw, the answer is the sound drawn for
+    /// [incidentId] (`RandomSound.fileName`).
     static func fileName(
+        forTopic topic: String?,
+        incidentId: String? = nil,
+        defaults: UserDefaults?,
+        draws: RandomDrawStore? = .group,
+        pickIndex: (Int) -> Int = { Int.random(in: 0..<$0) },
+        fileExists: (String) -> Bool
+    ) -> String? {
+        guard let defaults else { return nil }
+        if let choice = savedDraw(forTopic: topic, defaults: defaults, fileExists: fileExists) {
+            return RandomSound.fileName(
+                choice: choice, incidentId: incidentId, defaults: defaults,
+                draws: draws, pickIndex: pickIndex, fileExists: fileExists
+            )
+        }
+        let picks = savedPicks(forTopic: topic, defaults: defaults)
+        if let found = picks.names.first(where: fileExists) { return found }
+        if picks.skippedOwn || picks.names.contains(where: { $0.hasPrefix(packSoundPrefix) }),
+           fileExists(packFallbackFile) {
+            return packFallbackFile
+        }
+        return nil
+    }
+
+    /// The draw [topic] is on, or nil when a plain sound rings for it. A
+    /// plain choice whose file is gone is passed over, as in [fileName].
+    static func savedDraw(
         forTopic topic: String?,
         defaults: UserDefaults?,
         fileExists: (String) -> Bool
     ) -> String? {
         guard let defaults else { return nil }
+        let first = savedPicks(forTopic: topic, defaults: defaults).names
+            .first { RandomSoundRule.isRandom($0) || fileExists($0) }
+        return first.flatMap { RandomSoundRule.isRandom($0) ? $0 : nil }
+    }
+
+    /// The published choices for [topic] in the order they are tried, and
+    /// whether a locked own sound was left out of them.
+    private static func savedPicks(
+        forTopic topic: String?,
+        defaults: UserDefaults
+    ) -> (names: [String], skippedOwn: Bool) {
         let perTopic = defaults.dictionary(forKey: perTopicFilesKey) as? [String: String] ?? [:]
         let saved = [
             topic.flatMap { perTopic[$0] },
@@ -136,13 +182,28 @@ enum SharedSounds {
         ].compactMap { $0 }.filter { !$0.isEmpty }
         let ownLocked = OwnSoundLock.isLocked(in: defaults)
         let picks = ownLocked ? saved.filter { !OwnSoundLock.isOwn($0) } : saved
-        if let found = picks.first(where: fileExists) { return found }
-        let skippedOwn = picks.count != saved.count
-        if skippedOwn || picks.contains(where: { $0.hasPrefix(packSoundPrefix) }),
-           fileExists(packFallbackFile) {
-            return packFallbackFile
+        return (picks, picks.count != saved.count)
+    }
+
+    /// The file the haptics follow on the ring screen, which knows its topic
+    /// and not its incident. Draws nothing.
+    ///
+    /// For a draw it is what was drawn for the first of [incidentIds] that
+    /// has a draw. With none of them known here (the app was not running
+    /// when the push came) it is the last sound drawn.
+    static func ringingFileName(
+        forTopic topic: String?,
+        incidentIds: [String],
+        defaults: UserDefaults?,
+        draws: RandomDrawStore? = .group,
+        fileExists: (String) -> Bool
+    ) -> String? {
+        guard savedDraw(forTopic: topic, defaults: defaults, fileExists: fileExists) != nil else {
+            return fileName(forTopic: topic, defaults: defaults, fileExists: fileExists)
         }
-        return nil
+        let drawn = incidentIds.lazy.compactMap { draws?.soundId(incidentId: $0) }.first
+            ?? defaults?.string(forKey: RandomSoundInputs.lastKey)
+        return drawn.map(fileNameFor(soundID:))
     }
 
     /// True when [name] is in the group's `Library/Sounds`.

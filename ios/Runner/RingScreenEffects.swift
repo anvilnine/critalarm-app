@@ -120,10 +120,15 @@ final class RingScreenEffects {
         }
     }
 
-    /// The pattern for the sound that rings for [topic].
+    /// The pattern for the sound that rings for [topic]. For a random choice
+    /// that is the sound drawn for the topic's newest incident.
     private func patternForTopic() -> String {
-        let file = SharedSounds.fileName(
+        let file = SharedSounds.ringingFileName(
             forTopic: topic,
+            incidentIds: PendingIncidentStore.all()
+                .filter { $0.value.topic == topic }
+                .sorted { $0.value.openedAt > $1.value.openedAt }
+                .map(\.key),
             defaults: SharedSounds.groupDefaults,
             fileExists: SharedSounds.existsInGroup
         )

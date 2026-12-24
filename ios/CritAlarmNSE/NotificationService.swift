@@ -173,11 +173,16 @@ final class NotificationService: UNNotificationServiceExtension {
     ///
     /// Only a push that already carries a sound is touched, so a quiet push
     /// stays quiet. No published choice, or a file that is not in the app
-    /// group's `Library/Sounds`, leaves `alarm.caf` in place.
+    /// group's `Library/Sounds`, leaves `alarm.caf` in place. So does a draw
+    /// with nothing to draw from.
+    ///
+    /// The incident id comes off the payload, so a draw is kept for it even
+    /// when the system cut the extension short.
     private func applyPickedSound(to content: UNMutableNotificationContent, topic: String?) {
         guard content.sound != nil,
               let name = SharedSounds.fileName(
                   forTopic: topic,
+                  incidentId: (content.userInfo["incident_id"] as? String).flatMap { $0.isEmpty ? nil : $0 },
                   defaults: SharedSounds.groupDefaults,
                   fileExists: SharedSounds.existsInGroup
               )
