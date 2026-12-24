@@ -4,6 +4,7 @@ import 'package:critalarm/core/access/app_feature.dart';
 import 'package:critalarm/core/access/feature_decision.dart';
 import 'package:critalarm/core/format/duration_format.dart';
 import 'package:critalarm/core/sound/alarm_sound.dart';
+import 'package:critalarm/core/sound/sound_assignments.dart';
 import 'package:critalarm/core/sound/sound_import.dart';
 import 'package:critalarm/core/sound/sound_pack.dart';
 import 'package:critalarm/design/design.dart';
@@ -23,8 +24,9 @@ typedef SoundGate = Future<bool> Function(BuildContext context);
 
 /// The white sheet under the wave: the page's reading surface.
 ///
-/// It holds the sections the picker has always had, in the same order:
-/// Built in, Sound packs, Your sounds. Rows are ink on the sheet, with a
+/// It opens with the two draws, Random: any sound and Random: my liked
+/// sounds, then holds the sections the picker has always had, in the same
+/// order: Built in, Sound packs, Your sounds. Rows are ink on the sheet, with a
 /// hairline between them. The sheet reaches past the end of the scroll view
 /// so no strip of the page's colour shows under the last row.
 class SoundSheet extends StatelessWidget {
@@ -85,6 +87,18 @@ class SoundSheet extends StatelessWidget {
                   : Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
+                        if (state.randomSounds.isNotEmpty)
+                          _Section(
+                            title: LocaleKeys.sound_picker_random_header.tr(),
+                            children: [
+                              for (final choice in state.randomSounds)
+                                RandomSoundRow(
+                                  choice: choice,
+                                  state: state,
+                                  heldBack: heldBack,
+                                ),
+                            ],
+                          ),
                         _Section(
                           title: LocaleKeys.sound_picker_bundled_header.tr(),
                           children: [
@@ -240,12 +254,239 @@ class _Hairline extends StatelessWidget {
   );
 }
 
+/// One of the two draws: its play button, what it is called, a line that
+/// says what it does, and the radio dot.
+///
+/// A tap picks the draw and plays one sound drawn from its pool. A tap
+/// again draws another. The play button does the same without picking,
+/// and stops the sound while it plays.
+///
+/// The draw from the liked sounds carries the plan badge while it is
+/// locked, and a tap then goes through [heldBack], which opens the paywall.
+/// Open, with no sound liked yet, it says to like one first and takes no
+/// pick.
+class RandomSoundRow extends StatelessWidget {
+  const RandomSoundRow({
+    required this.choice,
+    required this.state,
+    required this.heldBack,
+    super.key,
+  });
+
+  /// The draw, from `SoundPickerState.randomSounds`.
+  final AlarmSound choice;
+  final SoundPickerState state;
+  final SoundGate heldBack;
+
+  bool get _isLikedDraw => choice.id == randomLikedSoundId;
+
+  @override
+  Widget build(BuildContext context) => AccessLock.inline(
+    feature: AppFeature.ownSounds,
+    source: LockSource.sounds,
+    // Only the draw from the liked sounds is locked by this.
+    decide: (_) => _isLikedDraw && state.likedDrawLocked
+        ? state.ownSounds
+        : const FeatureDecision.open(),
+    child: Builder(builder: _body),
+  );
+
+  Widget _body(BuildContext context) {
+    final colors = context.appColors;
+    final cubit = context.read<SoundPickerCubit>();
+    final isLocked = _isLikedDraw && state.likedDrawLocked;
+    final needsALike = _isLikedDraw && !isLocked && state.liked.isEmpty;
+    final isSelected = state.ringingSoundId == choice.id;
+    final playing = state.randomPreviewId == choice.id
+        ? state.soundById(state.previewingSoundId ?? '')
+        : null;
+    final title = _isLikedDraw
+        ? LocaleKeys.sound_picker_random_liked_title.tr()
+        : LocaleKeys.sound_picker_random_any_title.tr();
+    final standIn = state.soundById(state.ringingSoundId);
+    final String line;
+    if (playing != null) {
+      line = LocaleKeys.sound_picker_random_playing.tr(
+        namedArgs: {'name': playing.name},
+      );
+    } else if (isLocked &&
+        state.selectedSoundId == choice.id &&
+        standIn != null) {
+      line = LocaleKeys.sound_picker_row_locked_chosen.tr(
+        namedArgs: {'name': standIn.name},
+      );
+    } else if (needsALike) {
+      line = LocaleKeys.sound_picker_random_liked_empty.tr();
+    } else if (_isLikedDraw) {
+      line = LocaleKeys.sound_picker_random_liked_detail.tr();
+    } else {
+      line = LocaleKeys.sound_picker_random_any_detail.tr();
+    }
+    final scope = FeatureLockScope.maybeOf(context);
+    final spoken = scope != null && scope.isLocked
+        ? featureLockSpoken(
+            name: title,
+            lockedWord: LocaleKeys.feature_lock_locked.tr(),
+            planWord: scope.planWord,
+          )
+        : title;
+
+    Future<void> pick() async {
+      if (_isLikedDraw) {
+        // Asked again here, not read off the row: the row may have been
+        // drawn before the plan was read.
+        if (await heldBack(context)) return;
+        if (!cubit.state.canPickLikedDraw) return;
+      }
+      await cubit.select(choice.id);
+      await cubit.previewRandom(choice.id);
+    }
+
+    return Semantics(
+      selected: isSelected,
+      inMutuallyExclusiveGroup: true,
+      button: true,
+      enabled: !needsALike,
+      label: spoken,
+      value: line,
+      child: MouseRegion(
+        cursor: needsALike
+            ? SystemMouseCursors.basic
+            : SystemMouseCursors.click,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: needsALike
+              ? null
+              : () {
+                  AppHaptics.selection();
+                  unawaited(pick());
+                },
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+            child: AnimatedContainer(
+              duration: context.motion(AppDurations.quick),
+              curve: AppCurves.easeSpring,
+              constraints: const BoxConstraints(minHeight: 64),
+              // The same box as a sound row, so the two line up.
+              padding: const EdgeInsets.fromLTRB(8, 8, 12, 8),
+              decoration: BoxDecoration(
+                color: isSelected ? colors.ash : null,
+                borderRadius: Radii.mdAll,
+              ),
+              child: Row(
+                children: [
+                  AppPreviewButton(
+                    isPlaying: playing != null,
+                    playLabel: LocaleKeys.sound_picker_play_aria_label.tr(),
+                    stopLabel: LocaleKeys.sound_picker_stop_aria_label.tr(),
+                    onPressed: () {
+                      AppHaptics.selection();
+                      unawaited(
+                        playing != null
+                            ? cubit.stopPreview()
+                            : cubit.previewRandom(choice.id),
+                      );
+                    },
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 2),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 2,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            children: [
+                              Text(
+                                title,
+                                style: AppTypography.body(
+                                  needsALike ? colors.ink3 : colors.ink,
+                                  fontSize: 14,
+                                ).copyWith(fontWeight: FontWeight.w600),
+                              ),
+                              const FeatureLockBadge(),
+                            ],
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            line,
+                            style: AppTypography.small(
+                              colors.ink2,
+                              fontSize: 12,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  AppRadio(selected: isSelected),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The heart on a sound row: likes the sound, or takes the like back.
+/// Liking is open to everyone. A 20 glyph in a 48 tap box.
+class _LikeButton extends StatelessWidget {
+  const _LikeButton({
+    required this.name,
+    required this.isLiked,
+    required this.onPressed,
+  });
+
+  /// The sound's name, for the spoken label.
+  final String name;
+  final bool isLiked;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.appColors;
+    return Semantics(
+      button: true,
+      label: isLiked
+          ? LocaleKeys.sound_picker_unlike_aria_label.tr(
+              namedArgs: {'name': name},
+            )
+          : LocaleKeys.sound_picker_like_aria_label.tr(
+              namedArgs: {'name': name},
+            ),
+      excludeSemantics: true,
+      child: MouseRegion(
+        cursor: SystemMouseCursors.click,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: onPressed,
+          child: AppTapTarget(
+            child: AppGlyph(
+              isLiked ? GlyphType.heartFilled : GlyphType.heart,
+              size: 20,
+              strokeWidth: 2.2,
+              color: isLiked ? colors.crit : colors.ink3,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// One sound: its play button, its name and length, its waveform, the plan
-/// badge and the notes, and the radio dot.
+/// badge and the notes, the heart, and the radio dot.
 ///
 /// The play button is a try on every row, locked or not. A tap on the row
 /// saves the choice. A locked own sound goes through [heldBack] first, which
-/// opens the paywall.
+/// opens the paywall. The heart likes the sound and changes no choice.
 class SoundRow extends StatelessWidget {
   const SoundRow({
     required this.sound,
@@ -296,8 +537,7 @@ class SoundRow extends StatelessWidget {
     final notificationsOnly =
         isLocalFile && !state.capabilities.userSoundsRingAlarm;
     final isLocked = state.isLocked(sound);
-    final ringing = state.allSounds.where((s) => s.id == state.ringingSoundId);
-    final ringingName = ringing.isEmpty ? '' : ringing.first.name;
+    final ringingName = state.soundById(state.ringingSoundId)?.name ?? '';
     // With no name to give, the row says it is locked and no more.
     final isLockedChoice =
         isLocked && state.selectedSoundId == sound.id && ringingName.isNotEmpty;
@@ -440,7 +680,16 @@ class SoundRow extends StatelessWidget {
                       ),
                     ),
                   ),
-                  const SizedBox(width: 12),
+                  // The heart's tap box is the gap between the words and
+                  // the radio dot.
+                  _LikeButton(
+                    name: sound.name,
+                    isLiked: state.liked.contains(sound.id),
+                    onPressed: () {
+                      AppHaptics.selection();
+                      unawaited(cubit.toggleLiked(sound.id));
+                    },
+                  ),
                   AppRadio(selected: isSelected),
                 ],
               ),

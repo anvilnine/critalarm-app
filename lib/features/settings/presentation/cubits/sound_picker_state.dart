@@ -34,6 +34,9 @@ class SoundPickerState {
     this.platform = TargetPlatform.android,
     this.isLoadingPeaks = true,
     this.ownSounds = const FeatureDecision.open(),
+    this.liked = const {},
+    this.randomSounds = const [],
+    this.randomPreviewId,
   });
 
   final bool isLoading;
@@ -52,7 +55,27 @@ class SoundPickerState {
   /// Every sound the screen can show, for looking one up by id.
   List<AlarmSound> get allSounds => [...bundled, ...packSounds, ...userSounds];
 
-  /// The sound this screen is choosing: the topic's, or the global default.
+  /// The two draws, "any sound" then "my liked sounds", as entries with a
+  /// name and no file. Not in [allSounds]: nothing plays or likes a draw.
+  final List<AlarmSound> randomSounds;
+
+  /// The ids of the liked sounds. One list for the whole app.
+  final Set<String> liked;
+
+  /// The draw whose preview is playing. [previewingSoundId] is then the
+  /// sound it drew. Null when a row started the preview itself.
+  final String? randomPreviewId;
+
+  /// A sound or a draw by its id, or null when this phone has neither.
+  AlarmSound? soundById(String id) {
+    for (final sound in [...allSounds, ...randomSounds]) {
+      if (sound.id == id) return sound;
+    }
+    return null;
+  }
+
+  /// The choice this screen is choosing: the topic's, or the global
+  /// default. A sound id or a draw.
   final String selectedSoundId;
 
   /// The global default, shown as the fallback line on a per-topic screen.
@@ -84,23 +107,32 @@ class SoundPickerState {
   bool isLocked(AlarmSound sound) =>
       ownSoundsLocked && sound.source == AlarmSoundSource.user;
 
-  /// The sound that really rings for this screen's choice. The same as
+  /// Whether the draw from the liked sounds is locked. Pro opens it and
+  /// own sounds alike, so the one decision says both.
+  bool get likedDrawLocked => ownSoundsLocked;
+
+  /// Whether the draw from the liked sounds can be picked: open, and with
+  /// a sound liked.
+  bool get canPickLikedDraw => !likedDrawLocked && liked.isNotEmpty;
+
+  /// The choice that really rings for this screen. The same as
   /// [selectedSoundId] unless that is an own sound and own sounds are
-  /// locked.
+  /// locked, or the liked draw while it is locked or nothing is liked.
   String get ringingSoundId {
     final topic = topicName;
     return OwnSoundRule.ringingSoundId(
       saved: SoundAssignments(
         defaultSoundId: defaultSoundId,
         perTopic: topic == null ? const {} : {topic: selectedSoundId},
+        liked: liked,
       ),
       ownSoundsLocked: ownSoundsLocked,
       topicName: topic,
     );
   }
 
-  /// True when the saved choice is a locked own sound, so something else
-  /// rings in its place.
+  /// True when the saved choice is a locked own sound, or a liked draw
+  /// that cannot draw, so something else rings in its place.
   bool get ringsSomethingElse => ringingSoundId != selectedSoundId;
 
   SoundPickerState copyWith({
@@ -120,7 +152,18 @@ class SoundPickerState {
     TargetPlatform? platform,
     bool? isLoadingPeaks,
     FeatureDecision? ownSounds,
+    Set<String>? liked,
+    List<AlarmSound>? randomSounds,
+    String? randomPreviewId,
   }) => SoundPickerState(
+    liked: liked ?? this.liked,
+    randomSounds: randomSounds ?? this.randomSounds,
+    // A new preview says which draw started it, or that none did.
+    randomPreviewId: clearPreviewing
+        ? null
+        : previewingSoundId != null
+        ? randomPreviewId
+        : randomPreviewId ?? this.randomPreviewId,
     ownSounds: ownSounds ?? this.ownSounds,
     isLoadingPeaks: isLoadingPeaks ?? this.isLoadingPeaks,
     isLoading: isLoading ?? this.isLoading,
