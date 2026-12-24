@@ -1,5 +1,6 @@
 package app.critalarm.alarm
 
+import app.critalarm.sound.PcmMath
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -73,5 +74,26 @@ class PcmLoopTest {
     fun anEmptyBufferHandsOutNothing() {
         assertNull(PcmLoop(0, loop = true).next(4096))
         assertNull(PcmLoop(10, loop = true).next(0))
+    }
+
+    @Test
+    fun aPaddedSoundLoopsWithUnderTwentyMillisecondsOfSilenceAtTheSeam() {
+        // 60 ms of silence, two seconds of tone, 60 ms of silence.
+        val pad = 2_880
+        val pcm = ShortArray(pad) + sineLoop(96_000) + ShortArray(pad)
+        val span = PcmMath.loopSpan(pcm, pcm.size, 1, 48_000)
+        val trimmed = pcm.copyOfRange(span.start, span.end)
+        val written = play(trimmed, chunkFrames = 4096, wraps = 3)
+        for (wrap in 1 until 3) {
+            val seam = wrap * trimmed.size
+            var from = seam
+            while (from > 0 && abs(written[from - 1].toInt()) < PcmMath.SILENCE_LEVEL) from -= 1
+            var to = seam
+            while (to < written.size && abs(written[to].toInt()) < PcmMath.SILENCE_LEVEL) to += 1
+            val silentMs = (to - from) * 1000.0 / 48_000
+            assertTrue("silent for $silentMs ms at wrap $wrap", silentMs < 20)
+            // The wrap itself runs through silence, so it cannot click.
+            assertTrue(abs(written[seam] - written[seam - 1]) < 2 * PcmMath.SILENCE_LEVEL)
+        }
     }
 }
