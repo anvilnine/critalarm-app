@@ -5,6 +5,9 @@ User-facing changes to the Crit Alarm app. Versions match `version:` in `pubspec
 ### Added
 - The sound page has two random choices: any sound, or only the sounds you liked with the new heart on each sound. Random from your liked sounds needs Pro.
 
+### Fixed
+- The emergency alarm sounds loop with no gap of silence, when an alarm rings and when you play one on the sound page. On Android the sound page loops every sound the way the alarm rings it.
+
 ## 1.2.0+20 - 2026-12-23
 ### Added
 - Will it wake me now says when the app runs in a work profile, and that alarms still ring there.

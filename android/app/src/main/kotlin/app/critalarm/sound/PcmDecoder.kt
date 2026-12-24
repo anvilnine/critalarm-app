@@ -29,6 +29,9 @@ class DecodedPcm(
  *   so the tail is cut back to the length the container reports.
  * - Ogg Vorbis, WAV and FLAC come out at their exact length already.
  *
+ * A bundled sound also loses the silent padding at its two ends, see
+ * [PcmMath.loopSpan].
+ *
  * Returns null on any failure. The caller then falls back to MediaPlayer.
  */
 object PcmDecoder {
@@ -199,13 +202,23 @@ object PcmDecoder {
             } else {
                 frames
             }
+            // Only a sound from the apk: an own sound or a pack sound plays as
+            // it was saved.
+            val span = if (source is AlarmSoundSource.Asset) {
+                PcmMath.loopSpan(out, kept, outChannels, sampleRate)
+            } else {
+                FrameSpan(0, kept)
+            }
+            if (span.start > 0) {
+                System.arraycopy(out, span.start * outChannels, out, 0, span.count * outChannels)
+            }
             Log.i(
                 TAG,
                 "alarm_decoded mime=$mime rate=$sampleRate channels=$outChannels " +
-                    "frames=$kept trimmed=${frames - kept} " +
+                    "frames=${span.count} trimmed=${frames - kept} padding_cut=${kept - span.count} " +
                     "decode_ms=${System.currentTimeMillis() - startedAt} source=$source",
             )
-            DecodedPcm(out, kept, outChannels, sampleRate)
+            DecodedPcm(out, span.count, outChannels, sampleRate)
         } catch (error: Exception) {
             Log.w(TAG, "alarm_decode_failed source=$source error=$error")
             null

@@ -7,6 +7,7 @@ Changes developers need to know about: new tokens and components, prefs keys, bu
 
 ### Fixed
 - The 1 point line on a pass card's top edge fades out through the rounded corners, so it no longer stops at a hard end.
+- PcmMath.loopSpan on Android and GaplessTrim.loopRange on iOS cut the silent padding from the two ends of a bundled sound, down to 1 ms an end, when it is decoded or converted to caf. Silence over 170 ms in all is a rest and is kept, so the first six sounds are untouched. SoundChannel loops a picker preview through PcmLoopPlayer, with MediaPlayer as the fallback and for cropper ranges. On iOS SoundLibrary.bundledCafRevision makes each phone convert its bundled caf files once more, and a looping preview of a bundled sound plays that caf.
 
 ## 1.2.0+20 - 2026-12-23
 ### Added

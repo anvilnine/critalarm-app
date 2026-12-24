@@ -109,4 +109,58 @@ class PcmMathTest {
     fun tenSecondsInAllIsTooSlow() {
         assertEquals("too_slow", PcmMath.decodeGiveUp(10_001, 0, 10_000, 2_500, 10_000))
     }
+
+    /** [lead] silent frames, [loud] frames of a square wave, [tail] silent frames. */
+    private fun padded(lead: Int, loud: Int, tail: Int): ShortArray =
+        ShortArray(lead + loud + tail) { if (it in lead until lead + loud) (if (it % 2 == 0) 9_000 else -9_000) else 0 }
+
+    @Test
+    fun paddingAtBothEndsIsCutToAMillisecondEach() {
+        // The emergency sounds: 60 ms of silence before and after, at 48 kHz.
+        val pcm = padded(lead = 2_880, loud = 96_000, tail = 2_880)
+        assertEquals(FrameSpan(2_880 - 48, 2_880 + 96_000 + 48), PcmMath.loopSpan(pcm, pcm.size, 1, 48_000))
+    }
+
+    @Test
+    fun codecNoiseUnderTheSilenceLevelStillCountsAsPadding() {
+        val pcm = padded(lead = 2_880, loud = 96_000, tail = 2_880)
+        for (i in 0 until 2_880) pcm[i] = (if (i % 2 == 0) 100 else -100).toShort()
+        assertEquals(2_880 - 48, PcmMath.loopSpan(pcm, pcm.size, 1, 48_000).start)
+    }
+
+    @Test
+    fun aRestTheSoundEndsOnIsKept() {
+        // The first six sounds: 100 ms in, then a 400 ms rest that is the
+        // beat. Cut, two sirens would run into each other at every wrap.
+        val pcm = padded(lead = 4_800, loud = 96_000, tail = 19_200)
+        assertEquals(FrameSpan(0, pcm.size), PcmMath.loopSpan(pcm, pcm.size, 1, 48_000))
+        // The shortest rest shipped: 100 ms and 99 ms.
+        val marimba = padded(lead = 4_800, loud = 96_000, tail = 4_752)
+        assertEquals(FrameSpan(0, marimba.size), PcmMath.loopSpan(marimba, marimba.size, 1, 48_000))
+    }
+
+    @Test
+    fun aSoundWithNoPaddingOrNoSoundIsKeptWhole() {
+        val clean = padded(lead = 0, loud = 48_000, tail = 0)
+        assertEquals(FrameSpan(0, 48_000), PcmMath.loopSpan(clean, clean.size, 1, 48_000))
+        assertEquals(FrameSpan(0, 48_000), PcmMath.loopSpan(ShortArray(48_000), 48_000, 1, 48_000))
+        assertEquals(FrameSpan(0, 0), PcmMath.loopSpan(ShortArray(0), 0, 1, 48_000))
+    }
+
+    @Test
+    fun onlyTheFramesTheDecoderFilledAreRead() {
+        // The buffer is longer than the sound, and the slack is all zeros.
+        val pcm = padded(lead = 480, loud = 4_800, tail = 480).copyOf(65_536)
+        assertEquals(FrameSpan(480 - 48, 480 + 4_800 + 48), PcmMath.loopSpan(pcm, 5_760, 1, 48_000))
+        // A frame count past the buffer is refused, not read.
+        assertEquals(FrameSpan(0, 70_000), PcmMath.loopSpan(pcm, 70_000, 1, 48_000))
+    }
+
+    @Test
+    fun aStereoFrameIsLoudWhenEitherSideIs() {
+        // 4 silent frames, then the right side alone, then 4 silent frames.
+        val pcm = ShortArray(2 * 1_008)
+        for (frame in 4 until 1_004) pcm[frame * 2 + 1] = 9_000
+        assertEquals(FrameSpan(3, 1_005), PcmMath.loopSpan(pcm, 1_008, 2, 1_000))
+    }
 }

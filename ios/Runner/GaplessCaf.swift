@@ -110,6 +110,43 @@ enum GaplessTrim {
     return from < to ? from..<to : from..<from
   }
 
+  /// A sample quieter than this, -50 dB of full scale, counts as silence.
+  static let silenceLevel: Float = 104.0 / 32768.0
+
+  /// The most silence, both ends of a sound added together, that is taken
+  /// for padding. The bundled sounds that carry padding have 110 to 150 ms
+  /// of it. The shortest rest a bundled sound ends on is 200 ms.
+  static let maxPadSeconds = 0.17
+
+  /// Silence left at each end of a trimmed sound, so a loop makes no click.
+  static let padKeptSeconds = 0.001
+
+  /// The part of [valid] to keep of a bundled sound: all of it less the
+  /// silent padding at its two ends. [firstLoud] and [lastLoud] are the
+  /// first and last frames at or over [silenceLevel], nil when there is none.
+  ///
+  /// Some bundled files open and close with a little digital silence, which
+  /// an encoder needs and a loop does not: played end to end it is a hole in
+  /// the sound at every wrap. That padding is cut here, down to
+  /// [padKeptSeconds] an end, so the wrap runs through the file's own
+  /// near-silent samples and the cut adds no step.
+  ///
+  /// Silence longer than [maxPadSeconds] in all is a rest the sound was
+  /// written with, such as the half second between two sirens. Cutting it
+  /// would break the beat, so that sound is kept whole. So is a sound with
+  /// no padding, and one that is silent throughout.
+  static func loopRange(
+    valid: Range<Int64>, firstLoud: Int64?, lastLoud: Int64?, sampleRate: Double
+  ) -> Range<Int64> {
+    guard let firstLoud, let lastLoud, sampleRate > 0,
+          firstLoud >= valid.lowerBound, lastLoud < valid.upperBound, firstLoud <= lastLoud
+    else { return valid }
+    let silent = (firstLoud - valid.lowerBound) + (valid.upperBound - 1 - lastLoud)
+    guard Double(silent) <= maxPadSeconds * sampleRate else { return valid }
+    let kept = max(1, Int64((padKeptSeconds * sampleRate).rounded()))
+    return max(valid.lowerBound, firstLoud - kept)..<min(valid.upperBound, lastLoud + 1 + kept)
+  }
+
   /// Gain for frame [index] of [count]: a straight ramp up over the first
   /// [fadeFrames] and down over the last, 1 in between. No fade when
   /// [fadeFrames] is 0.
@@ -146,14 +183,19 @@ enum GaplessCaf {
   /// from the first real frame) only that part is written, with a
   /// [fadeSeconds] ramp at each end so the cut does not click.
   ///
+  /// With [trimPadding] and no cut, the silent padding at the two ends is
+  /// left out, see [GaplessTrim.loopRange]. For bundled sounds only.
+  ///
   /// False when `AVAudioFile` cannot read the source or anything fails, and
   /// then nothing is left at [destination].
   static func convert(
     source: URL, destination: URL, start: Double? = nil, end: Double? = nil,
-    fadeSeconds: Double = 0.05
+    fadeSeconds: Double = 0.05, trimPadding: Bool = false
   ) -> Bool {
     try? FileManager.default.removeItem(at: destination)
-    let ok = write(source: source, destination: destination, start: start, end: end, fadeSeconds: fadeSeconds)
+    let ok = write(
+      source: source, destination: destination, start: start, end: end, fadeSeconds: fadeSeconds,
+      trimPadding: trimPadding)
     if !ok { try? FileManager.default.removeItem(at: destination) }
     return ok
   }
@@ -176,17 +218,57 @@ enum GaplessCaf {
     )
   }
 
+  /// The first and last frames of [valid] at or over the silence level on
+  /// any channel. Nil when every frame is silent or the read fails, and the
+  /// caller then keeps the whole sound.
+  private static func loudFrames(of input: AVAudioFile, in valid: Range<Int64>) -> (first: Int64, last: Int64)? {
+    let chunk: AVAudioFrameCount = 8192
+    guard let buffer = AVAudioPCMBuffer(pcmFormat: input.processingFormat, frameCapacity: chunk)
+    else { return nil }
+    let channels = Int(input.processingFormat.channelCount)
+    var first: Int64?
+    var last: Int64?
+    var at = valid.lowerBound
+    do {
+      input.framePosition = at
+      while at < valid.upperBound {
+        try input.read(into: buffer, frameCount: AVAudioFrameCount(min(Int64(chunk), valid.upperBound - at)))
+        let got = Int(buffer.frameLength)
+        guard got > 0, let samples = buffer.floatChannelData else { return nil }
+        for i in 0..<got {
+          var loud = false
+          for c in 0..<channels where abs(samples[c][i]) >= GaplessTrim.silenceLevel { loud = true }
+          if loud {
+            if first == nil { first = at + Int64(i) }
+            last = at + Int64(i)
+          }
+        }
+        at += Int64(got)
+      }
+    } catch {
+      return nil
+    }
+    guard let first, let last else { return nil }
+    return (first, last)
+  }
+
   private static func write(
-    source: URL, destination: URL, start: Double?, end: Double?, fadeSeconds: Double
+    source: URL, destination: URL, start: Double?, end: Double?, fadeSeconds: Double,
+    trimPadding: Bool
   ) -> Bool {
     guard let input = try? AVAudioFile(forReading: source) else { return false }
     let rate = input.fileFormat.sampleRate
     guard rate > 0 else { return false }
     let valid = validRange(of: input, at: source)
-    let span = GaplessTrim.clipRange(valid: valid, sampleRate: rate, start: start, end: end)
+    let isCut = start != nil || end != nil
+    var span = GaplessTrim.clipRange(valid: valid, sampleRate: rate, start: start, end: end)
+    if trimPadding, !isCut {
+      let loud = loudFrames(of: input, in: valid)
+      span = GaplessTrim.loopRange(
+        valid: valid, firstLoud: loud?.first, lastLoud: loud?.last, sampleRate: rate)
+    }
     let total = span.upperBound - span.lowerBound
     guard total > 0 else { return false }
-    let isCut = start != nil || end != nil
     let fadeFrames = isCut ? Int64((fadeSeconds * rate).rounded()) : 0
 
     let chunk: AVAudioFrameCount = 8192

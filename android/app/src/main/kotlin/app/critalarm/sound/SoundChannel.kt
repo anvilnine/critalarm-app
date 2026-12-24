@@ -8,6 +8,8 @@ import android.net.Uri
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
+import app.critalarm.alarm.AlarmPlayerRules
+import app.critalarm.alarm.PcmLoopPlayer
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
 import java.io.File
@@ -31,6 +33,9 @@ class SoundChannel(private val context: Context, private val channel: MethodChan
     }
 
     private var preview: MediaPlayer? = null
+
+    /** A looping preview, played the way the alarm rings. See [startLoopPreview]. */
+    private var previewLoop: PcmLoopPlayer? = null
 
     /** The path Dart asked to play, sent back with previewEnded. */
     private var previewPath: String? = null
@@ -135,7 +140,43 @@ class SoundChannel(private val context: Context, private val channel: MethodChan
         val loop = (call.argument<Boolean>("loop") ?: false) && startMs == null && endMs == null
         stopPreview()
         previewPath = path
-        return runCatching {
+        if (loop) {
+            startLoopPreview(path, isAsset)
+            return true
+        }
+        val started = startMediaPreview(path, isAsset, startMs, endMs, loop = false)
+        if (!started) previewPath = null
+        return started
+    }
+
+    /**
+     * Loops [path] the way the alarm rings it: decoded to PCM once and
+     * wrapped by [PcmLoopPlayer], so the picker plays the same seam the ring
+     * does. MediaPlayer's own loop leaves a gap at every wrap. It stays as
+     * the fallback for a sound that will not decode or a track that fails.
+     */
+    private fun startLoopPreview(path: String, isAsset: Boolean) {
+        val source = if (isAsset) AlarmSoundSource.Asset(path) else AlarmSoundSource.Imported(path)
+        lateinit var started: PcmLoopPlayer
+        started = PcmLoopPlayer(
+            loop = true,
+            onFailed = {
+                main.post {
+                    // Dropped when a stop or a newer preview came first.
+                    if (AlarmPlayerRules.isCurrent(started, previewLoop)) {
+                        previewLoop = null
+                        Log.w(TAG, "preview_loop_fallback player=media_player path=$path")
+                        if (!startMediaPreview(path, isAsset, null, null, loop = true)) endPreview()
+                    }
+                }
+            },
+        )
+        previewLoop = started
+        started.start { PcmDecoder.decode(context, source) }
+    }
+
+    private fun startMediaPreview(path: String, isAsset: Boolean, startMs: Int?, endMs: Int?, loop: Boolean): Boolean =
+        runCatching {
             preview = MediaPlayer().apply {
                 setAudioAttributes(
                     AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM)
@@ -174,10 +215,11 @@ class SoundChannel(private val context: Context, private val channel: MethodChan
             Log.w(TAG, "preview_failed path=$path error=$it")
             false
         }
-    }
 
     fun stopPreview() {
         main.removeCallbacks(stopAtEnd)
+        previewLoop?.let { runCatching { it.stop() } }
+        previewLoop = null
         preview?.runCatching { stop() }
         preview?.release()
         preview = null
@@ -189,8 +231,7 @@ class SoundChannel(private val context: Context, private val channel: MethodChan
      * the app went to the background. Dart stops the progress ring on this.
      */
     fun endPreview() {
-        if (preview == null) return
-        val path = previewPath ?: ""
+        val path = previewPath ?: return
         stopPreview()
         channel.invokeMethod("previewEnded", mapOf("path" to path))
     }
