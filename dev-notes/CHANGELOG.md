@@ -4,12 +4,12 @@ Changes developers need to know about: new tokens and components, prefs keys, bu
 ## Unreleased
 ### Added
 - Sound choices can be the reserved ids random\_any and random\_liked, the liked sounds are the prefs key alarm\_sound\_liked, and alarm\_sound\_liked\_locked is written with alarm\_sound\_own\_locked. RandomSoundRule draws the preview, GlyphType has heart and heartFilled, and capture\_pass\_sound.dart has a random part.
+- On Android a saved random\_any or random\_liked is drawn when the alarm starts to ring (RandomSoundRule in Kotlin, AlarmSoundStore.resolveFromPrefs). Each incident keeps its draw in IncidentDeliveryStore as drawn\_sound:<id>, with last\_drawn\_sound beside it, and the alarm\_sound log line ends in drawn\_from. AlarmSoundStore.BUNDLED\_IDS is a copy of BundledSounds.ids, held in step by a JVM test. BootMirror copies alarm\_sound\_liked and alarm\_sound\_liked\_locked.
+- iOS draws a random\_any or random\_liked choice in RandomSound (ios/Shared/RandomSound.swift) when a notification rings. The app publishes sound\_random\_pool, sound\_liked and sound\_liked\_locked to the app group, and each incident keeps its draw in a file under Library/SoundDraws there, so the extension and the local chain ring the same sound. Pack sounds a draw may ring get a caf (about 32 MB for the whole library pack).
 
 ### Fixed
 - The 1 point line on a pass card's top edge fades out through the rounded corners, so it no longer stops at a hard end.
 - PcmMath.loopSpan on Android and GaplessTrim.loopRange on iOS cut the silent padding from the two ends of a bundled sound, down to 1 ms an end, when it is decoded or converted to caf. Silence over 170 ms in all is a rest and is kept, so the first six sounds are untouched. SoundChannel loops a picker preview through PcmLoopPlayer, with MediaPlayer as the fallback and for cropper ranges. On iOS SoundLibrary.bundledCafRevision makes each phone convert its bundled caf files once more, and a looping preview of a bundled sound plays that caf.
-- On Android a saved random\_any or random\_liked is drawn when the alarm starts to ring (RandomSoundRule in Kotlin, AlarmSoundStore.resolveFromPrefs). Each incident keeps its draw in IncidentDeliveryStore as drawn\_sound:<id>, with last\_drawn\_sound beside it, and the alarm\_sound log line ends in drawn\_from. AlarmSoundStore.BUNDLED\_IDS is a copy of BundledSounds.ids, held in step by a JVM test. BootMirror copies alarm\_sound\_liked and alarm\_sound\_liked\_locked.
-- iOS draws a random\_any or random\_liked choice in RandomSound (ios/Shared/RandomSound.swift) when a notification rings. The app publishes sound\_random\_pool, sound\_liked and sound\_liked\_locked to the app group, and each incident keeps its draw in a file under Library/SoundDraws there, so the extension and the local chain ring the same sound. Pack sounds a draw may ring get a caf (about 32 MB for the whole library pack).
 
 ## 1.2.0+20 - 2026-12-23
 ### Added
