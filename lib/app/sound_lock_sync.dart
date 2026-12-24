@@ -2,12 +2,14 @@ import 'dart:async';
 
 import 'package:critalarm/core/access/holding.dart';
 
-/// Keeps the one flag native code reads, `alarm_sound_own_locked`, in step
-/// with whether own sounds are open.
+/// Keeps the flags native code reads, `alarm_sound_own_locked` and beside
+/// it `alarm_sound_liked_locked`, in step with whether own sounds are open.
+/// Pro opens own sounds and the draw from the liked sounds alike, so one
+/// answer writes both (`OwnSoundLockFlag`).
 ///
 /// The Android alarm service and the iOS notification extension ring with
-/// no Dart running, so they cannot ask the access layer. They read this
-/// flag and nothing else about plans.
+/// no Dart running, so they cannot ask the access layer. They read these
+/// flags and nothing else about plans.
 ///
 /// The flag changes only on a sure answer. While the plan cannot be read
 /// (a locked Keychain on a background launch), or before the access layer
@@ -19,8 +21,8 @@ import 'package:critalarm/core/access/holding.dart';
 /// flag that came with a backup or outlived a sign-out counts as never
 /// written and the next sure answer writes it again.
 ///
-/// Whatever the flag says, an alarm still rings: locked only swaps an own
-/// sound for a bundled one.
+/// Whatever the flags say, an alarm still rings: locked only swaps an own
+/// sound for a bundled one, and the liked draw for a draw from any sound.
 class SoundLockSync {
   SoundLockSync({
     required this._isLocked,

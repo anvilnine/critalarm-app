@@ -1789,7 +1789,9 @@
       "pack_library_beep_beep": "Piep piep piep",
       "pack_library_game_alarm": "Gamealarm",
       "pack_library_synth_alarm": "Synthalarm",
-      "pack_library_short_alarm": "Kort alarm"
+      "pack_library_short_alarm": "Kort alarm",
+      "random_any": "Willekeurig",
+      "random_liked": "Willekeurig: favorieten"
     }
   },
   "priorities": {
@@ -1843,7 +1845,16 @@
     "pack_downloaded": "Gedownload",
     "pack_failed": "De download is mislukt. Probeer het opnieuw.",
     "pack_unavailable": "Installeer Crit Alarm via de App Store of Google Play om geluidspakketten te downloaden.",
-    "pack_needs_newer_os": "Vereist iOS 26 of hoger."
+    "pack_needs_newer_os": "Vereist iOS 26 of hoger.",
+    "random_header": "Willekeurig",
+    "random_any_title": "Willekeurig: elk geluid",
+    "random_any_detail": "Elke keer een ander geluid, gekozen uit alle geluiden hieronder.",
+    "random_liked_title": "Willekeurig: mijn favoriete geluiden",
+    "random_liked_detail": "Elke keer een ander geluid, gekozen uit je favorieten.",
+    "random_liked_empty": "Markeer eerst een geluid als favoriet: tik op het hartje ernaast.",
+    "random_playing": "Speelt {name}",
+    "like_aria_label": "{name} als favoriet markeren",
+    "unlike_aria_label": "{name} uit favorieten verwijderen"
   },
   "sound_crop": {
     "title": "Geluid inkorten",

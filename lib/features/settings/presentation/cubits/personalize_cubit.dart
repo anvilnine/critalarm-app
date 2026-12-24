@@ -1,8 +1,11 @@
 import 'dart:async';
+import 'dart:math';
 
 import 'package:critalarm/core/access/app_feature.dart';
 import 'package:critalarm/core/sound/alarm_sound.dart';
 import 'package:critalarm/core/sound/bundled_sounds.dart';
+import 'package:critalarm/core/sound/own_sound_rule.dart';
+import 'package:critalarm/core/sound/sound_assignments.dart';
 import 'package:critalarm/core/sound/sound_host.dart';
 import 'package:critalarm/core/sound/sound_pack_repository.dart';
 import 'package:critalarm/features/settings/domain/personalize/personalize_rules.dart';
@@ -27,13 +30,16 @@ class PersonalizeCubit extends Cubit<PersonalizeState> {
     TargetPlatform? platform,
     this.nameOf,
     this._packs,
+    Random? random,
   }) : _platform = platform ?? defaultTargetPlatform,
+       _random = random ?? Random(),
        super(const PersonalizeState()) {
     _previewEnded = _host.previewEnded.listen((path) {
       if (isClosed) return;
       // A late event for a preview that was replaced says nothing about
       // the one playing now.
-      final playing = state.soundById(state.playingSoundId);
+      // A draw has no file: the sound it drew is the one that ended.
+      final playing = _drawn ?? state.soundById(state.playingSoundId);
       if (playing != null && playing.path == path) {
         emit(state.copyWith(clearPlaying: true));
       }
@@ -45,6 +51,11 @@ class PersonalizeCubit extends Cubit<PersonalizeState> {
   final TargetPlatform _platform;
   final SoundPackRepository? _packs;
   late final StreamSubscription<String> _previewEnded;
+  final Random _random;
+
+  /// The sound a draw is playing right now, and the one it drew last.
+  AlarmSound? _drawn;
+  String? _lastDrawnId;
 
   /// Turns a bundled or pack sound id into a name in the user's language.
   final String Function(String id)? nameOf;
@@ -57,18 +68,22 @@ class PersonalizeCubit extends Cubit<PersonalizeState> {
       const [],
     );
     if (isClosed) return;
+    final draws = randomSoundEntries(nameOf: nameOf);
     emit(
       state.copyWith(
         isLoading: false,
         builtIn: BundledSounds.catalogue(platform: _platform, nameOf: nameOf),
         userSounds: userSounds,
+        // The two draws are known at once. Pack sounds join them below.
+        otherSounds: state.otherSounds.isEmpty ? draws : null,
         defaultSoundId: assignments?.defaultSoundId ?? BundledSounds.fallbackId,
+        liked: assignments?.liked ?? const {},
       ),
     );
     final packs = _packs;
     if (packs == null) return;
     final installed = await packs.installedSounds(nameOf: nameOf);
-    if (!isClosed) emit(state.copyWith(otherSounds: installed));
+    if (!isClosed) emit(state.copyWith(otherSounds: [...draws, ...installed]));
   }
 
   /// A sound the user may use: saved as the default and played once. Ends
@@ -106,7 +121,29 @@ class PersonalizeCubit extends Cubit<PersonalizeState> {
   Future<void> togglePlay({required bool ownSoundsLocked}) async {
     if (state.isPlaying) return stopPlaying();
     final sound = state.chosenSound(ownSoundsLocked: ownSoundsLocked);
-    if (sound != null) await _play(sound);
+    if (sound == null) return;
+    if (!isRandomSoundId(sound.id)) return _play(sound);
+    // A draw has no file: one sound from its pool plays, another each time.
+    final drawn = RandomSoundRule.drawSound(
+      choiceId: sound.id,
+      sounds: [
+        for (final other in [
+          ...state.builtIn,
+          ...state.otherSounds,
+          ...state.userSounds,
+        ])
+          if (!isRandomSoundId(other.id)) other,
+      ],
+      liked: state.liked,
+      ownSoundsLocked: ownSoundsLocked,
+      likedLocked: ownSoundsLocked,
+      platform: _platform,
+      random: _random,
+      lastId: _lastDrawnId,
+    );
+    if (drawn == null) return;
+    _lastDrawnId = drawn.id;
+    await _play(drawn, shownAs: sound.id);
   }
 
   Future<void> stopPlaying() async {
@@ -115,13 +152,16 @@ class PersonalizeCubit extends Cubit<PersonalizeState> {
     if (!isClosed) emit(state.copyWith(clearPlaying: true));
   }
 
-  Future<void> _play(AlarmSound sound) async {
+  /// [shownAs] is the draw that picked [sound], when one did. The page
+  /// then shows the draw as playing.
+  Future<void> _play(AlarmSound sound, {String? shownAs}) async {
     await _host.stopPreview();
+    _drawn = shownAs == null ? null : sound;
     final started = await _host.startPreview(sound);
     if (isClosed) return;
     emit(
       started
-          ? state.copyWith(playingSoundId: sound.id)
+          ? state.copyWith(playingSoundId: shownAs ?? sound.id)
           : state.copyWith(clearPlaying: true),
     );
   }

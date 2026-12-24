@@ -1,4 +1,5 @@
 import 'package:critalarm/core/sound/alarm_sound.dart';
+import 'package:critalarm/core/sound/sound_assignments.dart';
 import 'package:critalarm/features/settings/data/repositories/shared_prefs_alarm_sound_repository.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -168,5 +169,89 @@ void main() {
         expect(await repo.replaceRemovedSounds(), isFalse);
       },
     );
+  });
+
+  group('a random choice and the liked sounds', () {
+    test('a draw picked for the default and for one topic is still there '
+        'after a restart, under the ids native code reads', () async {
+      await repository.setDefaultSoundId(randomAnySoundId);
+      await repository.setTopicSoundId('prod', randomLikedSoundId);
+
+      expect(prefs.getString('alarm_sound_default'), 'random_any');
+      expect(
+        prefs.getString('alarm_sound_per_topic'),
+        '{"prod":"random_liked"}',
+      );
+
+      // A new launch reads the same store with a new repository.
+      final restarted = SharedPrefsAlarmSoundRepository(prefs);
+      final read = (await restarted.getAssignments()).getOrThrow();
+      expect(read.defaultSoundId, randomAnySoundId);
+      expect(read.soundIdFor('prod'), randomLikedSoundId);
+      expect(read.soundIdFor('db'), randomAnySoundId);
+      // Neither is a sound that stopped shipping, so nothing is rewritten.
+      expect(await restarted.replaceRemovedSounds(), isFalse);
+    });
+
+    test('a pack sound that is gone does not move a draw', () async {
+      await repository.setDefaultSoundId(randomLikedSoundId);
+      await repository.setTopicSoundId('prod', randomAnySoundId);
+      await repository.fallBackFrom('pack_library_boxing_bell');
+
+      final read = repository.assignmentsNow();
+      expect(read.defaultSoundId, randomLikedSoundId);
+      expect(read.soundIdFor('prod'), randomAnySoundId);
+    });
+
+    test('likes are a JSON list under alarm_sound_liked and survive a '
+        'restart', () async {
+      expect(prefs.containsKey('alarm_sound_liked'), isFalse);
+      await repository.setSoundLiked('classic_siren', liked: true);
+      await repository.setSoundLiked('b', liked: true);
+      await repository.setSoundLiked('classic_siren', liked: true);
+
+      expect(prefs.getString('alarm_sound_liked'), '["classic_siren","b"]');
+      final restarted = SharedPrefsAlarmSoundRepository(prefs);
+      expect(restarted.assignmentsNow().liked, {'classic_siren', 'b'});
+
+      await restarted.setSoundLiked('classic_siren', liked: false);
+      expect(prefs.getString('alarm_sound_liked'), '["b"]');
+    });
+
+    test('a pick never drops the likes', () async {
+      await repository.setSoundLiked('b', liked: true);
+      await repository.setDefaultSoundId(randomLikedSoundId);
+      await repository.setTopicSoundId('prod', 'classic_siren');
+      expect(repository.assignmentsNow().liked, {'b'});
+    });
+
+    test('deleting a sound takes it out of the liked list', () async {
+      await repository.setSoundLiked('b', liked: true);
+      await repository.setSoundLiked('c', liked: true);
+      await repository.deleteUserSound('b');
+
+      expect(prefs.getString('alarm_sound_liked'), '["c"]');
+      expect(repository.assignmentsNow().liked, {'c'});
+    });
+
+    test('a liked sound that no longer ships is taken out once', () async {
+      await prefs.setString('alarm_sound_default', 'classic_siren');
+      await prefs.setString('alarm_sound_liked', '["pager_beep","c"]');
+
+      expect(repository.assignmentsNow().liked, {'c'});
+      expect(await repository.replaceRemovedSounds(), isTrue);
+      expect(prefs.getString('alarm_sound_liked'), '["c"]');
+      expect(await repository.replaceRemovedSounds(), isFalse);
+    });
+
+    test('a liked list that will not read counts as nothing liked', () async {
+      for (final raw in ['{', '{"a":1}', '[1,null,""]']) {
+        await prefs.setString('alarm_sound_liked', raw);
+        expect(repository.assignmentsNow().liked, isEmpty, reason: raw);
+      }
+      // And the next like writes a list that reads.
+      await repository.setSoundLiked('a', liked: true);
+      expect(prefs.getString('alarm_sound_liked'), '["a"]');
+    });
   });
 }

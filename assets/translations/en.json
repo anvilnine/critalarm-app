@@ -1789,7 +1789,9 @@
       "pack_library_beep_beep": "Beep beep beep",
       "pack_library_game_alarm": "Game alarm",
       "pack_library_synth_alarm": "Synth alarm",
-      "pack_library_short_alarm": "Short alarm"
+      "pack_library_short_alarm": "Short alarm",
+      "random_any": "Random",
+      "random_liked": "Random: liked"
     }
   },
   "priorities": {
@@ -1843,7 +1845,16 @@
     "pack_downloaded": "Downloaded",
     "pack_failed": "The download did not finish. Try again.",
     "pack_unavailable": "Install Crit Alarm from the App Store or Google Play to download sound packs.",
-    "pack_needs_newer_os": "Needs iOS 26 or later."
+    "pack_needs_newer_os": "Needs iOS 26 or later.",
+    "random_header": "Random",
+    "random_any_title": "Random: any sound",
+    "random_any_detail": "A different sound each time, picked from all the sounds below.",
+    "random_liked_title": "Random: my liked sounds",
+    "random_liked_detail": "A different sound each time, picked from the sounds you liked.",
+    "random_liked_empty": "Like a sound first: tap the heart beside it.",
+    "random_playing": "Playing {name}",
+    "like_aria_label": "Like {name}",
+    "unlike_aria_label": "Unlike {name}"
   },
   "sound_crop": {
     "title": "Trim sound",

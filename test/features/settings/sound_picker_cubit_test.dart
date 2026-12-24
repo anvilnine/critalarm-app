@@ -4,6 +4,7 @@ import 'package:critalarm/core/access/feature_decision.dart';
 import 'package:critalarm/core/access/holding.dart';
 import 'package:critalarm/core/sound/alarm_sound.dart';
 import 'package:critalarm/core/sound/bundled_sounds.dart';
+import 'package:critalarm/core/sound/sound_assignments.dart';
 import 'package:critalarm/core/sound/sound_host.dart';
 import 'package:critalarm/core/sound/sound_peaks_cache.dart';
 import 'package:critalarm/features/settings/domain/repositories/sound_file_picker.dart';
@@ -718,5 +719,150 @@ void main() {
     save.complete();
     await reload;
     expect(cubit.state.userSounds, [userSound]);
+  });
+
+  group('the two draws', () {
+    const locked = FeatureDecision.locked(Holding.pro);
+
+    Future<void> lock() async {
+      ownSounds = locked;
+      ownSoundsChanges.add(null);
+      await Future<void>.delayed(Duration.zero);
+    }
+
+    List<String> previewedPaths() => [
+      for (final call in previewCalls)
+        (call.arguments as Map<Object?, Object?>)['path']! as String,
+    ];
+
+    String pathOf(String id) =>
+        cubit.state.allSounds.singleWhere((s) => s.id == id).path;
+
+    test('the draw from any sound is picked like a sound, for the default '
+        'and for one topic', () async {
+      await cubit.select(randomAnySoundId);
+      expect(repository.assignments.defaultSoundId, randomAnySoundId);
+      expect(cubit.state.ringingSoundId, randomAnySoundId);
+      expect(cubit.state.ringsSomethingElse, isFalse);
+      expect(publishCount(), 1);
+
+      await cubit.load(topicName: 'prod');
+      await cubit.select(randomAnySoundId);
+      expect(repository.assignments.perTopic, {'prod': randomAnySoundId});
+    });
+
+    test('a heart likes a sound, a second tap takes it back, and the '
+        'choice stays', () async {
+      await cubit.toggleLiked('classic_siren');
+      expect(cubit.state.liked, {'classic_siren'});
+      expect(repository.assignments.liked, {'classic_siren'});
+      expect(publishCount(), 1);
+      expect(cubit.state.selectedSoundId, BundledSounds.fallbackId);
+
+      await cubit.toggleLiked('classic_siren');
+      expect(cubit.state.liked, isEmpty);
+      expect(repository.assignments.liked, isEmpty);
+    });
+
+    test('the liked draw takes no pick until a sound is liked', () async {
+      expect(cubit.state.canPickLikedDraw, isFalse);
+      await cubit.select(randomLikedSoundId);
+      expect(repository.assignments.defaultSoundId, BundledSounds.fallbackId);
+      expect(publishCount(), 0);
+
+      await cubit.toggleLiked('classic_siren');
+      expect(cubit.state.canPickLikedDraw, isTrue);
+      await cubit.select(randomLikedSoundId);
+      expect(repository.assignments.defaultSoundId, randomLikedSoundId);
+      expect(cubit.state.ringingSoundId, randomLikedSoundId);
+    });
+
+    test('locked: liking is still open, and the liked draw takes no '
+        'pick', () async {
+      await lock();
+      await cubit.toggleLiked('classic_siren');
+      expect(cubit.state.liked, {'classic_siren'});
+
+      await cubit.select(randomLikedSoundId);
+      expect(repository.assignments.defaultSoundId, BundledSounds.fallbackId);
+      // The draw from any sound is free.
+      await cubit.select(randomAnySoundId);
+      expect(repository.assignments.defaultSoundId, randomAnySoundId);
+    });
+
+    test('a saved liked draw that gets locked rings as any sound, and a '
+        'tap on that stand-in keeps the saved choice', () async {
+      await cubit.toggleLiked('classic_siren');
+      await cubit.select(randomLikedSoundId);
+      await lock();
+
+      expect(cubit.state.selectedSoundId, randomLikedSoundId);
+      expect(cubit.state.ringingSoundId, randomAnySoundId);
+      expect(cubit.state.ringsSomethingElse, isTrue);
+
+      await cubit.select(randomAnySoundId);
+      expect(repository.assignments.defaultSoundId, randomLikedSoundId);
+    });
+
+    test('previewing the liked draw plays only liked sounds, and never '
+        'the same one twice in a row', () async {
+      await cubit.toggleLiked('classic_siren');
+      await cubit.toggleLiked('loop_dread');
+      final likedPaths = {pathOf('classic_siren'), pathOf('loop_dread')};
+
+      for (var i = 0; i < 12; i++) {
+        await cubit.previewRandom(randomLikedSoundId);
+      }
+
+      final paths = previewedPaths();
+      expect(paths, hasLength(12));
+      expect(paths.toSet(), likedPaths);
+      for (var i = 1; i < paths.length; i++) {
+        expect(paths[i], isNot(paths[i - 1]), reason: 'draw $i');
+      }
+      // The row that started it shows as playing, on the sound it drew.
+      expect(cubit.state.randomPreviewId, randomLikedSoundId);
+      expect(likedPaths, contains(pathOf(cubit.state.previewingSoundId!)));
+      final args = previewCalls.last.arguments as Map<Object?, Object?>;
+      expect(args['loop'], isTrue);
+    });
+
+    test('previewing a draw never plays a locked own sound', () async {
+      repository.sounds.add(userSound);
+      await cubit.load();
+      await cubit.toggleLiked(userSound.id);
+      await lock();
+
+      for (var i = 0; i < 40; i++) {
+        await cubit.previewRandom(randomLikedSoundId);
+        await cubit.previewRandom(randomAnySoundId);
+      }
+      expect(previewedPaths(), isNot(contains(userSound.path)));
+      expect(previewCalls, hasLength(80));
+    });
+
+    test('a row preview after a draw is no longer the draw playing', () async {
+      await cubit.previewRandom(randomAnySoundId);
+      expect(cubit.state.randomPreviewId, randomAnySoundId);
+
+      // A row other than the one the draw landed on: that one would stop.
+      final other = cubit.state.bundled.firstWhere(
+        (s) => s.id != cubit.state.previewingSoundId,
+      );
+      await cubit.togglePreview(other);
+      expect(cubit.state.randomPreviewId, isNull);
+      expect(cubit.state.previewingSoundId, other.id);
+    });
+
+    test('deleting a liked own sound takes the like with it', () async {
+      repository.sounds.add(userSound);
+      await cubit.load();
+      await cubit.toggleLiked(userSound.id);
+      await cubit.toggleLiked('classic_siren');
+
+      await cubit.deleteUserSound(userSound.id);
+      expect(cubit.state.liked, {'classic_siren'});
+      expect(repository.assignments.liked, {'classic_siren'});
+    });
   });
 }

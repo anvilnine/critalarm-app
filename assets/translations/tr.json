@@ -1789,7 +1789,9 @@
       "pack_library_beep_beep": "Bip bip bip",
       "pack_library_game_alarm": "Oyun alarmı",
       "pack_library_synth_alarm": "Synth alarmı",
-      "pack_library_short_alarm": "Kısa alarm"
+      "pack_library_short_alarm": "Kısa alarm",
+      "random_any": "Rastgele",
+      "random_liked": "Rastgele: beğenilenler"
     }
   },
   "priorities": {
@@ -1843,7 +1845,16 @@
     "pack_downloaded": "İndirildi",
     "pack_failed": "İndirme tamamlanmadı. Tekrar dene.",
     "pack_unavailable": "Ses paketlerini indirmek için Crit Alarm'ı App Store veya Google Play'den yükle.",
-    "pack_needs_newer_os": "iOS 26 veya sonrası gerekli."
+    "pack_needs_newer_os": "iOS 26 veya sonrası gerekli.",
+    "random_header": "Rastgele",
+    "random_any_title": "Rastgele: herhangi bir ses",
+    "random_any_detail": "Her seferinde farklı bir ses, aşağıdaki tüm sesler arasından seçilir.",
+    "random_liked_title": "Rastgele: beğendiğim sesler",
+    "random_liked_detail": "Her seferinde farklı bir ses, beğendiğin sesler arasından seçilir.",
+    "random_liked_empty": "Önce bir ses beğen: yanındaki kalbe dokun.",
+    "random_playing": "Çalıyor: {name}",
+    "like_aria_label": "Beğen: {name}",
+    "unlike_aria_label": "Beğeniyi kaldır: {name}"
   },
   "sound_crop": {
     "title": "Sesi kırp",

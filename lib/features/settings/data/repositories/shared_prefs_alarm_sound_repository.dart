@@ -18,6 +18,10 @@ class SharedPrefsAlarmSoundRepository implements AlarmSoundRepository {
   static const perTopicKey = 'alarm_sound_per_topic';
   static const userSoundsKey = 'alarm_sound_user_list';
 
+  /// A JSON list of sound ids. Native code reads the same key when it
+  /// draws from the liked sounds.
+  static const likedKey = 'alarm_sound_liked';
+
   @override
   Future<AppResult<SoundAssignments>> getAssignments() async =>
       _readAssignments().toSuccess();
@@ -37,6 +41,12 @@ class SharedPrefsAlarmSoundRepository implements AlarmSoundRepository {
     String topicName,
     String? soundId,
   ) => _write(_readAssignments().withTopicSound(topicName, soundId));
+
+  @override
+  Future<AppResult<Unit>> setSoundLiked(
+    String soundId, {
+    required bool liked,
+  }) => _write(_readAssignments().withLiked(soundId, isLiked: liked));
 
   @override
   Future<AppResult<List<AlarmSound>>> getUserSounds() async =>
@@ -85,6 +95,7 @@ class SharedPrefsAlarmSoundRepository implements AlarmSoundRepository {
     final stored = SoundAssignments(
       defaultSoundId: _prefs.getString(defaultKey) ?? '',
       perTopic: _readPerTopic(),
+      liked: _readLiked(),
     );
     if (stored == next) return false;
     return (await _write(next)).isSuccess();
@@ -101,6 +112,7 @@ class SharedPrefsAlarmSoundRepository implements AlarmSoundRepository {
     return SoundAssignments(
       defaultSoundId: defaultId,
       perTopic: _readPerTopic(),
+      liked: _readLiked(),
     ).withRemovedSoundsReplaced(
       BundledSounds.removedIds,
       replacementId: BundledSounds.fallbackId,
@@ -117,6 +129,22 @@ class SharedPrefsAlarmSoundRepository implements AlarmSoundRepository {
         for (final entry in decoded.entries)
           if (entry.key is String && entry.value is String)
             entry.key as String: entry.value as String,
+      };
+    } on FormatException {
+      return const {};
+    }
+  }
+
+  /// A list that will not read counts as nothing liked.
+  Set<String> _readLiked() {
+    final raw = _prefs.getString(likedKey);
+    if (raw == null || raw.isEmpty) return const {};
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is! List) return const {};
+      return {
+        for (final id in decoded)
+          if (id is String && id.isNotEmpty) id,
       };
     } on FormatException {
       return const {};
@@ -149,7 +177,14 @@ class SharedPrefsAlarmSoundRepository implements AlarmSoundRepository {
       perTopicKey,
       jsonEncode(assignments.perTopic),
     );
-    if (!savedDefault || !savedTopics) {
+    // Written only when it changes, so a phone that never liked a sound
+    // has no key.
+    final liked = assignments.liked;
+    final stored = _readLiked();
+    final savedLiked =
+        (liked.length == stored.length && liked.containsAll(stored)) ||
+        await _prefs.setString(likedKey, jsonEncode(liked.toList()));
+    if (!savedDefault || !savedTopics || !savedLiked) {
       return const Failure.database(
         message: 'Could not save the alarm sound choice.',
       ).toFailure<Unit>();

@@ -37,6 +37,15 @@ class MemoryAlarmSoundRepository implements AlarmSoundRepository {
   }
 
   @override
+  Future<AppResult<Unit>> setSoundLiked(
+    String soundId, {
+    required bool liked,
+  }) async {
+    assignments = assignments.withLiked(soundId, isLiked: liked);
+    return unit.toSuccess();
+  }
+
+  @override
   Future<AppResult<List<AlarmSound>>> getUserSounds() async =>
       List<AlarmSound>.of(sounds).toSuccess();
 

@@ -34,6 +34,8 @@ enum GlyphType {
   lock,
   moon,
   person,
+  heart,
+  heartFilled,
 }
 
 /// Vector glyph icon painted according to index.html on a 24x24 viewBox.
@@ -413,6 +415,15 @@ class _GlyphPainter extends CustomPainter {
           ..drawCircle(const Offset(12, 8), 4, strokePaint)
           ..drawPath(shoulders, strokePaint);
 
+      case GlyphType.heart:
+        canvas.drawPath(_heartPath(), strokePaint);
+
+      case GlyphType.heartFilled:
+        final heart = _heartPath();
+        canvas
+          ..drawPath(heart, fillPaint)
+          ..drawPath(heart, strokePaint);
+
       case GlyphType.info:
         canvas.drawCircle(const Offset(12, 12), 9, strokePaint);
         canvas.drawCircle(const Offset(12, 8), 1.1, fillPaint);
@@ -424,6 +435,18 @@ class _GlyphPainter extends CustomPainter {
 
     canvas.restore();
   }
+
+  /// A heart on the 24x24 box: two lobes from the dip at 12,6.8 down to
+  /// the point at 12,20.
+  static Path _heartPath() => Path()
+    ..moveTo(12, 20)
+    ..cubicTo(5, 15, 3, 11.5, 3, 8.5)
+    ..cubicTo(3, 5.5, 5.2, 4, 7.5, 4)
+    ..cubicTo(9.4, 4, 11, 5, 12, 6.8)
+    ..cubicTo(13, 5, 14.6, 4, 16.5, 4)
+    ..cubicTo(18.8, 4, 21, 5.5, 21, 8.5)
+    ..cubicTo(21, 11.5, 19, 15, 12, 20)
+    ..close();
 
   /// The outline of a cog with [teeth] teeth, centred on the 24x24 box.
   /// Each tooth is a trapezoid, so it still reads as a tooth at 14px.

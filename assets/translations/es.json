@@ -1789,7 +1789,9 @@
       "pack_library_beep_beep": "Bip bip bip",
       "pack_library_game_alarm": "Alarma de videojuego",
       "pack_library_synth_alarm": "Alarma de sintetizador",
-      "pack_library_short_alarm": "Alarma corta"
+      "pack_library_short_alarm": "Alarma corta",
+      "random_any": "Aleatorio",
+      "random_liked": "Aleatorio: favoritos"
     }
   },
   "priorities": {
@@ -1843,7 +1845,16 @@
     "pack_downloaded": "Descargado",
     "pack_failed": "No se pudo completar la descarga. Inténtalo de nuevo.",
     "pack_unavailable": "Instala Crit Alarm desde la App Store o Google Play para descargar paquetes de sonidos.",
-    "pack_needs_newer_os": "Requiere iOS 26 o posterior."
+    "pack_needs_newer_os": "Requiere iOS 26 o posterior.",
+    "random_header": "Aleatorio",
+    "random_any_title": "Aleatorio: cualquier sonido",
+    "random_any_detail": "Un sonido distinto cada vez, elegido entre todos los de abajo.",
+    "random_liked_title": "Aleatorio: mis sonidos favoritos",
+    "random_liked_detail": "Un sonido distinto cada vez, elegido entre tus favoritos.",
+    "random_liked_empty": "Primero marca un sonido como favorito: toca el corazón que tiene al lado.",
+    "random_playing": "Sonando: {name}",
+    "like_aria_label": "Marcar {name} como favorito",
+    "unlike_aria_label": "Quitar {name} de favoritos"
   },
   "sound_crop": {
     "title": "Recortar sonido",

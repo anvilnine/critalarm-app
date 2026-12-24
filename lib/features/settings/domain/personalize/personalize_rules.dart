@@ -153,13 +153,18 @@ const int soundStripBuiltIns = 3;
 ///
 /// [builtIn] is the bundled catalogue in its own order, [userSounds] the
 /// user's own, oldest first, and [others] anything else that can be the
-/// default (a pack sound).
+/// default (a pack sound, or a draw from `randomSoundEntries`).
+///
+/// [liked] is the ids of the liked sounds. A default that is the draw from
+/// the liked sounds shows as the draw from any sound while it is locked or
+/// [liked] is empty, which is what rings then.
 SoundStrip soundStripFor({
   required List<AlarmSound> builtIn,
   required List<AlarmSound> userSounds,
   required String defaultId,
   required bool ownSoundsLocked,
   List<AlarmSound> others = const [],
+  Set<String> liked = const {},
   int builtInCount = soundStripBuiltIns,
 }) {
   AlarmSound? byId(String id) {
@@ -170,7 +175,7 @@ SoundStrip soundStripFor({
   }
 
   final ringingId = OwnSoundRule.ringingDefaultId(
-    saved: SoundAssignments(defaultSoundId: defaultId),
+    saved: SoundAssignments(defaultSoundId: defaultId, liked: liked),
     ownSoundsLocked: ownSoundsLocked,
   );
   final saved = byId(defaultId);

@@ -4,6 +4,7 @@ import 'package:critalarm/app/di.dart';
 import 'package:critalarm/app/router.dart';
 import 'package:critalarm/core/access/app_feature.dart';
 import 'package:critalarm/core/sound/alarm_sound.dart';
+import 'package:critalarm/core/sound/sound_assignments.dart';
 import 'package:critalarm/core/sound/sound_import.dart';
 import 'package:critalarm/design/design.dart';
 import 'package:critalarm/design/size_class.dart';
@@ -116,15 +117,10 @@ class _SoundPickerView extends StatefulWidget {
     return !isFree;
   }
 
-  /// The sound that really rings for this screen's choice: the saved one,
-  /// or what stands in for a locked own sound.
-  static AlarmSound? ringingSound(SoundPickerState state) {
-    final id = state.ringingSoundId;
-    for (final sound in state.allSounds) {
-      if (sound.id == id) return sound;
-    }
-    return null;
-  }
+  /// The sound or the draw that really rings for this screen's choice:
+  /// the saved one, or what stands in for a locked one.
+  static AlarmSound? ringingSound(SoundPickerState state) =>
+      state.soundById(state.ringingSoundId);
 
   @override
   State<_SoundPickerView> createState() => _SoundPickerViewState();
@@ -352,6 +348,9 @@ class _SoundPickerViewState extends State<_SoundPickerView>
         void togglePlay() {
           if (isPlaying) {
             unawaited(cubit.stopPreview());
+          } else if (ringing != null && isRandomSoundId(ringing.id)) {
+            // A draw has no file of its own: one sound from its pool plays.
+            unawaited(cubit.previewRandom(ringing.id));
           } else if (ringing != null) {
             unawaited(cubit.togglePreview(ringing));
           }

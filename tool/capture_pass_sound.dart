@@ -32,6 +32,11 @@
 //   reduce   the resting frame and a preview under reduce motion
 //   grow     the page reached from the root at progress 0, 0.25, 0.5, 0.75
 //            and 1 of the grow, and a page opened with no card
+//   random   the two draws and the hearts: nothing liked, some liked, the
+//            liked draw picked, the draw from any sound picked, the plan
+//            lock and the paywall it opens, a draw playing. 390 by 844,
+//            light and dark, text scale 1 and 2. Then the Topic screen's
+//            Sound card and the Personalize root with a draw saved
 //
 // Optional:
 //   --dart-define=OUT=<folder>        where the PNGs go (default
@@ -58,6 +63,7 @@ import 'package:critalarm/core/api/mock_server.dart';
 import 'package:critalarm/core/app_icon/app_icon_host.dart';
 import 'package:critalarm/core/sound/alarm_sound.dart';
 import 'package:critalarm/core/sound/bundled_sounds.dart';
+import 'package:critalarm/core/sound/sound_assignments.dart';
 import 'package:critalarm/core/sound/sound_host.dart';
 import 'package:critalarm/core/sound/sound_pack_host.dart';
 import 'package:critalarm/design/design.dart';
@@ -99,6 +105,9 @@ class _Setup {
     this.canImport = true,
     this.hasPeaks = true,
     this.pack,
+    this.liked = const [],
+    this.defaultId,
+    this.topicSounds = const {},
   });
 
   final PassPlanState plan;
@@ -115,6 +124,16 @@ class _Setup {
   /// The wire word of the sound pack's state, or null for a platform with no
   /// packs.
   final String? pack;
+
+  /// The ids of the liked sounds.
+  final List<String> liked;
+
+  /// The saved default: a sound id or a draw. Null leaves the own sound, or
+  /// Endless climb when there is none.
+  final String? defaultId;
+
+  /// Topic name to its own saved choice.
+  final Map<String, String> topicSounds;
 }
 
 AlarmSound _ownSoundNamed(String name) => AlarmSound(
@@ -162,6 +181,15 @@ Future<void> _boot(WidgetTester tester, _Setup setup) async {
     final sounds = getIt<AlarmSoundRepository>();
     await sounds.addUserSound(_ownSoundNamed(name));
     await sounds.setDefaultSoundId('user_capture');
+  }
+  final sounds = getIt<AlarmSoundRepository>();
+  for (final id in setup.liked) {
+    await sounds.setSoundLiked(id, liked: true);
+  }
+  final defaultId = setup.defaultId;
+  if (defaultId != null) await sounds.setDefaultSoundId(defaultId);
+  for (final entry in setup.topicSounds.entries) {
+    await sounds.setTopicSoundId(entry.key, entry.value);
   }
 }
 
@@ -365,7 +393,7 @@ Future<void> _guarded(
 }
 
 Set<String> get _parts => _partsArg.isEmpty
-    ? {'plans', 'sizes', 'states', 'packs', 'taps', 'reduce', 'grow'}
+    ? {'plans', 'sizes', 'states', 'packs', 'taps', 'reduce', 'grow', 'random'}
     : _partsArg.split(',').toSet();
 
 /// The sheet's scroll position.
@@ -875,6 +903,154 @@ void main() {
         }
       });
     });
+  }
+
+  // The two draws and the hearts.
+  const someLiked = ['classic_siren', 'submarine_dive_horn', 'user_capture'];
+  const randomStates = <(String, _Setup)>[
+    // Pro, nothing liked: the liked draw says to like a sound first.
+    (
+      'random-none-pro',
+      _Setup(
+        plan: PassPlanState.pro,
+        defaultId: BundledSounds.fallbackId,
+        pack: 'not_downloaded',
+      ),
+    ),
+    // Pro, three sounds liked: the liked draw can be picked.
+    (
+      'random-liked-pro',
+      _Setup(
+        plan: PassPlanState.pro,
+        liked: someLiked,
+        defaultId: BundledSounds.fallbackId,
+        pack: 'not_downloaded',
+      ),
+    ),
+    // Pro, the liked draw picked.
+    (
+      'random-pickedliked-pro',
+      _Setup(
+        plan: PassPlanState.pro,
+        liked: someLiked,
+        defaultId: randomLikedSoundId,
+        pack: 'not_downloaded',
+      ),
+    ),
+    // Free, the draw from any sound picked, the liked draw locked.
+    (
+      'random-pickedany-free',
+      _Setup(
+        liked: someLiked,
+        defaultId: randomAnySoundId,
+        pack: 'not_downloaded',
+      ),
+    ),
+    // Free, nothing picked or liked: the plan badge on the liked draw.
+    (
+      'random-lock-free',
+      _Setup(defaultId: BundledSounds.fallbackId, pack: 'not_downloaded'),
+    ),
+    // Pro lapsed with the liked draw saved: the draw from any sound rings.
+    (
+      'random-lapsed-free',
+      _Setup(
+        liked: someLiked,
+        defaultId: randomLikedSoundId,
+        pack: 'not_downloaded',
+      ),
+    ),
+  ];
+  for (final (state, setup) in randomStates) {
+    for (final mode in passThemes) {
+      for (final scale in const [1.0, 2.0]) {
+        _shot(
+          part: 'random',
+          state: state,
+          setup: setup,
+          device: passPhone,
+          mode: mode,
+          scale: scale,
+          frame: 'rows',
+          // Past the wave, so the two draws and the first hearts show.
+          act: (tester, run) => _reveal(tester, 'Random: any sound'),
+        );
+      }
+    }
+  }
+  for (final mode in passThemes) {
+    // A draw playing: the row names the sound it drew.
+    _shot(
+      part: 'random',
+      state: 'random-liked-pro',
+      setup: randomStates[1].$2,
+      device: passPhone,
+      mode: mode,
+      frame: 'playing',
+      act: (tester, run) async {
+        await _reveal(tester, 'Random: any sound');
+        await tester.tap(find.text('Random: my liked sounds'));
+        await tester.pump();
+        await _real(tester, 100);
+        await tester.pump(const Duration(seconds: 2));
+      },
+    );
+    // A tap on the locked liked draw opens the paywall. Like the other
+    // frames that end on the paywall, the picture is saved and the run then
+    // reports the timer the paywall's closing cue leaves behind.
+    _shot(
+      part: 'random',
+      state: 'random-lock-free',
+      setup: randomStates[4].$2,
+      device: passPhone,
+      mode: mode,
+      frame: 'tap-liked',
+      act: (tester, run) async {
+        await _reveal(tester, 'Random: any sound');
+        await tester.tap(find.text('Random: my liked sounds'));
+        await _settle(tester);
+        expect(
+          run.router.routerDelegate.currentConfiguration.last.matchedLocation,
+          '/plans/sheet',
+          reason: 'the locked liked draw opens the paywall',
+        );
+      },
+    );
+    // Where the choice shows: the Topic screen's Sound card, for a topic on
+    // the liked draw, and the Personalize root, for a default on the draw
+    // from any sound.
+    const shown = _Setup(
+      plan: PassPlanState.pro,
+      liked: someLiked,
+      defaultId: randomAnySoundId,
+      topicSounds: {'prod-db': randomLikedSoundId},
+      pack: 'not_downloaded',
+    );
+    _shot(
+      part: 'random',
+      state: 'random-topiccard-pro',
+      setup: shown,
+      device: passPhone,
+      mode: mode,
+      frame: 'card',
+      location: '/topics/prod-db',
+      act: (tester, run) async {
+        await Scrollable.ensureVisible(
+          tester.element(find.byKey(const ValueKey('topic-pass-sound'))),
+          alignment: 0.3,
+        );
+        await tester.pump(const Duration(milliseconds: 300));
+      },
+    );
+    _shot(
+      part: 'random',
+      state: 'random-personalize-pro',
+      setup: shown,
+      device: passPhone,
+      mode: mode,
+      frame: 'root',
+      location: '/settings/personalize',
+    );
   }
 
   // Scroll: the header at rest, half way through its collapse and collapsed,

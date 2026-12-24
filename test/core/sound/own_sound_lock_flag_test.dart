@@ -33,6 +33,7 @@ void main() {
   test('a flag for this account is kept and trusted', () async {
     await start({
       'alarm_sound_own_locked': true,
+      'alarm_sound_liked_locked': true,
       'alarm_sound_own_locked_for': _one,
     });
     expect(await flag.keepOnlyFor(_one), isFalse);
@@ -100,10 +101,49 @@ void main() {
   test('clear takes both keys and says whether the flag was there', () async {
     await start({
       'alarm_sound_own_locked': false,
+      'alarm_sound_liked_locked': false,
       'alarm_sound_own_locked_for': _one,
     });
     expect(await flag.clear(), isTrue);
     expect(prefs.getKeys(), isEmpty);
     expect(await flag.clear(), isFalse);
+  });
+
+  test('the liked flag is a plain boolean next to the own flag, with the '
+      'same value', () async {
+    await start();
+    await flag.keepOnlyFor(_one);
+    await flag.write(locked: true);
+    expect(prefs.getBool('alarm_sound_liked_locked'), isTrue);
+
+    await flag.write(locked: false);
+    expect(prefs.getBool('alarm_sound_liked_locked'), isFalse);
+    expect(prefs.getBool('alarm_sound_own_locked'), isFalse);
+  });
+
+  test('a phone that wrote before the liked flag existed reads as never '
+      'written, so the next sure answer writes both', () async {
+    await start({
+      'alarm_sound_own_locked': true,
+      'alarm_sound_own_locked_for': _one,
+    });
+    await flag.keepOnlyFor(_one);
+    expect(flag.written, isNull);
+    // The own flag stays where native reads it until then.
+    expect(prefs.getBool('alarm_sound_own_locked'), isTrue);
+
+    await flag.write(locked: true);
+    expect(flag.written, isTrue);
+    expect(prefs.getBool('alarm_sound_liked_locked'), isTrue);
+  });
+
+  test('the liked flag goes with a flag written for another account', () async {
+    await start({
+      'alarm_sound_own_locked': false,
+      'alarm_sound_liked_locked': false,
+      'alarm_sound_own_locked_for': _one,
+    });
+    expect(await flag.keepOnlyFor(_two), isTrue);
+    expect(prefs.containsKey('alarm_sound_liked_locked'), isFalse);
   });
 }

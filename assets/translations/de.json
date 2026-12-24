@@ -1789,7 +1789,9 @@
       "pack_library_beep_beep": "Piep piep piep",
       "pack_library_game_alarm": "Spielalarm",
       "pack_library_synth_alarm": "Synth-Alarm",
-      "pack_library_short_alarm": "Kurzer Alarm"
+      "pack_library_short_alarm": "Kurzer Alarm",
+      "random_any": "Zufällig",
+      "random_liked": "Zufällig: Lieblingstöne"
     }
   },
   "priorities": {
@@ -1843,7 +1845,16 @@
     "pack_downloaded": "Heruntergeladen",
     "pack_failed": "Der Download wurde nicht abgeschlossen. Versuche es erneut.",
     "pack_unavailable": "Installiere Crit Alarm aus dem App Store oder von Google Play, um Tonpakete herunterzuladen.",
-    "pack_needs_newer_os": "Braucht iOS 26 oder neuer."
+    "pack_needs_newer_os": "Braucht iOS 26 oder neuer.",
+    "random_header": "Zufällig",
+    "random_any_title": "Zufällig: alle Töne",
+    "random_any_detail": "Jedes Mal ein anderer Ton, zufällig aus allen Tönen unten.",
+    "random_liked_title": "Zufällig: meine Lieblingstöne",
+    "random_liked_detail": "Jedes Mal ein anderer Ton, zufällig aus deinen Lieblingstönen.",
+    "random_liked_empty": "Markiere zuerst einen Ton: Tippe auf das Herz daneben.",
+    "random_playing": "Spielt {name}",
+    "like_aria_label": "{name} als Lieblingston markieren",
+    "unlike_aria_label": "{name} nicht mehr als Lieblingston markieren"
   },
   "sound_crop": {
     "title": "Ton kürzen",

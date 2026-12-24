@@ -69,8 +69,10 @@ class TopicPassSummary {
 ///   follows the phone reads the phone's look.
 /// - The sound is the topic's own choice in [assignments], else the phone's
 ///   default, run through [OwnSoundRule] while [ownSoundsLocked] and then
-///   found in the sound lists with [soundStripFor]. Until [assignments] are
-///   read ([areSoundsLoaded] false) the value is empty rather than a guess.
+///   found in the sound lists with [soundStripFor]. A draw is found in
+///   [otherSounds], where the caller puts `randomSoundEntries`. Until
+///   [assignments] are read ([areSoundsLoaded] false) the value is empty
+///   rather than a guess.
 /// - [challengeKind] is the challenge saved for the topic. While
 ///   [challengesLocked] the card says Off, because no challenge runs without
 ///   the plan, and the saved choice comes back with it.
@@ -174,6 +176,7 @@ AlarmSound? _ringingSound({
     builtIn: builtInSounds,
     userSounds: userSounds,
     others: otherSounds,
+    liked: assignments.liked,
     defaultId: ringingId,
     ownSoundsLocked: ownSoundsLocked,
   ).current;

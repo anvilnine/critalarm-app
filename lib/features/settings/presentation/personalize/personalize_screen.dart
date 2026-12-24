@@ -9,6 +9,7 @@ import 'package:critalarm/core/app_icon/app_icon.dart';
 import 'package:critalarm/core/app_icon/app_icon_host.dart';
 import 'package:critalarm/core/sound/alarm_sound.dart';
 import 'package:critalarm/core/sound/own_sound_rule.dart';
+import 'package:critalarm/core/sound/sound_assignments.dart';
 import 'package:critalarm/core/sound/sound_peaks_cache.dart';
 import 'package:critalarm/design/design.dart';
 import 'package:critalarm/features/settings/presentation/cubits/personalize_cubit.dart';
@@ -157,7 +158,8 @@ class _PersonalizeViewState extends State<_PersonalizeView> {
   /// The loudness of [sound] if it is known. Asks for it once if it is not,
   /// and redraws when it arrives.
   List<double>? _peaksOf(AlarmSound? sound) {
-    if (sound == null) return null;
+    // A draw has no wave of its own.
+    if (sound == null || isRandomSoundId(sound.id)) return null;
     final own = sound.peaks;
     if (own != null && own.isNotEmpty) return own;
     final cache = getIt<SoundPeaksCache>();

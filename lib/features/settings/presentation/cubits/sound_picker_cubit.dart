@@ -1,9 +1,11 @@
 import 'dart:async';
+import 'dart:math';
 
 import 'package:critalarm/core/access/feature_decision.dart';
 import 'package:critalarm/core/sound/alarm_sound.dart';
 import 'package:critalarm/core/sound/bundled_sounds.dart';
 import 'package:critalarm/core/sound/own_sound_rule.dart';
+import 'package:critalarm/core/sound/sound_assignments.dart';
 import 'package:critalarm/core/sound/sound_host.dart';
 import 'package:critalarm/core/sound/sound_import.dart';
 import 'package:critalarm/core/sound/sound_pack.dart';
@@ -32,8 +34,10 @@ class SoundPickerCubit extends Cubit<SoundPickerState> {
     this._readOwnSounds,
     this._readOwnSoundsOnceReady,
     Stream<Object?>? ownSoundsChanges,
+    Random? random,
   }) : _platform = platform ?? defaultTargetPlatform,
        _packs = packs,
+       _random = random ?? Random(),
        super(const SoundPickerState()) {
     _ownSoundsSeed = _seedOwnSounds();
     _ownSoundsChanges = ownSoundsChanges?.listen(
@@ -117,6 +121,12 @@ class SoundPickerCubit extends Cubit<SoundPickerState> {
   final TargetPlatform _platform;
   late final StreamSubscription<String> _previewEnded;
 
+  /// Draws the sound a random choice previews. Handed in by tests.
+  final Random _random;
+
+  /// The sound the last draw played, so the next draw is another one.
+  String? _lastDrawnId;
+
   /// [topicName] null means this screen is choosing the global default.
   ///
   /// The built-in and user sounds show first. The packs ask the store, which
@@ -151,6 +161,8 @@ class SoundPickerCubit extends Cubit<SoundPickerState> {
         userSounds: userSounds,
         selectedSoundId: selected,
         defaultSoundId: defaultId,
+        liked: assignments?.liked ?? const {},
+        randomSounds: randomSoundEntries(nameOf: nameOf),
         topicName: topicName,
         capabilities: capabilities,
         platform: _platform,
@@ -354,10 +366,15 @@ class SoundPickerCubit extends Cubit<SoundPickerState> {
   /// sound standing in for it. A tap on that marked row saves nothing
   /// either: it would write the stand-in over the own sound, which then
   /// would not come back with Pro. A tap on any other row is a new pick.
+  ///
+  /// The draw from the liked sounds is the same: it cannot be picked while
+  /// it is locked or no sound is liked, and while it is the saved choice
+  /// and cannot draw, a tap on the draw standing in for it saves nothing.
   Future<void> select(String soundId) async {
     final ownSounds = await ownSoundsOnceReady();
     if (isClosed) return;
     if (ownSoundsLockedBy(ownSounds) && isOwnSoundId(soundId)) return;
+    if (soundId == randomLikedSoundId && !state.canPickLikedDraw) return;
     if (state.ringsSomethingElse && soundId == state.ringingSoundId) return;
     if (state.isPerTopic) {
       await _repository.setTopicSoundId(state.topicName!, soundId);
@@ -376,6 +393,53 @@ class SoundPickerCubit extends Cubit<SoundPickerState> {
     // the one that plays leaves it playing.
     final playing = state.previewingSoundId;
     if (playing != null && playing != soundId) await stopPreview();
+  }
+
+  /// The heart on a row: likes the sound, or takes the like back. Liking
+  /// is open to everyone. The saved choice is not changed.
+  Future<void> toggleLiked(String soundId) async {
+    final isLiked = !state.liked.contains(soundId);
+    final saved = await _repository.setSoundLiked(soundId, liked: isLiked);
+    if (saved.isError()) return;
+    // The iOS notification extension reads its own copy of the choices.
+    await _host.publishSoundAssignments();
+    final assignments = (await _repository.getAssignments()).getOrNull();
+    if (isClosed || assignments == null) return;
+    emit(state.copyWith(liked: assignments.liked));
+  }
+
+  /// Plays one sound drawn from the pool of the draw [choiceId]. Asked
+  /// again, it draws another. The alarm draws the same way when it rings.
+  Future<void> previewRandom(String choiceId) async {
+    final ownSounds = await ownSoundsOnceReady();
+    if (isClosed) return;
+    final locked = ownSoundsLockedBy(ownSounds);
+    final sound = RandomSoundRule.drawSound(
+      choiceId: choiceId,
+      sounds: state.allSounds,
+      liked: state.liked,
+      ownSoundsLocked: locked,
+      likedLocked: locked,
+      platform: _platform,
+      random: _random,
+      lastId: _lastDrawnId,
+    );
+    if (sound == null) return;
+    _lastDrawnId = sound.id;
+    await _host.stopPreview();
+    final started = await _host.startPreview(sound, loop: true);
+    if (isClosed) {
+      if (started) await _host.stopPreview();
+      return;
+    }
+    emit(
+      started
+          ? state.copyWith(
+              previewingSoundId: sound.id,
+              randomPreviewId: choiceId,
+            )
+          : state.copyWith(clearPreviewing: true),
+    );
   }
 
   /// Tapping play on the row already playing stops it. A preview loops
@@ -457,6 +521,7 @@ class SoundPickerCubit extends Cubit<SoundPickerState> {
     emit(
       state.copyWith(
         userSounds: userSounds,
+        liked: assignments?.liked ?? const {},
         defaultSoundId: defaultId,
         selectedSoundId: state.isPerTopic
             ? assignments?.soundIdFor(state.topicName!) ?? defaultId

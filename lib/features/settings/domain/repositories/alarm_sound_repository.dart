@@ -7,7 +7,9 @@ import 'package:critalarm/core/sound/sound_assignments.dart';
 /// All of it stays on the device. `docs/api.md` has no field for a sound, and
 /// nothing here is ever sent to the server.
 abstract interface class AlarmSoundRepository {
-  /// The default sound plus every per-topic override.
+  /// The default sound plus every per-topic override, and the liked
+  /// sounds. A choice can be a draw (`randomAnySoundId`,
+  /// `randomLikedSoundId`) in place of a sound id.
   Future<AppResult<SoundAssignments>> getAssignments();
 
   /// [getAssignments] without waiting, for a screen that draws the sound on
@@ -21,6 +23,10 @@ abstract interface class AlarmSoundRepository {
 
   /// Passing null for [soundId] puts the topic back on the default.
   Future<AppResult<Unit>> setTopicSoundId(String topicName, String? soundId);
+
+  /// Adds [soundId] to the liked sounds, or takes it out. One list for the
+  /// whole app.
+  Future<AppResult<Unit>> setSoundLiked(String soundId, {required bool liked});
 
   /// Sounds the user imported, oldest first.
   Future<AppResult<List<AlarmSound>>> getUserSounds();
@@ -37,6 +43,7 @@ abstract interface class AlarmSoundRepository {
 
   /// Removes the sound and re-points anything still using it. A topic falls
   /// back to the default; the default falls back to the first bundled sound.
+  /// The sound leaves the liked sounds too.
   Future<AppResult<Unit>> deleteUserSound(String soundId);
 
   /// Re-points anything using [soundId] the way [deleteUserSound] does,
