@@ -1528,12 +1528,15 @@ enum SoundLibrary {
     var published = false
     SoundPackBridge.live.sync(
       inUse: inUse,
+      drawn: packSoundsToDraw(choices: inUse, defaults: defaults),
       // With neither key readable, nothing may be deleted.
       choicesReadable: storedDefault != nil || storedPerTopic != nil,
       convertMissing: convertPackSounds
     ) {
       published = publishChoices(defaults: defaults, to: shared)
     }
+    // Not on the main thread pass: it reads the length of every sound.
+    if convertPackSounds { publishRandomPool(); makeDrawnPackSounds() }
     return published
   }
 
@@ -1585,6 +1588,7 @@ enum SoundLibrary {
       ownLocked: ownLocked,
       to: shared
     )
+    publishRandomInputs(defaults: defaults, to: shared)
     // The topics that owe a wake-up challenge go the same way, for the
     // Done button on the Live Activity.
     ChallengeFlag.publish(from: defaults, to: shared)
@@ -1779,6 +1783,8 @@ extension AppDelegate {
       case "prepareBundledSounds":
         let assets = args["assets"] as? [String] ?? []
         SoundLibrary.inBackground(result) { SoundLibrary.prepare(assets: assets) }
+        // A sound that came with an update joins the random choices.
+        SoundLibrary.workQueue.async { SoundLibrary.publishRandomPool() }
       case "startPreview":
         guard let path = args["path"] as? String else { result(false); return }
         let isAsset = args["is_asset"] as? Bool ?? false
@@ -1887,6 +1893,8 @@ extension AppDelegate {
         result(bridge.packPath(pack, anySoundID: ids.first))
       case "installPack":
         SoundLibrary.inBackground(result) { bridge.install(pack, soundIDs: ids) }
+        // A pack that has arrived joins the random choices.
+        SoundLibrary.workQueue.async { SoundLibrary.makeDrawnPackSounds() }
       case "installedPackSounds":
         SoundLibrary.inBackground(result) { bridge.installed(pack, ids) }
       default:
@@ -1914,7 +1922,8 @@ extension SoundPackBridge {
     return SoundPackBridge(
       store: store,
       soundsDirectory: { SoundLibrary.soundsDirectory },
-      convert: { SoundLibrary.convertToCAF(source: $0, destination: $1) }
+      convert: { SoundLibrary.convertToCAF(source: $0, destination: $1) },
+      defaults: .standard
     )
   }()
 }

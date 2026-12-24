@@ -323,10 +323,16 @@ enum IncidentChain {
             mine.contains(ChainRule.notificationId(incidentId: incidentId, kind: record.kind, index: $0.index))
         }.map(\.index))
         set = wanted.filter { heldIndexes.contains($0.index) }
-        for slot in ChainRule.missing(wanted, heldIndexes: heldIndexes) {
+        let missing = ChainRule.missing(wanted, heldIndexes: heldIndexes)
+        // Asked once, so a chain of 40 slots reads the draw once.
+        let sound = missing.isEmpty ? "" : notificationSound(
+            incidentId: incidentId, topic: record.topic, pending: pending
+        )
+        for slot in missing {
             do {
                 try await center.add(notificationSlot(
-                    incidentId: incidentId, kind: record.kind, slot: slot, pending: pending, now: now
+                    incidentId: incidentId, kind: record.kind, slot: slot, pending: pending,
+                    sound: sound, now: now
                 ))
                 set.append(slot)
                 added += 1
@@ -396,23 +402,43 @@ enum IncidentChain {
     }
     #endif
 
+    /// What every local notification of the chain rings with. For a random
+    /// choice it is the sound drawn for the incident, the same one its push
+    /// rang. Only notifications ask this: AlarmKit cannot play a file from
+    /// the app group.
+    private static func notificationSound(
+        incidentId: String,
+        topic: String,
+        pending: PendingIncidentStore.Entry?
+    ) -> String {
+        let defaults = SharedSounds.groupDefaults
+        if SharedSounds.savedDraw(
+            forTopic: topic, defaults: defaults, fileExists: SharedSounds.existsInGroup
+        ) != nil, let drawn = SharedSounds.fileName(
+            forTopic: topic, incidentId: incidentId, defaults: defaults,
+            fileExists: SharedSounds.existsInGroup
+        ) {
+            return drawn
+        }
+        return OwnSoundLock.alarmSound(
+            requested: pending?.sound,
+            ownLocked: OwnSoundLock.isLocked(in: OwnSoundLock.groupDefaults),
+            bundled: IncidentAlarmScheduler.soundName
+        )
+    }
+
     private static func notificationSlot(
         incidentId: String,
         kind: ChainRule.Kind,
         slot: ChainRule.Slot,
         pending: PendingIncidentStore.Entry?,
+        sound: String,
         now: Date
     ) -> UNNotificationRequest {
         let content = UNMutableNotificationContent()
         content.title = pending?.title ?? "Crit Alarm"
         content.body = NativeL10n.text(.alarmStillRinging)
-        content.sound = UNNotificationSound(named: UNNotificationSoundName(
-            OwnSoundLock.alarmSound(
-                requested: pending?.sound,
-                ownLocked: OwnSoundLock.isLocked(in: OwnSoundLock.groupDefaults),
-                bundled: IncidentAlarmScheduler.soundName
-            )
-        ))
+        content.sound = UNNotificationSound(named: UNNotificationSoundName(sound))
         content.categoryIdentifier = IncidentRearm.category
         content.userInfo = ["incident_id": incidentId]
         if #available(iOS 15.0, *) { content.interruptionLevel = .timeSensitive }

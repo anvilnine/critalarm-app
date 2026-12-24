@@ -59,14 +59,33 @@ final class SoundPackBridge {
   private let soundsDirectory: () -> URL?
   private let convert: (_ source: URL, _ destination: URL) -> Bool
 
+  /// Where [heldSoundIDs] is kept. Nil keeps none.
+  private let defaults: UserDefaults?
+  static let heldKey = "sound.pack_ids_held"
+
   init(
     store: SoundPackStore?,
     soundsDirectory: @escaping () -> URL?,
-    convert: @escaping (_ source: URL, _ destination: URL) -> Bool
+    convert: @escaping (_ source: URL, _ destination: URL) -> Bool,
+    defaults: UserDefaults? = nil
   ) {
     self.store = store
     self.soundsDirectory = soundsDirectory
     self.convert = convert
+    self.defaults = defaults
+  }
+
+  /// Every pack sound seen on this phone. Only Dart knows what a pack holds,
+  /// and a draw from any sound needs the list on a launch with no Dart, so
+  /// the ids it asks about are kept once they are found.
+  var heldSoundIDs: Set<String> {
+    Set(defaults?.stringArray(forKey: Self.heldKey) ?? []).filter(Self.isPackSound)
+  }
+
+  private func keepHeld(_ ids: [String]) {
+    let held = heldSoundIDs
+    let all = held.union(ids)
+    if all != held { defaults?.set(all.sorted(), forKey: Self.heldKey) }
   }
 
   /// Ids and pack names come from Dart. Anything that could step out of a
@@ -121,12 +140,14 @@ final class SoundPackBridge {
   /// topic or the default uses the sound, else the file in the pack. The
   /// picker previews from either.
   func installed(_ packID: String, _ soundIDs: [String]) -> [[String: String]] {
-    soundIDs.compactMap { id in
+    let found: [[String: String]] = soundIDs.compactMap { id in
       guard Self.isPackSound(id) else { return nil }
       if let caf = installedURL(soundID: id), Self.holdsBytes(caf) { return ["id": id, "path": caf.path] }
       guard Self.isSafeName(packID), let file = packFile(packID, soundID: id) else { return nil }
       return ["id": id, "path": file.path]
     }
+    keepHeld(found.compactMap { $0["id"] })
+    return found
   }
 
   /// Nothing is copied when the pack arrives. A 16-bit caf runs about
@@ -149,11 +170,16 @@ final class SoundPackBridge {
   ///    [choicesReadable]: preferences that could not be read must never
   ///    wipe the cafs in use.
   ///
+  /// [drawn] holds the pack sounds a random choice may ring. Their cafs are
+  /// kept, and never made here: that can be the whole pack, and Dart waits
+  /// for this call. [makeNextCopy] makes them one at a time.
+  ///
   /// A sound in use whose caf cannot be made (the pack is gone, or this is
   /// before iOS 26) keeps whatever caf it has; with none, the notification
   /// extension rings the default, then Endless climb.
   func sync(
     inUse: Set<String>,
+    drawn: Set<String> = [],
     choicesReadable: Bool,
     convertMissing: Bool,
     publish: () -> Void
@@ -161,13 +187,23 @@ final class SoundPackBridge {
     let wanted = Set(inUse.filter(Self.isPackSound))
     if convertMissing { makeCopies(wanted) }
     publish()
-    if choicesReadable { removeCopies(except: wanted) }
+    if choicesReadable { removeCopies(except: wanted.union(drawn)) }
   }
 
   /// [sync] with nothing to publish, for the tests and callers that publish
   /// elsewhere.
   func syncCopies(inUse: Set<String>, convertMissing: Bool = true) {
     sync(inUse: inUse, choicesReadable: true, convertMissing: convertMissing) {}
+  }
+
+  /// Tries to make the caf of the first of [ids] that has none. Answers its
+  /// id, made or not, or nil when none is missing.
+  func makeNextCopy(of ids: Set<String>) -> String? {
+    guard let next = ids.filter(Self.isPackSound).sorted().first(where: { id in
+      !(installedURL(soundID: id).map(Self.holdsBytes) ?? false)
+    }) else { return nil }
+    makeCopies([next])
+    return next
   }
 
   private func makeCopies(_ wanted: Set<String>) {

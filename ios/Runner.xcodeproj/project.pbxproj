@@ -84,6 +84,12 @@
 		A13F0C1E4B7D25A9E0115002 /* SharedSounds.swift in Sources */ = {isa = PBXBuildFile; fileRef = A13F0C1E4B7D25A9E0115001 /* SharedSounds.swift */; };
 		A13F0C1E4B7D25A9E0115003 /* SharedSounds.swift in Sources */ = {isa = PBXBuildFile; fileRef = A13F0C1E4B7D25A9E0115001 /* SharedSounds.swift */; };
 		A13F0C1E4B7D25A9E0115004 /* SharedSounds.swift in Sources */ = {isa = PBXBuildFile; fileRef = A13F0C1E4B7D25A9E0115001 /* SharedSounds.swift */; };
+		B7E4D1905C2A4F6E00000011 /* RandomSound.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7E4D1905C2A4F6E00000001 /* RandomSound.swift */; };
+		B7E4D1905C2A4F6E00000012 /* RandomSound.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7E4D1905C2A4F6E00000001 /* RandomSound.swift */; };
+		B7E4D1905C2A4F6E00000013 /* RandomSound.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7E4D1905C2A4F6E00000001 /* RandomSound.swift */; };
+		B7E4D1905C2A4F6E00000014 /* RandomSound.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7E4D1905C2A4F6E00000001 /* RandomSound.swift */; };
+		B7E4D1905C2A4F6E00000021 /* RandomSoundPublisher.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7E4D1905C2A4F6E00000002 /* RandomSoundPublisher.swift */; };
+		B7E4D1905C2A4F6E00000031 /* SharedSounds.swift in Sources */ = {isa = PBXBuildFile; fileRef = A13F0C1E4B7D25A9E0115001 /* SharedSounds.swift */; };
 		A13F0C1E4B7D25A9E0116002 /* IncidentContentCache.swift in Sources */ = {isa = PBXBuildFile; fileRef = A13F0C1E4B7D25A9E0116001 /* IncidentContentCache.swift */; };
 		A13F0C1E4B7D25A9E0116003 /* IncidentContentCache.swift in Sources */ = {isa = PBXBuildFile; fileRef = A13F0C1E4B7D25A9E0116001 /* IncidentContentCache.swift */; };
 		A13F0C1E4B7D25A9E0116004 /* IncidentContentCache.swift in Sources */ = {isa = PBXBuildFile; fileRef = A13F0C1E4B7D25A9E0116001 /* IncidentContentCache.swift */; };
@@ -323,6 +329,8 @@
 		A13F0C1E4B7D25A9E0114001 /* QuietHours.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = QuietHours.swift; sourceTree = "<group>"; };
 		A13F0C1E4B7D25A9E0114002 /* QuietHoursTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = QuietHoursTests.swift; sourceTree = "<group>"; };
 		A13F0C1E4B7D25A9E0115001 /* SharedSounds.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SharedSounds.swift; sourceTree = "<group>"; };
+		B7E4D1905C2A4F6E00000001 /* RandomSound.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = RandomSound.swift; sourceTree = "<group>"; };
+		B7E4D1905C2A4F6E00000002 /* RandomSoundPublisher.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = RandomSoundPublisher.swift; sourceTree = "<group>"; };
 		A13F0C1E4B7D25A9E0116001 /* IncidentContentCache.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = IncidentContentCache.swift; sourceTree = "<group>"; };
 		A13F0C1E4B7D25A9E0116005 /* IncidentContentCacheTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = IncidentContentCacheTests.swift; sourceTree = "<group>"; };
 		A14C1D0EB7F3524C8A9D0012 /* DeviceIdentityKeychainTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = DeviceIdentityKeychainTests.swift; sourceTree = "<group>"; };
@@ -544,6 +552,7 @@
 				F706A2A4516835A56FA2F295 /* IncidentContent.swift */,
 				E1B43861F26AA39D52CC432E /* PushEventLog.swift */,
 				A13F0C1E4B7D25A9E0115001 /* SharedSounds.swift */,
+				B7E4D1905C2A4F6E00000001 /* RandomSound.swift */,
 				A13F0C1E4B7D25A9E0116001 /* IncidentContentCache.swift */,
 				9886D275E53BA770B3EB7666 /* Alarm */,
 				A31000000000000000000006 /* Widgets */,
@@ -617,6 +626,7 @@
 				A191A0000000000000000002 /* MotionSensorChannel.swift */,
 				A30200000000000000000001 /* RingScreenRule.swift */,
 				A30200000000000000000002 /* RingScreenEffects.swift */,
+				B7E4D1905C2A4F6E00000002 /* RandomSoundPublisher.swift */,
 				A30200000000000000000004 /* Haptics */,
 				A53A00000000000000000001 /* GaplessCaf.swift */,
 				A54A00000000000000000001 /* SoundPackBridge.swift */,
@@ -1095,6 +1105,7 @@
 				F6BAA4FB61319AC1D2D1ADA7 /* AlarmTriggerPath.swift in Sources */,
 				A13F0C1E4B7D25A9E0114003 /* QuietHours.swift in Sources */,
 				A13F0C1E4B7D25A9E0115002 /* SharedSounds.swift in Sources */,
+				B7E4D1905C2A4F6E00000011 /* RandomSound.swift in Sources */,
 				A13F0C1E4B7D25A9E0116002 /* IncidentContentCache.swift in Sources */,
 				A13F0C1E4B7D25A9E0116006 /* IncidentContentCacheTests.swift in Sources */,
 				A13F0C1E4B7D25A9E0114006 /* QuietHoursTests.swift in Sources */,
@@ -1135,6 +1146,7 @@
 				A191A0000000000000000021 /* MotionSensorChannel.swift in Sources */,
 				A30200000000000000000011 /* RingScreenRule.swift in Sources */,
 				A30200000000000000000021 /* RingScreenEffects.swift in Sources */,
+				B7E4D1905C2A4F6E00000021 /* RandomSoundPublisher.swift in Sources */,
 				CF2A62EB3F4FB523CF9334A7 /* AckQueueStore.swift in Sources */,
 				FC678E988BB03EB22189B384 /* NseCredentials.swift in Sources */,
 				C680A45AFEDCDE12BB4C0417 /* NtfyEmoji.swift in Sources */,
@@ -1148,6 +1160,7 @@
 				0632154549508956E8E82937 /* AlarmTriggerPath.swift in Sources */,
 				A13F0C1E4B7D25A9E0114004 /* QuietHours.swift in Sources */,
 				A13F0C1E4B7D25A9E0115003 /* SharedSounds.swift in Sources */,
+				B7E4D1905C2A4F6E00000012 /* RandomSound.swift in Sources */,
 				A13F0C1E4B7D25A9E0116003 /* IncidentContentCache.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -1190,6 +1203,7 @@
 				976B23E5DF5FDE6959EA0BDA /* AlarmTriggerPath.swift in Sources */,
 				A13F0C1E4B7D25A9E0114005 /* QuietHours.swift in Sources */,
 				A13F0C1E4B7D25A9E0115004 /* SharedSounds.swift in Sources */,
+				B7E4D1905C2A4F6E00000013 /* RandomSound.swift in Sources */,
 				A13F0C1E4B7D25A9E0116004 /* IncidentContentCache.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -1206,6 +1220,8 @@
 				A31000000000000000000033 /* WidgetLink.swift in Sources */,
 				A28A00000000000000000241 /* IncidentPush.swift in Sources */,
 				A28A00000000000000000231 /* QuietHours.swift in Sources */,
+				B7E4D1905C2A4F6E00000031 /* SharedSounds.swift in Sources */,
+				B7E4D1905C2A4F6E00000014 /* RandomSound.swift in Sources */,
 				A28A00000000000000000214 /* IncidentRearm.swift in Sources */,
 				C4A100000000000000000204 /* ChainRule.swift in Sources */,
 				C4A100000000000000000214 /* IncidentChain.swift in Sources */,
