@@ -53,8 +53,15 @@ class WakeHeader extends StatelessWidget {
     required this.line,
     required this.clock,
     required this.isStill,
+    this.isTight = false,
     super.key,
   });
+
+  /// The word and the face are drawn smaller, for a short display.
+  final bool isTight;
+
+  /// How much smaller.
+  static const double _tightScale = 0.85;
 
   final WakeAnswer answer;
   final String line;
@@ -73,9 +80,11 @@ class WakeHeader extends StatelessWidget {
           width,
           MediaQuery.textScalerOf(context).scale(1),
         );
+        // Smaller only, so whatever fitted still fits.
+        final scale = isTight ? _tightScale : 1.0;
         final face = _WakeFace(
           face: wakeFaceFor(answer),
-          size: layout.faceSize,
+          size: layout.faceSize * scale,
         );
 
         final words = Column(
@@ -99,10 +108,10 @@ class WakeHeader extends StatelessWidget {
               softWrap: false,
               style: AppTypography.headline(
                 colors.onCanvas,
-                fontSize: layout.fontSize,
+                fontSize: layout.fontSize * scale,
               ).copyWith(height: 1.05),
             ),
-            const SizedBox(height: 6),
+            SizedBox(height: isTight ? 2 : 6),
             Text(
               line,
               style: AppTypography.mono(

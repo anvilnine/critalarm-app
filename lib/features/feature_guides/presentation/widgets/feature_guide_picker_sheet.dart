@@ -62,15 +62,12 @@ class _FeatureGuidePicker extends StatelessWidget {
               ),
               onPressed: () => onPick(null),
             ),
-            AppSectionHeader(
-              LocaleKeys.feature_guides_picker_section.tr(),
-              padding: const EdgeInsets.fromLTRB(4, 16, 4, 8),
-            ),
+            const SizedBox(height: 16),
             for (final guide in FeatureGuide.values) ...[
               if (guide != FeatureGuide.values.first) const SizedBox(height: 8),
               AppListRow(
                 name: featureGuideLabelKey(guide).tr(),
-                preview: featureGuideDescriptionKey(guide).tr(),
+                preview: featureGuideDescriptionKey(guide)?.tr(),
                 meta: _meta(guide),
                 faceState: null,
                 trailing: AppGlyph(
@@ -115,13 +112,14 @@ String featureGuideLabelKey(FeatureGuide guide) => switch (guide) {
   FeatureGuide.settings => LocaleKeys.feature_guides_guide_settings,
 };
 
-/// The translation key for the one line saying what a guide covers.
-/// Exhaustive for the same reason as [featureGuideLabelKey].
-String featureGuideDescriptionKey(FeatureGuide guide) => switch (guide) {
+/// The translation key for the one line saying what a guide covers, or null
+/// where the name says it. Exhaustive for the same reason as
+/// [featureGuideLabelKey].
+String? featureGuideDescriptionKey(FeatureGuide guide) => switch (guide) {
   FeatureGuide.home => LocaleKeys.feature_guides_guide_home_sub,
   FeatureGuide.search => LocaleKeys.feature_guides_guide_search_sub,
   FeatureGuide.createTopic => LocaleKeys.feature_guides_guide_create_topic_sub,
   FeatureGuide.topic => LocaleKeys.feature_guides_guide_topic_sub,
-  FeatureGuide.history => LocaleKeys.feature_guides_guide_history_sub,
+  FeatureGuide.history => null,
   FeatureGuide.settings => LocaleKeys.feature_guides_guide_settings_sub,
 };

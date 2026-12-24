@@ -126,8 +126,12 @@ class ProofCard extends StatefulWidget {
     required this.log,
     required this.weeklyCheck,
     this.now = DateTime.now,
+    this.isTight = false,
     super.key,
   });
+
+  /// Less room inside the card, for a short display.
+  final bool isTight;
 
   final ProofLog log;
 
@@ -253,13 +257,13 @@ class _ProofCardState extends State<ProofCard>
           // 6 less below than the 18 it was: the weekly check row adds it
           // back (`weeklyCheckCardGive`), so a button in it has room for a
           // 48 tap box.
-          padding: const EdgeInsets.fromLTRB(20, 18, 20, 12),
+          padding: EdgeInsets.fromLTRB(20, widget.isTight ? 12 : 18, 20, 12),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             mainAxisSize: MainAxisSize.min,
             children: [
               header,
-              const SizedBox(height: 14),
+              SizedBox(height: widget.isTight ? 10 : 14),
               AnimatedBuilder(
                 animation: _fill,
                 builder: (context, _) => _ProofDots(
@@ -267,7 +271,7 @@ class _ProofCardState extends State<ProofCard>
                   elapsed: AppDurations.slow * _fill.value,
                 ),
               ),
-              const SizedBox(height: 16),
+              SizedBox(height: widget.isTight ? 10 : 16),
               DecoratedBox(
                 decoration: BoxDecoration(
                   border: Border(top: BorderSide(color: colors.panelLine)),

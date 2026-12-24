@@ -388,10 +388,6 @@ const Map<String, DeviceKeys> deviceVariantKeys = {
     tablet: LocaleKeys.settings_server_stage_disconnected_tablet,
     computer: LocaleKeys.settings_server_stage_disconnected_computer,
   ),
-  LocaleKeys.settings_priorities_row_subtitle: DeviceKeys(
-    ipad: LocaleKeys.settings_priorities_row_subtitle_ipad,
-    tablet: LocaleKeys.settings_priorities_row_subtitle_tablet,
-  ),
   LocaleKeys.settings_plan_selfhosted_title: DeviceKeys(
     ipad: LocaleKeys.settings_plan_selfhosted_title_ipad,
     tablet: LocaleKeys.settings_plan_selfhosted_title_tablet,
