@@ -1772,7 +1772,9 @@
       "pack_library_beep_beep": "嗶嗶嗶",
       "pack_library_game_alarm": "遊戲警報",
       "pack_library_synth_alarm": "合成警報",
-      "pack_library_short_alarm": "短警報"
+      "pack_library_short_alarm": "短警報",
+      "random_any": "隨機",
+      "random_liked": "隨機：已喜歡"
     }
   },
   "priorities": {
@@ -1826,7 +1828,16 @@
     "pack_downloaded": "已下載",
     "pack_failed": "下載失敗，請再試一次。",
     "pack_unavailable": "請從 App Store 或 Google Play 安裝 Crit Alarm，才能下載音效包。",
-    "pack_needs_newer_os": "需要 iOS 26 或更新版本。"
+    "pack_needs_newer_os": "需要 iOS 26 或更新版本。",
+    "random_header": "隨機",
+    "random_any_title": "隨機：任何音效",
+    "random_any_detail": "每次響鈴都會從下方所有音效中隨機選一個。",
+    "random_liked_title": "隨機：我喜歡的音效",
+    "random_liked_detail": "每次響鈴都會從你喜歡的音效中隨機選一個。",
+    "random_liked_empty": "請先喜歡一個音效：點一下旁邊的愛心。",
+    "random_playing": "正在播放 {name}",
+    "like_aria_label": "喜歡 {name}",
+    "unlike_aria_label": "取消喜歡 {name}"
   },
   "sound_crop": {
     "title": "裁剪音效",

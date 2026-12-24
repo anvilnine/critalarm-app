@@ -1823,7 +1823,9 @@
       "pack_library_beep_beep": "Пі-пі-пі",
       "pack_library_game_alarm": "Ігровий будильник",
       "pack_library_synth_alarm": "Синтезаторний будильник",
-      "pack_library_short_alarm": "Короткий будильник"
+      "pack_library_short_alarm": "Короткий будильник",
+      "random_any": "Випадковий",
+      "random_liked": "Випадковий: вподобані"
     }
   },
   "priorities": {
@@ -1877,7 +1879,16 @@
     "pack_downloaded": "Завантажено",
     "pack_failed": "Завантаження не завершилося. Спробуй ще раз.",
     "pack_unavailable": "Установи Crit Alarm з App Store або Google Play, щоб завантажувати набори звуків.",
-    "pack_needs_newer_os": "Потрібна iOS 26 або новіша."
+    "pack_needs_newer_os": "Потрібна iOS 26 або новіша.",
+    "random_header": "Випадковий",
+    "random_any_title": "Випадковий: будь-який звук",
+    "random_any_detail": "Щоразу інший звук, вибраний з усіх звуків нижче.",
+    "random_liked_title": "Випадковий: мої вподобані звуки",
+    "random_liked_detail": "Щоразу інший звук, вибраний із тих, що тобі сподобалися.",
+    "random_liked_empty": "Спершу вподобай якийсь звук: торкнися серця поруч із ним.",
+    "random_playing": "Грає {name}",
+    "like_aria_label": "Вподобати: {name}",
+    "unlike_aria_label": "Прибрати вподобання: {name}"
   },
   "sound_crop": {
     "title": "Обрізати звук",

@@ -1823,7 +1823,9 @@
       "pack_library_beep_beep": "Bip bip bip",
       "pack_library_game_alarm": "Alarm z gry",
       "pack_library_synth_alarm": "Alarm syntezatorowy",
-      "pack_library_short_alarm": "Krótki alarm"
+      "pack_library_short_alarm": "Krótki alarm",
+      "random_any": "Losowy",
+      "random_liked": "Losowy: ulubione"
     }
   },
   "priorities": {
@@ -1877,7 +1879,16 @@
     "pack_downloaded": "Pobrano",
     "pack_failed": "Pobieranie nie powiodło się. Spróbuj ponownie.",
     "pack_unavailable": "Zainstaluj Crit Alarm z App Store lub Google Play, aby pobierać pakiety dźwięków.",
-    "pack_needs_newer_os": "Wymaga iOS 26 lub nowszego."
+    "pack_needs_newer_os": "Wymaga iOS 26 lub nowszego.",
+    "random_header": "Losowy",
+    "random_any_title": "Losowy: dowolny dźwięk",
+    "random_any_detail": "Za każdym razem inny dźwięk, wybrany spośród wszystkich poniżej.",
+    "random_liked_title": "Losowy: moje ulubione dźwięki",
+    "random_liked_detail": "Za każdym razem inny dźwięk, wybrany spośród twoich ulubionych.",
+    "random_liked_empty": "Najpierw polub jakiś dźwięk: stuknij serce obok niego.",
+    "random_playing": "Odtwarzanie: {name}",
+    "like_aria_label": "Polub: {name}",
+    "unlike_aria_label": "Cofnij polubienie: {name}"
   },
   "sound_crop": {
     "title": "Przytnij dźwięk",

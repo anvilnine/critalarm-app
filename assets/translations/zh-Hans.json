@@ -1772,7 +1772,9 @@
       "pack_library_beep_beep": "嘀嘀嘀",
       "pack_library_game_alarm": "游戏警报",
       "pack_library_synth_alarm": "合成警报",
-      "pack_library_short_alarm": "短警报"
+      "pack_library_short_alarm": "短警报",
+      "random_any": "随机",
+      "random_liked": "随机：已喜欢"
     }
   },
   "priorities": {
@@ -1826,7 +1828,16 @@
     "pack_downloaded": "已下载",
     "pack_failed": "下载失败，请重试。",
     "pack_unavailable": "请从App Store或Google Play安装Crit Alarm，以下载声音包。",
-    "pack_needs_newer_os": "需要iOS 26或更高版本。"
+    "pack_needs_newer_os": "需要iOS 26或更高版本。",
+    "random_header": "随机",
+    "random_any_title": "随机：任意声音",
+    "random_any_detail": "每次响铃都会从下方所有声音中随机选一个。",
+    "random_liked_title": "随机：我喜欢的声音",
+    "random_liked_detail": "每次响铃都会从你喜欢的声音中随机选一个。",
+    "random_liked_empty": "请先喜欢一个声音：轻点它旁边的爱心。",
+    "random_playing": "正在播放{name}",
+    "like_aria_label": "喜欢{name}",
+    "unlike_aria_label": "取消喜欢{name}"
   },
   "sound_crop": {
     "title": "裁剪声音",

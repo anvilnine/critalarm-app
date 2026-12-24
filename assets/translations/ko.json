@@ -1772,7 +1772,9 @@
       "pack_library_beep_beep": "삐 삐 삐",
       "pack_library_game_alarm": "게임 알람",
       "pack_library_synth_alarm": "신시사이저 알람",
-      "pack_library_short_alarm": "짧은 알람"
+      "pack_library_short_alarm": "짧은 알람",
+      "random_any": "무작위",
+      "random_liked": "무작위: 좋아요"
     }
   },
   "priorities": {
@@ -1826,7 +1828,16 @@
     "pack_downloaded": "다운로드 완료",
     "pack_failed": "다운로드를 완료하지 못했어요. 다시 시도해 주세요.",
     "pack_unavailable": "사운드 팩을 받으려면 App Store나 Google Play에서 Crit Alarm을 설치해 주세요.",
-    "pack_needs_newer_os": "iOS 26 이상이 필요해요."
+    "pack_needs_newer_os": "iOS 26 이상이 필요해요.",
+    "random_header": "무작위",
+    "random_any_title": "무작위: 모든 소리",
+    "random_any_detail": "울릴 때마다 아래의 모든 소리 중 하나가 무작위로 선택돼요.",
+    "random_liked_title": "무작위: 내가 좋아요한 소리",
+    "random_liked_detail": "울릴 때마다 좋아요한 소리 중 하나가 무작위로 선택돼요.",
+    "random_liked_empty": "먼저 소리에 좋아요를 눌러 주세요. 옆에 있는 하트를 탭하면 돼요.",
+    "random_playing": "{name} 재생 중",
+    "like_aria_label": "{name} 좋아요",
+    "unlike_aria_label": "{name} 좋아요 취소"
   },
   "sound_crop": {
     "title": "소리 자르기",

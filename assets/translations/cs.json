@@ -1806,7 +1806,9 @@
       "pack_library_beep_beep": "Píp píp píp",
       "pack_library_game_alarm": "Herní alarm",
       "pack_library_synth_alarm": "Syntezátorový alarm",
-      "pack_library_short_alarm": "Krátký alarm"
+      "pack_library_short_alarm": "Krátký alarm",
+      "random_any": "Náhodný",
+      "random_liked": "Náhodný: oblíbené"
     }
   },
   "priorities": {
@@ -1860,7 +1862,16 @@
     "pack_downloaded": "Staženo",
     "pack_failed": "Stahování se nezdařilo. Zkus to znovu.",
     "pack_unavailable": "Pro stahování balíčků zvuků si nainstaluj Crit Alarm z App Storu nebo Google Play.",
-    "pack_needs_newer_os": "Vyžaduje iOS 26 nebo novější."
+    "pack_needs_newer_os": "Vyžaduje iOS 26 nebo novější.",
+    "random_header": "Náhodný",
+    "random_any_title": "Náhodný: jakýkoli zvuk",
+    "random_any_detail": "Pokaždé jiný zvuk, vybraný ze všech zvuků níže.",
+    "random_liked_title": "Náhodný: moje oblíbené zvuky",
+    "random_liked_detail": "Pokaždé jiný zvuk, vybraný z tvých oblíbených.",
+    "random_liked_empty": "Nejdřív si nějaký zvuk oblib: klepni na srdce vedle něj.",
+    "random_playing": "Hraje {name}",
+    "like_aria_label": "Přidat {name} mezi oblíbené",
+    "unlike_aria_label": "Odebrat {name} z oblíbených"
   },
   "sound_crop": {
     "title": "Oříznout zvuk",

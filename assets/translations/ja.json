@@ -1789,7 +1789,9 @@
       "pack_library_beep_beep": "ビープ、ビープ、ビープ",
       "pack_library_game_alarm": "ゲームアラーム",
       "pack_library_synth_alarm": "シンセアラーム",
-      "pack_library_short_alarm": "短いアラーム"
+      "pack_library_short_alarm": "短いアラーム",
+      "random_any": "ランダム",
+      "random_liked": "ランダム: いいね済み"
     }
   },
   "priorities": {
@@ -1843,7 +1845,16 @@
     "pack_downloaded": "ダウンロード済み",
     "pack_failed": "ダウンロードが完了しませんでした。再試行してください。",
     "pack_unavailable": "サウンドパックをダウンロードするには、App StoreまたはGoogle PlayからCrit Alarmをインストールしてください。",
-    "pack_needs_newer_os": "iOS 26以降が必要です。"
+    "pack_needs_newer_os": "iOS 26以降が必要です。",
+    "random_header": "ランダム",
+    "random_any_title": "ランダム: すべてのサウンド",
+    "random_any_detail": "鳴るたびに、下のすべてのサウンドから1つ選ばれます。",
+    "random_liked_title": "ランダム: いいねしたサウンド",
+    "random_liked_detail": "鳴るたびに、いいねしたサウンドから1つ選ばれます。",
+    "random_liked_empty": "まずサウンドにいいねしてください。横のハートをタップします。",
+    "random_playing": "{name}を再生中",
+    "like_aria_label": "{name}にいいねする",
+    "unlike_aria_label": "{name}のいいねを取り消す"
   },
   "sound_crop": {
     "title": "サウンドをトリミング",
