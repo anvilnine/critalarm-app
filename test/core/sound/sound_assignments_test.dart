@@ -140,4 +140,47 @@ void main() {
       );
     });
   });
+
+  group('the liked sounds', () {
+    const saved = SoundAssignments(
+      defaultSoundId: randomLikedSoundId,
+      perTopic: {'prod': randomAnySoundId},
+      liked: {'classic_siren', 'user_1', 'pager_beep'},
+    );
+
+    test('deleting a sound takes it out of the liked sounds', () {
+      final after = saved.withSoundDeleted(
+        'user_1',
+        fallbackSoundId: BundledSounds.fallbackId,
+      );
+      expect(after.liked, {'classic_siren', 'pager_beep'});
+      // The draws were not pointing at the sound, so they stay.
+      expect(after.defaultSoundId, randomLikedSoundId);
+      expect(after.soundIdFor('prod'), randomAnySoundId);
+    });
+
+    test('a sound that no longer ships leaves the liked sounds', () {
+      final after = saved.withRemovedSoundsReplaced(
+        BundledSounds.removedIds,
+        replacementId: BundledSounds.fallbackId,
+      );
+      expect(after.liked, {'classic_siren', 'user_1'});
+      expect(after.defaultSoundId, randomLikedSoundId);
+    });
+
+    test('a new pick keeps the liked sounds', () {
+      expect(saved.withDefault('classic_siren').liked, saved.liked);
+      expect(saved.withTopicSound('db', 'user_1').liked, saved.liked);
+      expect(saved.withTopicSound('prod', null).liked, saved.liked);
+    });
+
+    test('a like is added once and taken back, and a draw is never liked', () {
+      final liked = saved
+          .withLiked('loop_dread', isLiked: true)
+          .withLiked('loop_dread', isLiked: true)
+          .withLiked(randomAnySoundId, isLiked: true);
+      expect(liked.liked, {...saved.liked, 'loop_dread'});
+      expect(liked.withLiked('loop_dread', isLiked: false), saved);
+    });
+  });
 }

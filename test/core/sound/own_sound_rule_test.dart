@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:critalarm/core/access/feature_decision.dart';
 import 'package:critalarm/core/access/holding.dart';
 import 'package:critalarm/core/sound/bundled_sounds.dart';
@@ -177,6 +179,161 @@ void main() {
           }
         }
       }
+    });
+  });
+
+  group('a saved draw', () {
+    test('the draw from any sound rings as itself, locked or open', () {
+      const saved = SoundAssignments(
+        defaultSoundId: builtIn,
+        perTopic: {'prod': randomAnySoundId},
+      );
+      for (final locked in [true, false]) {
+        expect(rings(saved, locked: locked, topic: 'prod'), randomAnySoundId);
+      }
+    });
+
+    test('the liked draw rings as itself while open with a sound liked', () {
+      const saved = SoundAssignments(
+        defaultSoundId: randomLikedSoundId,
+        perTopic: {'prod': randomLikedSoundId},
+        liked: {builtIn},
+      );
+      expect(rings(saved, locked: false), randomLikedSoundId);
+      expect(rings(saved, locked: false, topic: 'prod'), randomLikedSoundId);
+    });
+
+    test('locked, or with nothing liked, it rings as the draw from any '
+        'sound and the saved choice stays', () {
+      const lapsed = SoundAssignments(
+        defaultSoundId: randomLikedSoundId,
+        perTopic: {'prod': randomLikedSoundId},
+        liked: {builtIn},
+      );
+      expect(rings(lapsed, locked: true), randomAnySoundId);
+      expect(rings(lapsed, locked: true, topic: 'prod'), randomAnySoundId);
+      expect(lapsed.defaultSoundId, randomLikedSoundId);
+
+      const empty = SoundAssignments(defaultSoundId: randomLikedSoundId);
+      expect(rings(empty, locked: false), randomAnySoundId);
+      expect(
+        OwnSoundRule.ringing(saved: empty, ownSoundsLocked: false).liked,
+        isEmpty,
+      );
+    });
+  });
+
+  group('the pool a draw picks from', () {
+    const all = [builtIn, 'classic_siren', pack, own, otherOwn];
+
+    List<String> pool(
+      String choice, {
+      Set<String> liked = const {},
+      bool ownLocked = false,
+      bool likedLocked = false,
+    }) => RandomSoundRule.pool(
+      choiceId: choice,
+      soundIds: all,
+      liked: liked,
+      ownSoundsLocked: ownLocked,
+      likedLocked: likedLocked,
+    );
+
+    test('any sound: every sound, without own sounds while locked', () {
+      expect(pool(randomAnySoundId), all);
+      expect(
+        pool(randomAnySoundId, ownLocked: true),
+        [builtIn, 'classic_siren', pack],
+      );
+    });
+
+    test('liked: only the liked sounds the phone still has', () {
+      expect(
+        pool(randomLikedSoundId, liked: {pack, own, 'user_gone'}),
+        [pack, own],
+      );
+    });
+
+    test('liked: a locked own sound is left out even when it is liked', () {
+      expect(
+        pool(randomLikedSoundId, liked: {pack, own}, ownLocked: true),
+        [pack],
+      );
+    });
+
+    test('liked falls back to any sound: locked, nothing liked, or no '
+        'liked sound left to draw', () {
+      expect(
+        pool(
+          randomLikedSoundId,
+          liked: {pack},
+          ownLocked: true,
+          likedLocked: true,
+        ),
+        [builtIn, 'classic_siren', pack],
+      );
+      expect(pool(randomLikedSoundId), all);
+      expect(pool(randomLikedSoundId, liked: {'user_gone'}), all);
+      // The only liked sound is an own one, and own sounds are locked.
+      expect(
+        pool(randomLikedSoundId, liked: {own}, ownLocked: true),
+        [builtIn, 'classic_siren', pack],
+      );
+    });
+
+    test('a draw is never in a pool', () {
+      expect(
+        RandomSoundRule.pool(
+          choiceId: randomAnySoundId,
+          soundIds: [randomAnySoundId, randomLikedSoundId, builtIn],
+          liked: const {randomAnySoundId},
+          ownSoundsLocked: false,
+          likedLocked: false,
+        ),
+        [builtIn],
+      );
+    });
+  });
+
+  group('one draw', () {
+    test('never the sound drawn last while the pool holds another', () {
+      for (var seed = 0; seed < 50; seed++) {
+        final random = Random(seed);
+        var last = builtIn;
+        for (var i = 0; i < 20; i++) {
+          final next = RandomSoundRule.draw(
+            pool: const [builtIn, pack],
+            random: random,
+            lastId: last,
+          );
+          expect(next, isNot(last), reason: 'seed $seed draw $i');
+          last = next!;
+        }
+      }
+    });
+
+    test('every sound of the pool can be drawn', () {
+      final random = Random(7);
+      final drawn = {
+        for (var i = 0; i < 200; i++)
+          RandomSoundRule.draw(
+            pool: const [builtIn, pack, own],
+            random: random,
+          ),
+      };
+      expect(drawn, {builtIn, pack, own});
+    });
+
+    test('a pool of one draws it again, and an empty pool draws nothing', () {
+      expect(
+        RandomSoundRule.draw(
+          pool: const [builtIn],
+          random: Random(1),
+          lastId: builtIn,
+        ),
+        builtIn,
+      );
+      expect(RandomSoundRule.draw(pool: const [], random: Random(1)), isNull);
     });
   });
 }
