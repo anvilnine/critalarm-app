@@ -131,6 +131,9 @@ class _TopicPassStackState extends State<TopicPassStack> {
   bool _holdsRingingSound() {
     final known = {
       for (final sound in [..._builtIn, ..._userSounds]) sound.id,
+      // A draw is a choice with a name and no file.
+      randomAnySoundId,
+      randomLikedSoundId,
     };
     return known.containsAll({
       _assignments.soundIdFor(widget.topicName),
@@ -196,7 +199,8 @@ class _TopicPassStackState extends State<TopicPassStack> {
   /// The loudness of [sound] if it is known. Asks for it once if it is not,
   /// and redraws when it arrives.
   List<double>? _peaksOf(AlarmSound? sound) {
-    if (sound == null) return null;
+    // A draw has no wave of its own.
+    if (sound == null || isRandomSoundId(sound.id)) return null;
     final own = sound.peaks;
     if (own != null && own.isNotEmpty) return own;
     final cache = getIt<SoundPeaksCache>();
@@ -291,7 +295,10 @@ class _TopicPassStackState extends State<TopicPassStack> {
       assignments: _assignments,
       builtInSounds: _builtIn,
       userSounds: _userSounds,
-      otherSounds: _otherSounds,
+      otherSounds: [
+        ...randomSoundEntries(nameOf: _nameOfSound),
+        ..._otherSounds,
+      ],
       ownSoundsLocked: ownSoundsLockedBy(
         getIt<FeatureAccess>().decide(AppFeature.ownSounds),
       ),

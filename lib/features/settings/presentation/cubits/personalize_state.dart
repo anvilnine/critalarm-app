@@ -11,6 +11,7 @@ class PersonalizeState {
     this.userSounds = const [],
     this.otherSounds = const [],
     this.defaultSoundId = '',
+    this.liked = const {},
     this.playingSoundId,
     this.tried,
   });
@@ -23,8 +24,12 @@ class PersonalizeState {
   /// The sounds the user brought in, oldest first.
   final List<AlarmSound> userSounds;
 
-  /// Downloaded pack sounds, which can be the default too.
+  /// What else can be the default: the two draws, then the downloaded
+  /// pack sounds.
   final List<AlarmSound> otherSounds;
+
+  /// The ids of the liked sounds.
+  final Set<String> liked;
 
   /// The saved default: what really rings.
   final String defaultSoundId;
@@ -41,6 +46,7 @@ class PersonalizeState {
     builtIn: builtIn,
     userSounds: userSounds,
     others: otherSounds,
+    liked: liked,
     defaultId: defaultSoundId,
     ownSoundsLocked: ownSoundsLocked,
   );
@@ -68,6 +74,7 @@ class PersonalizeState {
     List<AlarmSound>? userSounds,
     List<AlarmSound>? otherSounds,
     String? defaultSoundId,
+    Set<String>? liked,
     String? playingSoundId,
     bool clearPlaying = false,
     PersonalizeTry? tried,
@@ -78,6 +85,7 @@ class PersonalizeState {
     userSounds: userSounds ?? this.userSounds,
     otherSounds: otherSounds ?? this.otherSounds,
     defaultSoundId: defaultSoundId ?? this.defaultSoundId,
+    liked: liked ?? this.liked,
     playingSoundId: clearPlaying ? null : playingSoundId ?? this.playingSoundId,
     tried: clearTried ? null : tried ?? this.tried,
   );

@@ -3,6 +3,8 @@ import 'package:critalarm/core/access/feature_decision.dart';
 import 'package:critalarm/core/access/holding.dart';
 import 'package:critalarm/core/sound/alarm_sound.dart';
 import 'package:critalarm/core/sound/bundled_sounds.dart';
+import 'package:critalarm/core/sound/own_sound_rule.dart';
+import 'package:critalarm/core/sound/sound_assignments.dart';
 import 'package:critalarm/features/settings/domain/personalize/personalize_rules.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -168,6 +170,43 @@ void main() {
         isFalse,
       );
       expect(tryStillStands(null, const {}), isFalse);
+    });
+  });
+
+  group('a draw saved as the default', () {
+    SoundStrip stripOf(
+      String defaultId, {
+      Set<String> liked = const {},
+      bool locked = false,
+    }) => soundStripFor(
+      builtIn: builtIn,
+      userSounds: own,
+      others: randomSoundEntries(),
+      liked: liked,
+      defaultId: defaultId,
+      ownSoundsLocked: locked,
+    );
+
+    test('shows as the draw, never as a missing sound, and takes no slot '
+        'from the built-in sounds', () {
+      final s = stripOf(randomAnySoundId);
+      expect(s.current?.id, randomAnySoundId);
+      expect(s.builtIns, hasLength(3));
+      expect(s.currentIsOwn, isFalse);
+    });
+
+    test('the liked draw shows as itself while it can draw', () {
+      final s = stripOf(randomLikedSoundId, liked: {'a'});
+      expect(s.current?.id, randomLikedSoundId);
+    });
+
+    test('the liked draw shows as the draw from any sound while locked or '
+        'with nothing liked', () {
+      expect(
+        stripOf(randomLikedSoundId, liked: {'a'}, locked: true).current?.id,
+        randomAnySoundId,
+      );
+      expect(stripOf(randomLikedSoundId).current?.id, randomAnySoundId);
     });
   });
 }
