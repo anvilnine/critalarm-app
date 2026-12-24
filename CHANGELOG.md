@@ -1,6 +1,10 @@
 # Changelog
 User-facing changes to the Crit Alarm app. Versions match `version:` in `pubspec.yaml`. Entries are added with cider (`make log`), one line each. Rules: `AGENTS.md`, Changelogs. Changes only developers notice go in `dev-notes/CHANGELOG.md`.
 
+## Unreleased
+### Fixed
+- The emergency alarm sounds loop with no gap of silence, when an alarm rings and when you play one on the sound page. On Android the sound page loops every sound the way the alarm rings it.
+
 ## 1.2.0+20 - 2026-12-23
 ### Added
 - Will it wake me now says when the app runs in a work profile, and that alarms still ring there.
