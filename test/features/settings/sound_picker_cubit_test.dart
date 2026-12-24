@@ -845,9 +845,13 @@ void main() {
       await cubit.previewRandom(randomAnySoundId);
       expect(cubit.state.randomPreviewId, randomAnySoundId);
 
-      await cubit.togglePreview(cubit.state.bundled.last);
+      // A row other than the one the draw landed on: that one would stop.
+      final other = cubit.state.bundled.firstWhere(
+        (s) => s.id != cubit.state.previewingSoundId,
+      );
+      await cubit.togglePreview(other);
       expect(cubit.state.randomPreviewId, isNull);
-      expect(cubit.state.previewingSoundId, cubit.state.bundled.last.id);
+      expect(cubit.state.previewingSoundId, other.id);
     });
 
     test('deleting a liked own sound takes the like with it', () async {
