@@ -1186,27 +1186,68 @@ enum SoundLibrary {
     return URL(fileURLWithPath: path)
   }
 
+  /// Raised when the bundled sounds must be converted again on phones that
+  /// already hold them. 2: the silent padding at the two ends is cut.
+  static let bundledCafRevision = 2
+  private static let bundledCafRevisionKey = "sound.bundled_caf_revision"
+
   /// Copies the bundled sounds into `Library/Sounds` as caf.
   ///
-  /// Cheap to call on every launch: a file already there is left alone.
+  /// Cheap to call on every launch: a file already there is left alone,
+  /// unless it was written before [bundledCafRevision]. Then every bundled
+  /// sound is converted once more.
   @discardableResult
   static func prepare(assets: [String]) -> Bool {
     guard let directory = soundsDirectory else { return false }
+    let defaults = UserDefaults.standard
+    let redo = defaults.integer(forKey: bundledCafRevisionKey) < bundledCafRevision
     var allDone = true
     for asset in assets {
       let name = (asset as NSString).lastPathComponent
       let id = (name as NSString).deletingPathExtension
       let destination = directory.appendingPathComponent("\(id).caf")
-      if FileManager.default.fileExists(atPath: destination.path) { continue }
+      let exists = FileManager.default.fileExists(atPath: destination.path)
+      if exists && !redo { continue }
+      // Written beside the caf and moved over it, so a conversion that
+      // fails leaves the old caf to ring.
+      let fresh = directory.appendingPathComponent("\(id).new.caf")
       guard let source = bundleURL(forFlutterAsset: asset),
-            convertToCAF(source: source, destination: destination) else {
+            convertToCAF(source: source, destination: fresh, trimPadding: true),
+            install(fresh, over: destination, exists: exists) else {
         NSLog("CritAlarmSound: prepare_failed asset=%@", asset)
+        try? FileManager.default.removeItem(at: fresh)
         allDone = false
         continue
       }
     }
-    NSLog("CritAlarmSound: prepared count=%d ok=%@", assets.count, "\(allDone)")
+    if redo && allDone && !assets.isEmpty {
+      defaults.set(bundledCafRevision, forKey: bundledCafRevisionKey)
+    }
+    NSLog("CritAlarmSound: prepared count=%d ok=%@ redo=%@", assets.count, "\(allDone)", "\(redo)")
     return allDone
+  }
+
+  private static func install(_ fresh: URL, over destination: URL, exists: Bool) -> Bool {
+    do {
+      if exists {
+        _ = try FileManager.default.replaceItemAt(destination, withItemAt: fresh)
+      } else {
+        try FileManager.default.moveItem(at: fresh, to: destination)
+      }
+      return true
+    } catch {
+      NSLog("CritAlarmSound: install_failed path=%@ error=%@", destination.path, "\(error)")
+      return false
+    }
+  }
+
+  /// The caf [prepare] made for a bundled [asset], nil when it is not there.
+  static func preparedURL(forFlutterAsset asset: String) -> URL? {
+    let name = (asset as NSString).lastPathComponent
+    let id = (name as NSString).deletingPathExtension
+    guard let caf = soundsDirectory?.appendingPathComponent("\(id).caf"),
+          FileManager.default.fileExists(atPath: caf.path) else { return nil }
+    return caf
   }
 
   /// Decodes anything AVFoundation can read and writes 16-bit mono PCM in a
@@ -1217,11 +1258,17 @@ enum SoundLibrary {
   /// decoded source: no MP3 encoder delay or padding, no AAC priming. A file
   /// `AVAudioFile` cannot read goes through AVAssetReader instead, which
   /// keeps whatever priming and padding the source carries.
-  static func convertToCAF(source: URL, destination: URL, range: CMTimeRange? = nil) -> Bool {
+  ///
+  /// [trimPadding] is for bundled sounds: it leaves out the silent padding
+  /// at the two ends, so the sound loops with no hole.
+  static func convertToCAF(
+    source: URL, destination: URL, range: CMTimeRange? = nil, trimPadding: Bool = false
+  ) -> Bool {
     if GaplessCaf.convert(
       source: source, destination: destination,
       start: range.map { CMTimeGetSeconds($0.start) },
-      end: range.map { CMTimeGetSeconds($0.end) }
+      end: range.map { CMTimeGetSeconds($0.end) },
+      trimPadding: trimPadding
     ) {
       return true
     }
@@ -1735,13 +1782,17 @@ extension AppDelegate {
       case "startPreview":
         guard let path = args["path"] as? String else { result(false); return }
         let isAsset = args["is_asset"] as? Bool ?? false
+        let loop = args["loop"] as? Bool ?? false
+        // A looping preview of a bundled sound plays the caf the alarm
+        // rings, so the picker has the same seam. The file in the bundle is
+        // the fallback, and its loop has a gap at every wrap.
         let url = isAsset
-          ? SoundLibrary.bundleURL(forFlutterAsset: path)
+          ? (loop ? SoundLibrary.preparedURL(forFlutterAsset: path) : nil)
+            ?? SoundLibrary.bundleURL(forFlutterAsset: path)
           : SoundLibrary.localURL(forStoredPath: path)
         guard let url else { result(false); return }
         let from = (args["start_ms"] as? Int).map { TimeInterval($0) / 1000 }
         let to = (args["end_ms"] as? Int).map { TimeInterval($0) / 1000 }
-        let loop = args["loop"] as? Bool ?? false
         result(SoundPreviewPlayer.shared.start(url: url, path: path, from: from, to: to, loop: loop))
       case "stopPreview":
         SoundPreviewPlayer.shared.stop()
