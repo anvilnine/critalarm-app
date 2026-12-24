@@ -1,6 +1,10 @@
 # Dev notes
 Changes developers need to know about: new tokens and components, prefs keys, build flags, tooling, tests, refactors and small UI polish too minor for the user changelog. Added with cider (`make devlog`), one line each. Versions match the app's `pubspec.yaml`. This repo is public: no prices, keys, task numbers or planning links.
 
+## Unreleased
+### Added
+- Sound choices can be the reserved ids random\_any and random\_liked, the liked sounds are the prefs key alarm\_sound\_liked, and alarm\_sound\_liked\_locked is written with alarm\_sound\_own\_locked. RandomSoundRule draws the preview, GlyphType has heart and heartFilled, and capture\_pass\_sound.dart has a random part.
+
 ## 1.2.0+20 - 2026-12-23
 ### Added
 - Firebase In-App Messaging campaigns draw with Crit Alarm's own widgets through fiam\_custom\_display (lib/features/in\_app\_messages/), on the Play and App Store phone builds only. Fetching follows the analytics switch, stays off in debug and desk builds, and is held while an alarm is under way, during onboarding and on the paywall. Custom data picks a layout (`layout: sheet`, `layout: survey`) and a picture drawn in the app (`art`). The debug /gallery route shows seven sample campaigns.
