@@ -31,6 +31,7 @@ Map<String, Object> accountDataFor(String accountId) {
     'alarm_style_open_when_last_sure': tag,
     // The own sounds lock.
     'alarm_sound_own_locked': false,
+    'alarm_sound_liked_locked': false,
     'alarm_sound_own_locked_for': tag,
     ...ownSounds,
   };
@@ -76,6 +77,7 @@ const _accountKeys = [
   'alarm_style_default',
   'alarm_style_open_when_last_sure',
   'alarm_sound_own_locked',
+  'alarm_sound_liked_locked',
   'alarm_sound_own_locked_for',
 ];
 
@@ -92,7 +94,7 @@ void expectAccountDataGone(SharedPreferences prefs) =>
     expect(accountKeysLeft(prefs), isEmpty);
 
 void expectAccountDataKept(SharedPreferences prefs) =>
-    expect(accountKeysLeft(prefs), hasLength(14));
+    expect(accountKeysLeft(prefs), hasLength(15));
 
 void expectOwnSoundsKept(SharedPreferences prefs) {
   for (final MapEntry(:key, :value) in ownSounds.entries) {
