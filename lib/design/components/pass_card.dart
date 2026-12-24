@@ -693,7 +693,8 @@ class _AppPassCardState extends State<AppPassCard> {
   }
 }
 
-/// The 1 point line along a card's top edge, following its rounded corners.
+/// The 1 point line along a card's top edge. It follows the rounded corners
+/// and fades to nothing through them, so it never stops at a hard end.
 class _TopEdgePainter extends CustomPainter {
   const _TopEdgePainter(this.color);
 
@@ -713,12 +714,17 @@ class _TopEdgePainter extends CustomPainter {
         Offset(size.width - 0.5, kPassCardRadius),
         radius: const Radius.circular(r),
       );
+    final clear = color.withValues(alpha: 0);
+    final corner = (kPassCardRadius / size.width).clamp(0.0, 0.5);
     canvas.drawPath(
       path,
       Paint()
         ..style = PaintingStyle.stroke
         ..strokeWidth = 1
-        ..color = color,
+        ..shader = LinearGradient(
+          colors: [clear, color, color, clear],
+          stops: [0, corner, 1 - corner, 1],
+        ).createShader(Offset.zero & size),
     );
   }
 
