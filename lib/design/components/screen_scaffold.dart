@@ -212,7 +212,7 @@ class AppScreenScaffold extends StatefulWidget {
 
   /// How far a row takes to fade out as it goes under a bar on a large
   /// window.
-  static const double barMaskEdge = 14;
+  static const double barMaskEdge = 10;
 
   /// Height of the top bar itself, before the status bar inset.
   static const double topBarHeight = 56;
@@ -740,7 +740,9 @@ class _AppScreenScaffoldState extends State<AppScreenScaffold> {
               child: _BarMask(
                 underTop: _scrolledUnderTop,
                 underBottom: _underBottomBar,
-                topBar: hasTopBacking ? backedTop : 0,
+                // A little past the bar, so a row is gone before it
+                // reaches the title. The body starts lower than this.
+                topBar: hasTopBacking ? backedTop + 4 : 0,
                 bottomBar: masksBottom && widget.bottomBar != null
                     ? padding.bottom +
                           tabBarRoom +

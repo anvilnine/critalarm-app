@@ -780,8 +780,6 @@
     "meta_open": "Ringing {duration}.",
     "detail_empty_title": "No incident selected",
     "detail_empty_body": "Pick an incident to see its details.",
-    "detail_started_label": "Started",
-    "detail_ring_label": "Rang for",
     "filter_title": "Filter history",
     "filter_state_header": "State",
     "filter_state_all": "All",

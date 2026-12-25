@@ -444,6 +444,10 @@ GoRouter buildRouter({String initialLocation = '/'}) => GoRouter(
                     );
                   },
                   routes: [
+                    // The pages under a topic are opaque: on a wide window a
+                    // link opens them over the hand-off page, which leaves
+                    // Home and its pane drawn behind them.
+                    //
                     // The topic screen shows only the newest message so its
                     // acknowledge button stays on screen. The rest are here.
                     GoRoute(
@@ -453,6 +457,7 @@ GoRouter buildRouter({String initialLocation = '/'}) => GoRouter(
                         final name = state.pathParameters['name'] ?? '';
                         return AmbientPage(
                           key: state.pageKey,
+                          opaque: true,
                           child: TopicMessagesScreen(topicName: name),
                         );
                       },
@@ -467,6 +472,7 @@ GoRouter buildRouter({String initialLocation = '/'}) => GoRouter(
                         final name = state.pathParameters['name'] ?? '';
                         return AmbientPage(
                           key: state.pageKey,
+                          opaque: true,
                           child: TopicTokensScreen(
                             topicName: name,
                             startCurlFlow:
@@ -482,6 +488,7 @@ GoRouter buildRouter({String initialLocation = '/'}) => GoRouter(
                         final name = state.pathParameters['name'] ?? '';
                         return AmbientPage(
                           key: state.pageKey,
+                          opaque: true,
                           child: SoundPickerScreen(topicName: name),
                         );
                       },
@@ -526,6 +533,7 @@ GoRouter buildRouter({String initialLocation = '/'}) => GoRouter(
                         final name = state.pathParameters['name'] ?? '';
                         return AmbientPage(
                           key: state.pageKey,
+                          opaque: true,
                           child: TopicMessagesScreen(topicName: name),
                         );
                       },
@@ -537,6 +545,7 @@ GoRouter buildRouter({String initialLocation = '/'}) => GoRouter(
                         final name = state.pathParameters['name'] ?? '';
                         return AmbientPage(
                           key: state.pageKey,
+                          opaque: true,
                           child: TopicTokensScreen(
                             topicName: name,
                             startCurlFlow:
@@ -552,6 +561,7 @@ GoRouter buildRouter({String initialLocation = '/'}) => GoRouter(
                         final name = state.pathParameters['name'] ?? '';
                         return AmbientPage(
                           key: state.pageKey,
+                          opaque: true,
                           child: SoundPickerScreen(topicName: name),
                         );
                       },

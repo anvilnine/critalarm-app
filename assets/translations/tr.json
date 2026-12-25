@@ -780,8 +780,6 @@
     "meta_open": "{duration} süredir çalıyor.",
     "detail_empty_title": "Olay seçilmedi",
     "detail_empty_body": "Ayrıntıları görmek için bir olay seç.",
-    "detail_started_label": "Başlangıç",
-    "detail_ring_label": "Çalma süresi",
     "filter_title": "Alarm geçmişini filtrele",
     "filter_state_header": "Durum",
     "filter_state_all": "Tümü",

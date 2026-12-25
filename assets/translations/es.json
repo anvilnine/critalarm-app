@@ -780,8 +780,6 @@
     "meta_open": "Sonando {duration}.",
     "detail_empty_title": "Ningún incidente seleccionado",
     "detail_empty_body": "Elige un incidente para ver sus detalles.",
-    "detail_started_label": "Inicio",
-    "detail_ring_label": "Sonó durante",
     "filter_title": "Filtrar historial",
     "filter_state_header": "Estado",
     "filter_state_all": "Todas",

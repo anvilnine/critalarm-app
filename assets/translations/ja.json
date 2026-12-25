@@ -780,8 +780,6 @@
     "meta_open": "{duration}鳴動中。",
     "detail_empty_title": "インシデント未選択",
     "detail_empty_body": "インシデントを選ぶと詳細が表示されます。",
-    "detail_started_label": "開始",
-    "detail_ring_label": "鳴動時間",
     "filter_title": "アラーム履歴を絞り込み",
     "filter_state_header": "状態",
     "filter_state_all": "すべて",

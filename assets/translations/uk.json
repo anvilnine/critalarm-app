@@ -782,8 +782,6 @@
     "meta_open": "Дзвонить {duration}.",
     "detail_empty_title": "Інцидент не вибрано",
     "detail_empty_body": "Вибери інцидент, щоб переглянути деталі.",
-    "detail_started_label": "Початок",
-    "detail_ring_label": "Дзвонив",
     "filter_title": "Фільтр історії",
     "filter_state_header": "Стан",
     "filter_state_all": "Усі",

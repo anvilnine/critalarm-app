@@ -779,8 +779,6 @@
     "meta_open": "已響鈴 {duration}。",
     "detail_empty_title": "未選擇事件",
     "detail_empty_body": "選擇事件以查看詳細資訊。",
-    "detail_started_label": "開始時間",
-    "detail_ring_label": "響鈴時間",
     "filter_title": "篩選警報紀錄",
     "filter_state_header": "狀態",
     "filter_state_all": "全部",
