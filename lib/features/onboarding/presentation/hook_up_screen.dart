@@ -6,6 +6,7 @@ import 'package:critalarm/core/alarm/ring_claim.dart';
 import 'package:critalarm/core/api/network_failure_message.dart';
 import 'package:critalarm/core/push/push_deep_link.dart';
 import 'package:critalarm/design/design.dart';
+import 'package:critalarm/design/size_class.dart';
 import 'package:critalarm/features/onboarding/domain/flow/developer_onboarding.dart';
 import 'package:critalarm/features/onboarding/domain/flow/onboarding_flow.dart';
 import 'package:critalarm/features/onboarding/domain/hook_up_waiting_line.dart';
@@ -250,6 +251,15 @@ class _HookUpViewState extends State<_HookUpView> with WidgetsBindingObserver {
               textScale: textScale,
               viewportHeight: MediaQuery.sizeOf(context).height,
             );
+        final window = MediaQuery.sizeOf(context);
+        final isSideBySide =
+            state.phase == HookUpPhase.ready &&
+            !_usesSteps(state) &&
+            hookUpIsSideBySide(
+              textScale: textScale,
+              width: window.width,
+              height: window.height,
+            );
         // The one ask in setup: a row, no sheet, nothing held.
         final analyticsRow = AppToggleRow(
           title: LocaleKeys.onboarding_hook_up_analytics_title.tr(),
@@ -277,6 +287,13 @@ class _HookUpViewState extends State<_HookUpView> with WidgetsBindingObserver {
           // button, so both get a solid backing in the canvas colour.
           barBacking: context.appColors.canvas,
           hasTabBar: false,
+          // One column is as wide as the pinned block under it, so the
+          // command and the rows below it share their edges.
+          contentMaxWidth: isSideBySide
+              ? hookUpSideBySideMaxWidth
+              : AppSize.of(context).isCompact
+              ? AppSize.contentMaxWidth
+              : AppSize.actionMaxWidth + 2 * Spacing.s5,
           topBar: AppTopBar(
             title: setupTopBarTitle(context),
             leading: context.canPop()
@@ -292,11 +309,11 @@ class _HookUpViewState extends State<_HookUpView> with WidgetsBindingObserver {
           bottomBar: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              if (pinsSwitch) ...[
+              if (pinsSwitch && !isSideBySide) ...[
                 analyticsRow,
                 const SizedBox(height: Spacing.s2),
               ],
-              if (showsRow && pinsRow) ...[
+              if (showsRow && pinsRow && !isSideBySide) ...[
                 waitingRow(
                   // Waiting, the row is a face, one line and the empty
                   // tick. The second line is the proof, so it shows once
@@ -326,12 +343,29 @@ class _HookUpViewState extends State<_HookUpView> with WidgetsBindingObserver {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    _top(context, state, cubit),
-                    if (showsRow && !pinsRow) ...[
+                    if (isSideBySide)
+                      _ready(
+                        context,
+                        state,
+                        // Beside the command there is room for both rows, so
+                        // only the button is pinned.
+                        beside: [
+                          if (showsRow) ...[
+                            waitingRow(
+                              isCompact: !state.isFirstMessageReceived,
+                            ),
+                            const SizedBox(height: Spacing.s2),
+                          ],
+                          analyticsRow,
+                        ],
+                      )
+                    else
+                      _top(context, state, cubit),
+                    if (showsRow && !pinsRow && !isSideBySide) ...[
                       const SizedBox(height: Spacing.s5),
                       waitingRow(isCompact: !state.isFirstMessageReceived),
                     ],
-                    if (!pinsSwitch) ...[
+                    if (!pinsSwitch && !isSideBySide) ...[
                       const SizedBox(height: Spacing.s5),
                       analyticsRow,
                     ],
@@ -413,12 +447,6 @@ class _HookUpViewState extends State<_HookUpView> with WidgetsBindingObserver {
     ),
   );
 
-  /// Gone in a short window, so the analytics switch is not under the
-  /// pinned button.
-  Widget _face(FaceState face) => setupStageGivesWayOf(context)
-      ? const SizedBox.shrink()
-      : Center(child: SetupFace(state: face));
-
   /// A problem: the face, then one card with what is wrong and, where
   /// there is one, the thing to do about it.
   Widget _problem(
@@ -440,7 +468,13 @@ class _HookUpViewState extends State<_HookUpView> with WidgetsBindingObserver {
     onAction: onTryAgain,
   );
 
-  Widget _ready(BuildContext context, HookUpState state) {
+  /// With [beside] the words and those rows go in one column and the command
+  /// in the other. See [hookUpIsSideBySide].
+  Widget _ready(
+    BuildContext context,
+    HookUpState state, {
+    List<Widget>? beside,
+  }) {
     final colors = context.appColors;
     final serverUrl = state.serverUrl ?? '';
     final topic = state.topicName ?? '';
@@ -554,20 +588,22 @@ class _HookUpViewState extends State<_HookUpView> with WidgetsBindingObserver {
     // and the curl line second. Everything else pastes the line.
     final toolFirst = snippet is ToolSnippetFields;
 
-    return Column(
+    // Handing over the line. When the message lands the face realizes it for
+    // a beat, then settles. The row below does the waiting.
+    final faceState = !state.isFirstMessageReceived
+        ? FaceState.proud
+        : _isRealizing
+        ? FaceState.realization
+        : FaceState.love;
+    final showsFace = beside != null || !setupStageGivesWayOf(context);
+    final words = Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        // Handing over the line. When the message lands the face realizes
-        // it for a beat, then settles. The row below does the waiting.
-        _face(
-          !state.isFirstMessageReceived
-              ? FaceState.proud
-              : _isRealizing
-              ? FaceState.realization
-              : FaceState.love,
-        ),
-        if (!setupStageGivesWayOf(context)) const SizedBox(height: Spacing.s4),
+        if (showsFace) ...[
+          Center(child: SetupFace(state: faceState)),
+          const SizedBox(height: Spacing.s4),
+        ],
         AppFittedTitle(
           LocaleKeys.onboarding_hook_up_title.tr(),
           minFontSize: setupTitleMinFontSize,
@@ -580,6 +616,13 @@ class _HookUpViewState extends State<_HookUpView> with WidgetsBindingObserver {
           style: AppTypography.body(colors.onCanvasMuted),
         ),
         const SizedBox(height: Spacing.s5),
+        ...?beside,
+      ],
+    );
+    final commands = Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
         if (tool != null && toolFirst) ...[
           tool,
           const SizedBox(height: Spacing.s5),
@@ -589,6 +632,20 @@ class _HookUpViewState extends State<_HookUpView> with WidgetsBindingObserver {
           const SizedBox(height: Spacing.s5),
           tool,
         ],
+      ],
+    );
+    if (beside == null) {
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [words, commands],
+      );
+    }
+    return Row(
+      children: [
+        Expanded(child: words),
+        const SizedBox(width: Spacing.s5),
+        Expanded(child: commands),
       ],
     );
   }

@@ -89,6 +89,13 @@ const List<CaptureRoute> remainingScreenRoutes = [
   ('duo_onb_test', '/onboarding/test', FaceState.calm, null),
   ('duo_onb_widgets', '/onboarding/widgets', FaceState.calm, null),
   ('duo_onb_hook_up', '/onboarding/hook-up', FaceState.calm, null),
+  // The same step with a line to hand over.
+  (
+    'onb_hook_up_ready',
+    '/onboarding/hook-up?demo=true&show=ready',
+    FaceState.calm,
+    null,
+  ),
   ('duo_ask_permissions', '/permissions/ask', FaceState.calm, null),
   // Topic pages.
   (

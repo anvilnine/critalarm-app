@@ -72,11 +72,16 @@ class TopicPassStack extends StatefulWidget {
   const TopicPassStack({
     required this.topicName,
     this.isExample = false,
+    this.handoff,
     super.key,
   });
 
   final String topicName;
   final bool isExample;
+
+  /// A handoff of the caller's, so what sits under the stack can move with
+  /// its cards. Null keeps the stack's own.
+  final PassHandoff? handoff;
 
   @override
   State<TopicPassStack> createState() => _TopicPassStackState();
@@ -331,6 +336,7 @@ class _TopicPassStackState extends State<TopicPassStack> {
       type: MaterialType.transparency,
       child: AppPassBands(
         groupLabel: groupLabel,
+        handoff: widget.handoff,
         isLoose: true,
         cards: [
           for (final item in summary.cards)

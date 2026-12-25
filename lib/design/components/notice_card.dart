@@ -51,7 +51,7 @@ class AppCreamCard extends StatelessWidget {
   final VoidCallback onAction;
 
   /// True draws the ink stroke, for a card on the white sheet. Its corners
-  /// then follow the sheet's, set [AppInboxSheet.cardInset] inside its rows.
+  /// then follow the sheet's, the way a row's do.
   final bool isOnSheet;
 
   /// Puts the card away. Null draws no cross.
@@ -150,7 +150,12 @@ class AppCreamCard extends StatelessWidget {
                 ),
                 // The pill's box reaches 6 above it: 6 of the 12 gap.
                 const SizedBox(height: Spacing.s3 - 6),
-                pill(isFullWidth: true),
+                // The card gave up 14 of its right padding for the cross. The
+                // pill takes it back, so it has the same room on both sides.
+                Padding(
+                  padding: EdgeInsets.only(right: hasCross ? 14 : 0),
+                  child: pill(isFullWidth: true),
+                ),
               ],
             ),
           );
@@ -183,7 +188,7 @@ class AppCreamCard extends StatelessWidget {
         ? AppHighlightCard(
             tone: AppHighlightTone.choice,
             padding: padding,
-            radius: AppInboxSheet.cardRadius,
+            radius: AppInboxSheet.rowRadius,
             child: content,
           )
         : DecoratedBox(

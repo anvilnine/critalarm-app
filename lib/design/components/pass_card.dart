@@ -279,11 +279,18 @@ class PassCardBand extends InheritedWidget {
   const PassCardBand({
     required this.height,
     required super.child,
+    this.covers = const [],
     super.key,
   });
 
   /// The distance from this card's top to the next card's top.
   final double height;
+
+  /// The cards that lie over this one, for its page to stay behind.
+  final List<PassCover> covers;
+
+  static List<PassCover> coversOf(BuildContext context) =>
+      context.getInheritedWidgetOfExactType<PassCardBand>()?.covers ?? const [];
 
   static double? maybeOf(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<PassCardBand>()?.height;
@@ -387,15 +394,28 @@ class _AppPassCardState extends State<AppPassCard> {
     final box = context.findRenderObject()! as RenderBox;
     final isFlat = PassCardLayout.isFlatOf(context);
     final isRound = isFlat || PassCardEnd.isEndOf(context);
+    // A loose card is turned about its top centre, and the page takes the
+    // turn over from it.
+    final along =
+        box.localToGlobal(Offset(box.size.width, 0)) -
+        box.localToGlobal(Offset.zero);
+    final tilt = along.direction;
     onTap(
       PassOrigin(
         pass: widget.pass,
         // In the coordinates of the window the page grows to fill, which
         // `display` below describes.
-        rect:
-            (appWindowRectOf(context)?.topLeft ??
-                box.localToGlobal(Offset.zero)) &
-            box.size,
+        rect: passUntiltedRect(
+          appWindowRectOf(context) ??
+              MatrixUtils.transformRect(
+                box.getTransformTo(null),
+                Offset.zero & box.size,
+              ),
+          box.size,
+          tilt,
+        ),
+        tilt: tilt,
+        covers: isFlat ? const [] : PassCardBand.coversOf(context),
         tone: widget.tone,
         label: widget.label,
         value: widget.value,
@@ -493,7 +513,12 @@ class _AppPassCardState extends State<AppPassCard> {
                 0,
                 isBelow ? frame.othersOffset : frame.aboveOffset,
               ),
-              child: Opacity(opacity: frame.othersOpacity, child: child),
+              child: Opacity(
+                opacity: isBelow
+                    ? frame.belowOpacity ?? frame.othersOpacity
+                    : frame.othersOpacity,
+                child: child,
+              ),
             );
           },
         );

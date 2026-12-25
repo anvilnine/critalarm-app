@@ -164,13 +164,20 @@ class _HistoryRowState extends State<HistoryRow> {
       scale: _isPressed ? _pressScale : 1,
       duration: context.motion(AppDurations.tap),
       curve: AppCurves.easeOut,
-      child: DecoratedBox(
+      child: Container(
         decoration: BoxDecoration(
           color: widget.isSelected
               ? colors.cobaltTint.withValues(alpha: 0.6)
               : null,
-          borderRadius: BorderRadius.circular(22),
+          borderRadius: BorderRadius.circular(AppInboxSheet.rowRadius),
         ),
+        // The ring a selected topic wears on Topics.
+        foregroundDecoration: widget.isSelected
+            ? BoxDecoration(
+                border: Border.all(color: colors.highlight, width: 2.5),
+                borderRadius: BorderRadius.circular(AppInboxSheet.rowRadius),
+              )
+            : null,
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
           child: Row(
@@ -208,6 +215,7 @@ class _HistoryRowState extends State<HistoryRow> {
 
     return Semantics(
       button: widget.onTap != null,
+      selected: widget.isSelected,
       label: [
         widget.name,
         widget.markLabel,

@@ -195,6 +195,17 @@ class AppPassBands extends StatelessWidget {
           LooseCardPose? poseOf(int i) => isLoose
               ? looseCardPoseFor(index: i, cardWidth: cardWidth, room: room)
               : null;
+          final heights = [
+            for (var i = 0; i < cards.length; i++)
+              isLoose && i < cards.length - 1
+                  ? looseCoveredHeight(
+                      top: layout.tops[i],
+                      height: layout.heights[i],
+                      stackBottom: layout.totalHeight,
+                      pose: poseOf(i)!,
+                    )
+                  : layout.heights[i],
+          ];
           body = SizedBox(
             width: width,
             height: layout.totalHeight,
@@ -206,14 +217,7 @@ class AppPassBands extends StatelessWidget {
                     left: layout.cardLeft + room,
                     width: cardWidth,
                     top: layout.tops[i],
-                    height: isLoose && i < cards.length - 1
-                        ? looseCoveredHeight(
-                            top: layout.tops[i],
-                            height: layout.heights[i],
-                            stackBottom: layout.totalHeight,
-                            pose: poseOf(i)!,
-                          )
-                        : layout.heights[i],
+                    height: heights[i],
                     // The next card covers the rest of this one.
                     child: i == cards.length - 1
                         ? looseCard(
@@ -221,7 +225,18 @@ class AppPassBands extends StatelessWidget {
                             pose: poseOf(i),
                           )
                         : looseCard(
-                            PassCardBand(height: layout.step, child: cards[i]),
+                            PassCardBand(
+                              height: layout.step,
+                              covers: passCoversOver(
+                                i,
+                                tops: layout.tops,
+                                heights: heights,
+                                cardWidth: cardWidth,
+                                poseOf: poseOf,
+                                isLastRound: true,
+                              ),
+                              child: cards[i],
+                            ),
                             pose: poseOf(i),
                             isCovered: true,
                           ),
@@ -245,6 +260,37 @@ class AppPassBands extends StatelessWidget {
       },
     );
   }
+}
+
+/// The cards that lie over the [index]th of an overlapped stack, nearest
+/// first, for its page to stay behind. Pure.
+///
+/// [tops] and [heights] are the cards' own, [poseOf] a card's pose or null
+/// for a square one. A covered loose card has a round foot, and so has the
+/// last one when [isLastRound].
+List<PassCover> passCoversOver(
+  int index, {
+  required List<double> tops,
+  required List<double> heights,
+  required double cardWidth,
+  required LooseCardPose? Function(int index) poseOf,
+  required bool isLastRound,
+}) {
+  final shift = poseOf(index)?.shift ?? 0;
+  return [
+    for (var i = index + 1; i < tops.length; i++)
+      PassCover(
+        offset: Offset(
+          (poseOf(i)?.shift ?? 0) - shift,
+          tops[i] - tops[index],
+        ),
+        size: Size(cardWidth, heights[i]),
+        tilt: poseOf(i)?.tilt ?? 0,
+        bottomRadius: (i == tops.length - 1 ? isLastRound : poseOf(i) != null)
+            ? kPassCardRadius
+            : 0,
+      ),
+  ];
 }
 
 /// How far in from each side a loose card sits, in points, so its shift and

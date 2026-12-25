@@ -87,6 +87,7 @@ import 'package:critalarm/features/settings/presentation/sound_crop_screen.dart'
 import 'package:critalarm/features/settings/presentation/sound_picker_screen.dart';
 import 'package:critalarm/features/settings/presentation/sound_recorder_screen.dart';
 import 'package:critalarm/features/topics/domain/tool_template.dart';
+import 'package:critalarm/features/topics/domain/topic_alarm.dart';
 import 'package:critalarm/features/topics/presentation/create_topic_screen.dart';
 import 'package:critalarm/features/topics/presentation/home_screen.dart';
 import 'package:critalarm/features/topics/presentation/pane_rules.dart';
@@ -506,9 +507,15 @@ GoRouter buildRouter({String initialLocation = '/'}) => GoRouter(
                   name: 'historyTopicDetail',
                   pageBuilder: (context, state) {
                     final name = state.pathParameters['name'] ?? '';
+                    // The alarm that was tapped. A link carries none, and
+                    // the page is then the topic's own.
+                    final alarm = state.extra;
                     return AmbientPage(
                       key: state.pageKey,
-                      child: TopicDetailScreen(topicName: name),
+                      child: TopicDetailScreen(
+                        topicName: name,
+                        alarm: alarm is TopicAlarm ? alarm : null,
+                      ),
                     );
                   },
                   routes: [
@@ -1072,6 +1079,9 @@ GoRouter buildRouter({String initialLocation = '/'}) => GoRouter(
       name: AppRoute.askPermissions,
       pageBuilder: (context, state) => AmbientPage(
         key: state.pageKey,
+        // A tab opens it, so the tab leaves with it. See `/ring`.
+        opaque: true,
+        leavesTabBehind: true,
         child: const OnboardingPermissionsScreen(standalone: true),
       ),
     ),
@@ -1082,6 +1092,11 @@ GoRouter buildRouter({String initialLocation = '/'}) => GoRouter(
       name: AppRoute.testRing,
       pageBuilder: (context, state) => AmbientPage(
         key: state.pageKey,
+        // Home and Settings push it over their tab. The page has no ground of
+        // its own (the ambient canvas is outside the navigator), so without
+        // these the tab stays drawn behind it.
+        opaque: true,
+        leavesTabBehind: true,
         child: const ConfirmRingScreen(),
       ),
     ),

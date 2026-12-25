@@ -146,11 +146,18 @@ class TopicHeader extends StatelessWidget {
   const TopicHeader({
     required this.name,
     required this.summary,
+    this.side = pageSide,
     super.key,
   });
 
+  /// The room at each side on a page.
+  static const double pageSide = _kHeaderSide;
+
   final String name;
   final String summary;
+
+  /// The room at each side.
+  final double side;
 
   @override
   Widget build(BuildContext context) {
@@ -162,7 +169,7 @@ class TopicHeader extends StatelessWidget {
       label: '$name. $summary',
       child: ExcludeSemantics(
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: _kHeaderSide),
+          padding: EdgeInsets.symmetric(horizontal: side),
           child: LayoutBuilder(
             builder: (context, box) {
               final fit = topicNameFit(

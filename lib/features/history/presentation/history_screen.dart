@@ -2,8 +2,6 @@ import 'dart:async';
 
 import 'package:critalarm/app/di.dart';
 import 'package:critalarm/core/access/app_feature.dart';
-import 'package:critalarm/core/format/date_label.dart';
-import 'package:critalarm/core/format/number_format.dart';
 import 'package:critalarm/design/design.dart';
 import 'package:critalarm/design/faces/refresh_face.dart';
 import 'package:critalarm/design/fold.dart';
@@ -172,13 +170,14 @@ class _HistoryScreenContentState extends State<_HistoryScreenContent> {
                       title: LocaleKeys.history_detail_empty_title.tr(),
                       description: LocaleKeys.history_detail_empty_body.tr(),
                     )
-                  : _IncidentDetail(
-                      key: ValueKey(selected.id),
-                      entry: selected,
-                      face: paneFaceFor(
-                        selected.faceState,
-                        hero: hasHero ? week.face : null,
-                      ),
+                  // The page a tap opens on a phone. It stays put while the
+                  // picks are of one topic, and only its alarm changes.
+                  : TopicDetailScreen(
+                      key: ValueKey(selected.topic),
+                      topicName: selected.topic,
+                      isPane: true,
+                      heroFace: hasHero ? week.face : null,
+                      alarm: topicAlarmFor(selected),
                     ),
               slivers: [
                 SliverToBoxAdapter(
@@ -272,10 +271,16 @@ class _HistoryScreenContentState extends State<_HistoryScreenContent> {
                                   AppHaptics.selection();
                                   setState(() => _pickedId = entry.id);
                                 } else {
-                                  primeTopicCanvas(context, entry.topic);
+                                  final alarm = topicAlarmFor(entry);
+                                  primeTopicCanvas(
+                                    context,
+                                    entry.topic,
+                                    alarm: alarm,
+                                  );
                                   unawaited(
                                     context.push(
                                       '/history/topics/${entry.topic}',
+                                      extra: alarm,
                                     ),
                                   );
                                 }
@@ -322,7 +327,7 @@ class _DaySection extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         AppSectionHeader(
-          _dayLabel(day.day),
+          historyDayLabel(day.day),
           padding: const EdgeInsets.fromLTRB(14, 12, 14, 4),
         ),
         for (var i = 0; i < day.entries.length; i++) ...[
@@ -330,7 +335,12 @@ class _DaySection extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 14),
               child: ColoredBox(
-                color: colors.hairline,
+                // The selected row has a shape of its own.
+                color:
+                    day.entries[i].id == selectedId ||
+                        day.entries[i - 1].id == selectedId
+                    ? Colors.transparent
+                    : colors.hairline,
                 child: const SizedBox(height: 1),
               ),
             ),
@@ -341,9 +351,7 @@ class _DaySection extends StatelessWidget {
               return HistoryRow(
                 name: entry.topic,
                 meta: historyMetaText(entry),
-                time: DateFormat.Hm(
-                  currentFormatLocale(),
-                ).format(entry.startedAt),
+                time: historyTimeText(entry),
                 mark: mark,
                 markLabel: _markLabel(mark),
                 isSelected: entry.id == selectedId,
@@ -507,71 +515,4 @@ class _FilterButton extends StatelessWidget {
       ],
     );
   }
-}
-
-/// The right pane on an expanded display: one picked incident, full detail.
-class _IncidentDetail extends StatelessWidget {
-  const _IncidentDetail({
-    required this.entry,
-    required this.face,
-    super.key,
-  });
-
-  final HistoryEntry entry;
-
-  /// How the incident ended, or null when the hero beside the pane already
-  /// shows that face. See [paneFaceFor].
-  final FaceState? face;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.appColors;
-
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(22),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // How the incident ended, at the hero size, unless the hero
-          // already wears that face.
-          if (face case final face?) ...[
-            FaceWidget(state: face),
-            const SizedBox(height: Spacing.s4),
-          ],
-          Text(
-            entry.topic,
-            style: AppTypography.monoBold(colors.ink, fontSize: 22),
-          ),
-          const SizedBox(height: Spacing.s2),
-          Text(historyMetaText(entry), style: AppTypography.small(colors.ink3)),
-          const SizedBox(height: Spacing.s4),
-          AppKeyValueRow(
-            label: LocaleKeys.history_detail_started_label.tr(),
-            value: DateFormat.Hm(currentFormatLocale()).format(entry.startedAt),
-          ),
-          const SizedBox(height: 10),
-          AppKeyValueRow(
-            label: LocaleKeys.history_detail_ring_label.tr(),
-            value: formatPastRingDuration(
-              entry.ringDuration ?? Duration.zero,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// "Tuesday 9 September", or "Today, Tuesday 9 September" when [day] is
-/// today.
-String _dayLabel(DateTime day) {
-  final now = DateTime.now();
-  final today = DateTime(now.year, now.month, now.day);
-  // intl already knows the weekday and month names for the active locale.
-  final formatted = DateLabel.weekdayDayMonth(day);
-
-  if (day == today) {
-    return LocaleKeys.history_day_today.tr(namedArgs: {'date': formatted});
-  }
-  return formatted;
 }

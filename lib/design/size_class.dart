@@ -136,6 +136,13 @@ class AppSize {
   bool get isMedium => sizeClass == AppSizeClass.medium;
   bool get isExpanded => sizeClass == AppSizeClass.expanded;
 
+  /// A tablet, an unfolded foldable or a desktop window: both sides are at
+  /// least [mediumMinWidth]. A phone on its side is wide but not this tall.
+  ///
+  /// Bars here have no blur and no wash behind them. Ask it of the window
+  /// (`appWindowMediaOf`), not of a fold pane, which is phone sized.
+  bool get isLarge => width >= mediumMinWidth && height >= mediumMinWidth;
+
   /// Too short to stand the face above the words.
   bool get isShort => height < shortMaxHeight;
 

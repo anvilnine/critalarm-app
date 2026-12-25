@@ -273,6 +273,15 @@ const List<_Size> _sizes = [
     _Renders.android,
     insets: EdgeInsets.only(top: 28, bottom: 24),
   ),
+  // The same phone at its default display size, open: wide enough for two
+  // panes.
+  _Size(
+    'galaxy-z-fold-open-wide',
+    930,
+    702,
+    _Renders.android,
+    insets: EdgeInsets.only(top: 40, bottom: 15),
+  ),
   _Size('razr-cover', 384, 388, _Renders.android),
   _Size('razr-cover-text13', 384, 388, _Renders.android, textScale: 1.3),
   // iPhone Duo, sizes and insets from Apple's iOS 27 design resource. iOS
@@ -448,6 +457,14 @@ final List<_Screen> _screens = [
     '/alarm',
     FaceState.alarmed,
     pushAfter: '/topics/nas-backup',
+  ),
+  // "Fix this" on the readiness card opens the test ring over a tab. The tab
+  // must be gone behind it.
+  const _Screen(
+    'ring_over_settings',
+    '/settings',
+    FaceState.acked,
+    pushAfter: '/ring',
   ),
   // All messages from Home's pane (prod-db, the first topic), then back:
   // Home with the pane, never a lone topic page.
