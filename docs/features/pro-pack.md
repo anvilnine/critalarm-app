@@ -42,7 +42,11 @@ Moved out of AGENTS.md on 2026-10-17, text unchanged. Read before changing this 
   route that sells Cloud. There is no Pro sheet and no `/pro` route.
   `ProPaywallBuyCubit` lists the packages of the RevenueCat offering
   `proPackOfferingId`. With no such offering the layout still draws, and
-  its buy block says Pro is not on sale yet and offers nothing to buy.
+  its buy block says Pro is not on sale yet and offers nothing to buy. That is
+  when the price book has no Pro price either, or on iOS whenever the store
+  answered without Pro (`hidesWhenStoreHasNone`): the App Store leaves out a
+  product Apple has not approved. A store that could not be asked still gets
+  the book's price.
   Restore is there either way.
 - **Paywalls are coded, never remote.** Every locked place asks
   `PaywallDoor` (`lib/features/paywall/presentation/paywall_door.dart`), and

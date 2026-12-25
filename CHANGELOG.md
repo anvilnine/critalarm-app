@@ -6,9 +6,10 @@ User-facing changes to the Crit Alarm app. Versions match `version:` in `pubspec
 - On tablets and unfolded phones, an alarm in History opens the same topic page as on a phone, with the alarm on top.
 
 ### Fixed
-- Fix
+- On tablets and unfolded phones, the test ring, Messages and Tokens pages no longer show the page behind them.
 - Going back from a card in Personalize or on a topic closes in one smooth move.
 - Setup, Topics and the bottom edge of the screen fit unfolded phones and small tablets.
+- On iPhone, the Pro page no longer shows a buy button while the App Store is not selling Pro.
 
 ## 1.2.0+21 - 2026-12-25
 ### Added

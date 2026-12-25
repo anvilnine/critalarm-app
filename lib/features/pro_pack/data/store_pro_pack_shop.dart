@@ -18,9 +18,9 @@ final class StoreProPackShop implements ProPackShop {
   final Map<String, StoreCatalogEntry> _entries = {};
 
   @override
-  Future<List<ProPackOffer>> readOffers() async {
+  Future<List<ProPackOffer>?> readOffers() async {
     _entries.clear();
-    if (!_billing.isConfigured) return const [];
+    if (!_billing.isConfigured) return null;
     try {
       final offerings = await _billing.readOfferings();
       final offering = offerings.all[proPackOfferingId];
@@ -38,9 +38,9 @@ final class StoreProPackShop implements ProPackShop {
       }
       return offers;
     } on Object catch (_) {
-      // A store that cannot be asked offers nothing to tap.
+      // Nothing to tap, and no answer about what is on sale.
       _entries.clear();
-      return const [];
+      return null;
     }
   }
 
