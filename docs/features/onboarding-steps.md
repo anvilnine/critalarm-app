@@ -115,6 +115,12 @@ out in this order:
 
 Later topics keep the plain screen.
 
+In a window shorter than `setupShortViewportHeight` the big face and the title
+give way, so the Critical delivery switch is in view above the button. The
+hook-up step drops its face at the same height. Hook up pins its analytics
+switch above Done, so it is in view at rest. It moves to the end of the page
+in a window under 600 tall or with large text (`setupPinsAnalyticsRow`).
+
 In setup the screen is one step (`CreateTopicCubit.isOneStep`, set whenever
 the screen is given `onDone`). The pinned button creates the topic from the
 first step. There is no token-name step: the token is named after the picked

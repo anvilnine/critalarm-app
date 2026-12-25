@@ -1,3 +1,4 @@
+import 'package:critalarm/core/paywall/paywall_ask.dart';
 import 'package:critalarm/core/paywall/paywall_headline.dart';
 import 'package:critalarm/core/paywall/paywall_intro.dart';
 import 'package:critalarm/core/paywall/paywall_layout.dart';
@@ -230,6 +231,7 @@ class PaywallRouteInfo extends InheritedWidget {
     this.headline = PaywallHeadlineVariant.none,
     this.historyOwn,
     this.leaving,
+    this.ask,
     super.key,
   });
 
@@ -255,6 +257,9 @@ class PaywallRouteInfo extends InheritedWidget {
   /// else.
   final PaywallLeaving? leaving;
 
+  /// Set when the app opened this paywall by itself.
+  final PaywallAsk? ask;
+
   /// A developer view that also lists the benefits this build does not
   /// have yet, to see a layout with the full list.
   final bool showsUnbuilt;
@@ -278,6 +283,7 @@ class PaywallRouteInfo extends InheritedWidget {
       headline != oldWidget.headline ||
       historyOwn != oldWidget.historyOwn ||
       leaving != oldWidget.leaving ||
+      ask != oldWidget.ask ||
       showsUnbuilt != oldWidget.showsUnbuilt;
 }
 

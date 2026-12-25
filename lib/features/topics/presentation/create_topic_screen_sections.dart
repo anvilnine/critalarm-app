@@ -91,8 +91,9 @@ class _CreateButton extends StatelessWidget {
   }
 }
 
-/// The face and what names the step. In setup it gives way to the form when
-/// the keyboard is up, unless it has a pane of its own.
+/// The face and what names the step. It gives way to the form in a short
+/// window, and in setup when the keyboard is up, unless it has a pane of its
+/// own.
 class _CreateStage extends StatelessWidget {
   const _CreateStage({
     required this.isSetup,
@@ -111,8 +112,7 @@ class _CreateStage extends StatelessWidget {
   final double faceBase;
   final Duration stepDuration;
 
-  /// Setup only: the keyboard is up and the face has no pane of its own, so
-  /// the form takes the room.
+  /// The form needs the room and the face has no pane of its own.
   final bool givesWayToForm;
 
   @override
@@ -159,6 +159,8 @@ class _CreateStage extends StatelessWidget {
                     ),
                   ),
           )
+        : givesWayToForm
+        ? const SizedBox.shrink()
         : AppStage(
             faceState: face,
             faceSize: 110,
@@ -417,8 +419,8 @@ class _Actions extends StatelessWidget {
   }
 }
 
-/// The top bar: the title, Back on step 2, the close cross, and in setup the
-/// small face while the keyboard has the big one's room.
+/// The top bar: the title, Back on step 2, the close cross, and the small
+/// face while the form has the big one's room.
 class _CreateTopBar extends StatelessWidget {
   const _CreateTopBar({
     required this.isSetup,
@@ -446,7 +448,7 @@ class _CreateTopBar extends StatelessWidget {
       title: isSetup
           ? setupTopBarTitle(context)
           : LocaleKeys.create_topic_title.tr(),
-      // With the keyboard up the big face makes room for the form.
+      // Where the big face made room for the form
       // It moves up here, smaller, so a worried face after a
       // failed create and the glad one after a good one are
       // still seen. While the setup tracker is up there, its own

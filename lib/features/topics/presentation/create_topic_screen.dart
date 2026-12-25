@@ -15,7 +15,7 @@ import 'package:critalarm/features/feature_guides/presentation/feature_guide_anc
 import 'package:critalarm/features/feature_guides/presentation/feature_guide_steps.dart';
 import 'package:critalarm/features/in_app_notices/domain/pro_ask_rules.dart';
 import 'package:critalarm/features/in_app_notices/domain/repositories/in_app_notice_repository.dart';
-import 'package:critalarm/features/in_app_notices/presentation/widgets/pro_ask_sheet.dart';
+import 'package:critalarm/features/in_app_notices/presentation/pro_ask.dart';
 import 'package:critalarm/features/local_reminders/domain/local_reminder_settler.dart';
 import 'package:critalarm/features/onboarding/domain/flow/onboarding_replay_rules.dart';
 import 'package:critalarm/features/onboarding/domain/setup_use/setup_use.dart';
@@ -389,8 +389,9 @@ class _CreateTopicScreenContentState extends State<_CreateTopicScreenContent>
   /// sees it.
   Future<void> _askAboutPro(
     BuildContext context,
-    HostedAskTrigger trigger,
-  ) async {
+    HostedAskTrigger trigger, {
+    PaywallLeadFacts? facts,
+  }) async {
     if (_hasAskedAboutPro) return;
     _hasAskedAboutPro = true;
     final rules = getIt<ProAskRules>();
@@ -400,11 +401,16 @@ class _CreateTopicScreenContentState extends State<_CreateTopicScreenContent>
     await getIt<LocalReminderSettler>().settleAsks(now: DateTime.now());
     if (!await rules.shouldAsk()) return;
     if (!context.mounted) return;
-    await showProAskSheet(
+    final shown = await showProAsk(
       context: context,
       repository: repository,
       trigger: trigger,
+      facts: facts,
     );
+    // Back on the form after a refused create: say what became of it.
+    if (!shown || trigger != HostedAskTrigger.capRefused) return;
+    if (!context.mounted) return;
+    await context.read<CreateTopicCubit>().refusalAskClosed();
   }
 
   void _submit() {
@@ -715,9 +721,17 @@ class _CreateTopicScreenContentState extends State<_CreateTopicScreenContent>
     );
   }
 
-  /// The plan count, what Hosted adds, the own-server line and the See Hosted
-  /// plans button. At a large text size the row has no room for both, so the
-  /// button moves under the text and the words wrap between words.
+  /// The person's own count and topic name for the paywall, which draws them
+  /// and sends them nowhere. A name it cannot hold is left out there.
+  PaywallLeadFacts _paywallFacts(CreateTopicState state) => PaywallLeadFacts(
+    used: state.criticalUsed,
+    limit: state.criticalLimit,
+    topicName: state.name.trim().isEmpty ? null : state.name.trim(),
+  );
+
+  /// The plan count, what Hosted adds and the See Hosted plans button. At a
+  /// large text size the row has no room for both, so the button moves under
+  /// the text and the words wrap between words.
   Widget _criticalCountCard(BuildContext context, CreateTopicState state) {
     final colors = context.appColors;
     final textScale = MediaQuery.textScalerOf(context).scale(13) / 13;
@@ -749,18 +763,6 @@ class _CreateTopicScreenContentState extends State<_CreateTopicScreenContent>
             color: colors.ink3,
           ),
         ),
-        if (HostedSurface.createTopicCard.ownServerLine case final line?) ...[
-          const SizedBox(height: 2),
-          Text(
-            line,
-            style: TextStyle(
-              fontFamily: AppTypography.fontBody,
-              fontFamilyFallback: AppTypography.fontBodyFallbacks,
-              fontSize: 12,
-              color: colors.ink3,
-            ),
-          ),
-        ],
       ],
     );
     final button = AppButton(
@@ -774,13 +776,7 @@ class _CreateTopicScreenContentState extends State<_CreateTopicScreenContent>
             context,
             AppFeature.unlimitedCriticalTopics,
             LockSource.createTopicCard,
-            // The paywall draws these and sends them nowhere. A name it
-            // cannot hold is left out there.
-            facts: PaywallLeadFacts(
-              used: state.criticalUsed,
-              limit: state.criticalLimit,
-              topicName: state.name.trim().isEmpty ? null : state.name.trim(),
-            ),
+            facts: _paywallFacts(state),
           ),
         );
       },
@@ -958,7 +954,13 @@ class _CreateTopicScreenContentState extends State<_CreateTopicScreenContent>
       if (state.isPlanConfirming) {
         _showToast(LocaleKeys.create_topic_toast_pro_pending.tr());
       } else if (!_isSetup) {
-        unawaited(_askAboutPro(context, HostedAskTrigger.capRefused));
+        unawaited(
+          _askAboutPro(
+            context,
+            HostedAskTrigger.capRefused,
+            facts: _paywallFacts(state),
+          ),
+        );
       }
     }
     if (state.status == CreateTopicStatus.failure) {
@@ -1078,15 +1080,18 @@ class _CreateTopicScreenContentState extends State<_CreateTopicScreenContent>
       ),
     );
 
-    // The face and what names the step. In setup it gives way to the
-    // form when the keyboard is up, unless it has a pane of its own.
+    // The face and what names the step give way to the form in a short
+    // window, and in setup when the keyboard is up, unless they have a pane
+    // of their own.
+    final isShort = setupStageGivesWayOf(context);
+    final givesWay = !splits && (isShort || (isSetup && hasKeyboard));
     final stageBox = _CreateStage(
       isSetup: isSetup,
       face: face,
       frame: frame,
       faceBase: isSetup ? frame.setupFaceBaseOf(context) : 0,
       stepDuration: stepDuration,
-      givesWayToForm: hasKeyboard && !splits,
+      givesWayToForm: givesWay,
     );
 
     final formCard = _FormCard(
@@ -1130,11 +1135,10 @@ class _CreateTopicScreenContentState extends State<_CreateTopicScreenContent>
         isTokenStep: isTokenStep,
         isSuccess: isSuccess,
         face: face,
-        // Only asked in setup with the keyboard up, as before.
+        // The big face moved up here. Not over the Back of step 2.
         showsSmallFace:
-            isSetup &&
-            hasKeyboard &&
-            !splits &&
+            givesWay &&
+            !(isTokenStep && !isSuccess) &&
             !OnboardingAmbientScope.showsTrackerOf(context),
         onBack: () {
           cubit.previousStep();

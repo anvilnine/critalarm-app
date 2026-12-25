@@ -21,7 +21,7 @@ enum RealRingPhase {
   /// The topic has Critical delivery off. The server is never asked.
   criticalOff,
 
-  /// The three instruction lines and the button.
+  /// The two instruction lines and the button.
   ready,
 
   /// The call to the server is in flight.

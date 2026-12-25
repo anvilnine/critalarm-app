@@ -4,7 +4,7 @@ import 'package:critalarm/core/telemetry/local_reminder_analytics.dart';
 import 'package:critalarm/features/account/domain/repositories/account_repository.dart';
 import 'package:critalarm/features/in_app_notices/domain/pro_ask_rules.dart';
 import 'package:critalarm/features/in_app_notices/domain/repositories/in_app_notice_repository.dart';
-import 'package:critalarm/features/in_app_notices/presentation/widgets/pro_ask_sheet.dart';
+import 'package:critalarm/features/in_app_notices/presentation/pro_ask.dart';
 import 'package:critalarm/features/local_reminders/domain/local_reminder_plan_trigger.dart';
 import 'package:critalarm/features/local_reminders/domain/local_reminder_store.dart';
 import 'package:critalarm/features/local_reminders/presentation/widgets/local_reminders_sheet.dart';
@@ -27,7 +27,7 @@ Future<void> askLocalRemindersSheet(BuildContext context) async {
   );
 }
 
-/// The Pro sheet as the alarm screen and home both ask it. Checks the rules
+/// The Cloud ask as the alarm screen and home both ask it. Checks the rules
 /// once more right before showing, because the user may have bought Pro
 /// since the moment that decided to ask. Shows nothing if [context] is gone.
 Future<void> askProSheet(
@@ -36,7 +36,7 @@ Future<void> askProSheet(
 }) async {
   if (!await getIt<ProAskRules>().shouldAsk()) return;
   if (!context.mounted) return;
-  await showProAskSheet(
+  await showProAsk(
     context: context,
     repository: getIt<InAppNoticeRepository>(),
     trigger: trigger,

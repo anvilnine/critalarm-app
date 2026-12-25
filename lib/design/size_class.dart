@@ -87,6 +87,10 @@ class AppSize {
   /// A folded Razr cover screen and any phone on its side land here.
   static const double shortMaxHeight = 500;
 
+  /// Below this a tall page with a pinned button tightens its spacing: a
+  /// foldable's cover screen or a small phone.
+  static const double tightMaxHeight = 700;
+
   /// A Galaxy Fold cover screen lands here.
   static const double narrowMaxWidth = 360;
 
@@ -134,6 +138,9 @@ class AppSize {
 
   /// Too short to stand the face above the words.
   bool get isShort => height < shortMaxHeight;
+
+  /// Not tall enough for a roomy page above a pinned button.
+  bool get isTight => height < tightMaxHeight;
 
   /// Too narrow to spell out the tab labels.
   bool get isNarrow => width < narrowMaxWidth;

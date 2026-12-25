@@ -8,6 +8,7 @@ import 'package:critalarm/design/screen_clock.dart';
 import 'package:critalarm/design/size_class.dart';
 import 'package:critalarm/features/paywall/presentation/layouts/kit/paywall_buy_block.dart';
 import 'package:critalarm/features/paywall/presentation/layouts/kit/paywall_buy_cubit.dart';
+import 'package:critalarm/features/paywall/presentation/layouts/kit/paywall_buy_rules.dart';
 import 'package:critalarm/features/paywall/presentation/layouts/kit/paywall_close_cross.dart';
 import 'package:critalarm/features/paywall/presentation/layouts/kit/paywall_cue_rules.dart';
 import 'package:critalarm/features/paywall/presentation/layouts/kit/paywall_frame_geometry.dart';
@@ -67,6 +68,10 @@ class PaywallFrameController {
   /// Closes the paywall, as a tap on the cross does: the close cue plays
   /// once and the route goes. Nothing happens while no frame holds this.
   void close() => _body?._close();
+
+  /// Closes the paywall as a tap outside a sheet does. It looks and sounds
+  /// like [close], and answers nothing when the paywall is an ask.
+  void dismiss() => _body?._close(isCross: false);
 
   void dispose() {
     _buyBlockHeight.dispose();
@@ -329,11 +334,14 @@ class _PaywallFrameBodyState extends PaywallClockState<PaywallFrameBody> {
     if (says) _cues.close();
   }
 
-  void _close() {
+  void _close({bool isCross = true}) {
     if (!mounted) return;
     _sayClose();
     if (context.canPop()) {
-      context.pop();
+      final isAsk = PaywallRouteInfo.maybeOf(context)?.ask != null;
+      context.pop(
+        isAsk && isCross ? paywallAskCrossAnswer(_buy.state.status) : null,
+      );
     } else {
       context.go('/');
     }

@@ -263,11 +263,22 @@ class _SheetPaywallLayoutState extends PaywallClockState<SheetPaywallLayout> {
     endRoom: _headlineEndRoom(context),
   );
 
+  /// The system's strips down the sides, as on a folded iPhone Duo. The
+  /// sheet and the scrim run under them; nothing on them does.
+  static EdgeInsets _sidesOf(MediaQueryData media) => EdgeInsets.only(
+    left: media.viewPadding.left,
+    right: media.viewPadding.right,
+  );
+
   /// The width of the frame's one column: the screen on a phone, centred
   /// and capped on a tablet (see `paywallColumnWidthFor`). The sheet still
   /// runs edge to edge, and its words and mascot stand in the column.
-  static double _columnWidth(BuildContext context) =>
-      paywallColumnWidthFor(MediaQuery.sizeOf(context).width);
+  static double _columnWidth(BuildContext context) {
+    final media = MediaQuery.of(context);
+    return paywallColumnWidthFor(
+      media.size.width - _sidesOf(media).horizontal,
+    );
+  }
 
   /// How far from the right edge the headline stops.
   static double _headlineEndRoom(BuildContext context) =>
@@ -424,8 +435,11 @@ class _SheetPaywallLayoutState extends PaywallClockState<SheetPaywallLayout> {
     // As the full-screen frame does: the links row may reach a little into
     // the home indicator's inset.
     final bottomInset = math.max(0, media.viewPadding.bottom - Spacing.s3);
+    final sides = _sidesOf(media);
+    final safeWidth = media.size.width - sides.horizontal;
+    final columnWidth = paywallColumnWidthFor(safeWidth);
     final plan = sheetPlanFor(
-      screenWidth: paywallColumnWidthFor(media.size.width),
+      screenWidth: columnWidth,
       screenHeight: media.size.height,
       topInset: media.viewPadding.top,
       bottomInset: bottomInset.toDouble(),
@@ -449,10 +463,7 @@ class _SheetPaywallLayoutState extends PaywallClockState<SheetPaywallLayout> {
         ? null
         : Positioned(
             top: plan.sheetTop - plan.faceAbove,
-            left:
-                (media.size.width - paywallColumnWidthFor(media.size.width)) /
-                    2 +
-                heroSideInset,
+            left: sides.left + (safeWidth - columnWidth) / 2 + heroSideInset,
             width: plan.faceSize,
             height: plan.faceSize,
             child: IgnorePointer(
@@ -526,7 +537,10 @@ class _SheetPaywallLayoutState extends PaywallClockState<SheetPaywallLayout> {
             children: [
               ExcludeSemantics(
                 child: MediaQuery.withNoTextScaling(
-                  child: SheetPage(plan: plan, kind: kind),
+                  child: Padding(
+                    padding: sides,
+                    child: SheetPage(plan: plan, kind: kind),
+                  ),
                 ),
               ),
               IgnorePointer(
@@ -547,14 +561,14 @@ class _SheetPaywallLayoutState extends PaywallClockState<SheetPaywallLayout> {
                 child: ExcludeSemantics(
                   child: GestureDetector(
                     behavior: HitTestBehavior.opaque,
-                    onTap: _frame.close,
+                    onTap: _frame.dismiss,
                   ),
                 ),
               ),
               Positioned(
                 top: plan.litTop,
-                left: Spacing.s4,
-                right: Spacing.s4,
+                left: sides.left + Spacing.s4,
+                right: sides.right + Spacing.s4,
                 child: IgnorePointer(
                   child: ExcludeSemantics(
                     child: MediaQuery.withNoTextScaling(
@@ -609,12 +623,14 @@ class _SheetPaywallLayoutState extends PaywallClockState<SheetPaywallLayout> {
                 right: 0,
                 bottom: 0,
                 child: Padding(
-                  padding: EdgeInsets.only(bottom: bottomInset.toDouble()),
+                  padding: sides.copyWith(bottom: bottomInset.toDouble()),
                   // The stage's air stops at the sheet's edge: there is no
                   // status bar above it to run under.
                   child: MediaQuery.removeViewPadding(
                     context: context,
                     removeTop: true,
+                    removeLeft: true,
+                    removeRight: true,
                     child: PaywallFrameBody(
                       controller: _frame,
                       tone: PaywallTone.surface,

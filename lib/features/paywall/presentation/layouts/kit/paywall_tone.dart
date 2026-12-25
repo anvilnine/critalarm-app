@@ -73,8 +73,8 @@ class PaywallToneColors {
   /// Headings and anything that must be read.
   final Color ink;
 
-  /// A second line that still has to be read: the line under a plan's
-  /// price, the own-server promise.
+  /// A second line that still has to be read, such as the line under a
+  /// plan's price.
   final Color note;
 
   /// The legal lines and the links.

@@ -2,7 +2,7 @@ abstract class InAppNoticeRepository {
   DateTime? getAccountNoticeDismissedAt();
   Future<void> dismissAccountNotice();
 
-  /// When the Pro sheet was last put in front of the user, however they left
+  /// When the Cloud ask was last put in front of the user, however they left
   /// it. Tapping "See Pro plans", swiping the sheet away and tapping outside
   /// it all count, because all three mean the ask has been made.
   DateTime? getProAskedAt();
@@ -11,10 +11,10 @@ abstract class InAppNoticeRepository {
   /// period starts whatever the user does next.
   Future<void> markProAsked();
 
-  /// When "Not now" was last tapped on the Pro sheet.
+  /// When "Not now" was last tapped on the Cloud ask.
   DateTime? getProAskDismissedAt();
 
-  /// How many times "Not now" has been tapped on the Pro sheet. The second
+  /// How many times "Not now" has been tapped on the Cloud ask. The second
   /// one turns the sheet off for good.
   int getProAskDismissCount();
 
@@ -60,7 +60,7 @@ abstract class InAppNoticeRepository {
   /// Records the feedback ask at [at], or now.
   Future<void> markFeedbackAsked({DateTime? at});
 
-  /// When "Remind me later" was last tapped on the Pro sheet. Unlike "Not
+  /// When "Remind me later" was last tapped on the Cloud ask. Unlike "Not
   /// now" it never counts toward `ProAskRules.maxDismissals`.
   DateTime? getProAskLaterAt();
 
@@ -103,7 +103,7 @@ abstract class InAppNoticeRepository {
   /// Ends the card for good. Does nothing after the first call.
   Future<void> endDay0Card();
 
-  /// When the after-ack reminder or Pro sheet last showed. Stamped as the
+  /// When the after-ack reminder or Cloud ask last showed. Stamped as the
   /// sheet opens, so a second ack the same calendar day shows nothing.
   DateTime? getAfterAckSheetShownAt();
   Future<void> markAfterAckSheetShown();

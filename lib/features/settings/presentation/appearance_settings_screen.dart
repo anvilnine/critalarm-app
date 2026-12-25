@@ -161,7 +161,7 @@ class _MotionAndHaptics extends StatelessWidget {
             //   title: LocaleKeys.settings_reduce_motion_title.tr(),
             //   subtitle: systemReduces
             //       ? LocaleKeys.settings_reduce_motion_system_subtitle.tr()
-            //       : LocaleKeys.settings_reduce_motion_subtitle.tr(),
+            //       : null,
             //   value: systemReduces || settings.reduceMotion,
             //   onChanged: systemReduces
             //       ? null

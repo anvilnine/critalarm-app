@@ -1326,7 +1326,6 @@ class _EmptyTopics extends StatelessWidget {
       children: [
         AppEmptyState(
           title: LocaleKeys.home_card_empty_title.tr(),
-          description: LocaleKeys.home_card_empty_body.tr(),
           buttonLabel: LocaleKeys.home_card_empty_button.tr(),
           onButtonPressed: onTool,
           showFace: false,

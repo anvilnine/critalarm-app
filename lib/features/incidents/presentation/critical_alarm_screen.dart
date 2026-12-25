@@ -240,7 +240,7 @@ class _CriticalAlarmViewState extends State<_CriticalAlarmView> {
   /// The alarm just stopped, which is the moment the app proved it works.
   /// Waits for the acknowledged screen to settle, then lets
   /// `AfterAckDecider` pick at most one follow-up: the Reminders sheet after
-  /// the first test alarm, the Pro sheet, or nothing now because it is the
+  /// the first test alarm, the Cloud ask, or nothing now because it is the
   /// middle of the night.
   Future<void> _afterAck(CriticalAlarmState state) async {
     // Read now, used after the wait: another incident can land in those
@@ -274,7 +274,7 @@ class _CriticalAlarmViewState extends State<_CriticalAlarmView> {
       await notices.markAfterAckSheetShown();
     }
     // Only the two sheets need this screen. Planning the morning after and
-    // owing the Pro sheet happen even if the user already left it.
+    // owing the Cloud ask happen even if the user already left it.
     switch (next) {
       case AfterAck.localRemindersSheet:
         if (!mounted) return;

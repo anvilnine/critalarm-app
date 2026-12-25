@@ -1,14 +1,20 @@
+import 'dart:async';
+
 import 'package:critalarm/core/failures/failure.dart';
 import 'package:critalarm/core/models/account_pack.dart';
 import 'package:critalarm/core/result/result.dart';
 import 'package:critalarm/core/store/play_apple/revenuecat_billing.dart';
+import 'package:critalarm/core/store/services/store_billing.dart';
 import 'package:critalarm/core/store/services/store_catalog_entry.dart';
 import 'package:critalarm/core/store/services/store_customer.dart';
+import 'package:critalarm/features/paywall/data/asset_price_book.dart';
 import 'package:critalarm/features/paywall/data/repositories/in_memory_subscription_repository.dart';
 import 'package:critalarm/features/paywall/domain/entities/paywall_product.dart';
 import 'package:critalarm/features/paywall/domain/entities/subscription_tier.dart';
+import 'package:critalarm/features/paywall/domain/price_book.dart';
 import 'package:critalarm/features/paywall/domain/usecases/get_offerings_usecase.dart';
 import 'package:critalarm/features/paywall/domain/usecases/purchase_package_usecase.dart';
+import 'package:critalarm/features/paywall/domain/usecases/read_hosted_trial_usecase.dart';
 import 'package:critalarm/features/paywall/domain/usecases/restore_purchases_usecase.dart';
 import 'package:critalarm/features/paywall/presentation/layouts/kit/demo_paywall_buy_cubit.dart';
 import 'package:critalarm/features/paywall/presentation/layouts/kit/held_plan_store.dart';
@@ -78,6 +84,21 @@ class _Store extends InMemorySubscriptionRepository {
   bool restoreFindsHosted = true;
   final List<String> purchased = [];
   int restores = 0;
+
+  @override
+  Future<AppResult<StoreOfferings>> getOfferings() async {
+    if (yearlyTrial case final trial?) {
+      return Success(
+        storeOfferingsOf(
+          Offerings({'default': trial}, current: trial),
+        ),
+      );
+    }
+    return super.getOfferings();
+  }
+
+  /// An offering to hand out in place of the usual one.
+  Offering? yearlyTrial;
 
   /// What a restore that works hands back, when set.
   StoreCustomer Function()? restored;
@@ -189,7 +210,114 @@ const _unknown = PacksRefreshAnswer(confirmed: false, packs: []);
 const _readEmpty = PacksRefreshAnswer(confirmed: true, packs: []);
 const _held = PacksRefreshAnswer(confirmed: true, packs: [proPack]);
 
+/// A store with a two week trial on its yearly plan.
+class _TrialBilling implements StoreBilling {
+  _TrialBilling({this.eligible = true});
+
+  bool eligible;
+  Exception? eligibilityError;
+  Future<void>? hang;
+  StoreCustomer customer = const StoreCustomer();
+
+  @override
+  bool get isConfigured => true;
+
+  @override
+  Future<bool> isTrialEligible(StoreCatalogEntry entry) async {
+    await hang;
+    final error = eligibilityError;
+    if (error != null) throw error;
+    return eligible;
+  }
+
+  @override
+  Future<StoreCustomer> readCustomer() async => customer;
+
+  @override
+  Future<StoreOfferings> readOfferings() async => StoreOfferings(
+    current: StoreOffering(
+      id: 'default',
+      entries: const [],
+      annual: _yearlyWith(_trialOf('P2W')),
+    ),
+  );
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+StoreIntroOffer _trialOf(String period, {int cycles = 1, double price = 0}) =>
+    StoreIntroOffer(
+      priceString: 'T-PRICE',
+      price: price,
+      period: period,
+      cycles: cycles,
+    );
+
+StoreCatalogEntry _yearlyWith(StoreIntroOffer? trial) => StoreCatalogEntry(
+  offeringId: 'default',
+  id: r'$rc_annual',
+  productId: 'yearly',
+  priceString: 'Y-PRICE',
+  price: 80,
+  currency: 'XXX',
+  period: StorePeriod.yearly,
+  trial: trial,
+);
+
 void main() {
+  group('the trial the store offers', () {
+    test('is counted in days only from whole days or weeks', () {
+      expect(freeTrialDays(_trialOf('P14D')), 14);
+      expect(freeTrialDays(_trialOf('P2W')), 14);
+      expect(freeTrialDays(_trialOf('P1W', cycles: 2)), 14);
+      expect(freeTrialDays(_trialOf('P1M')), isNull);
+      expect(freeTrialDays(_trialOf('P1Y')), isNull);
+      expect(freeTrialDays(_trialOf('P1W', price: 1)), isNull);
+      expect(freeTrialDays(null), isNull);
+    });
+
+    test('is offered to an eligible person with the store price', () async {
+      final read = ReadHostedTrialUsecase(_TrialBilling());
+      expect(await read.yearlyOffer(), (days: 14, price: 'Y-PRICE'));
+    });
+
+    test('is not offered when the store says no, or fails', () async {
+      final billing = _TrialBilling(eligible: false);
+      final read = ReadHostedTrialUsecase(billing);
+      expect(await read.yearlyOffer(), isNull);
+      billing
+        ..eligible = true
+        ..eligibilityError = const StoreBillingException(
+          StoreBillingError.network,
+        );
+      expect(await read.yearlyOffer(), isNull);
+    });
+
+    test('is not offered while the store has not answered', () async {
+      final billing = _TrialBilling()..hang = Completer<void>().future;
+      final read = ReadHostedTrialUsecase(
+        billing,
+        timeout: const Duration(milliseconds: 1),
+      );
+      expect(await read.yearlyOffer(), isNull);
+    });
+
+    test('is not offered to someone who had Cloud before', () async {
+      const lapsed = StoreEntitlement(
+        id: SubscriptionTier.cloudEntitlement,
+        isActive: false,
+        willRenew: false,
+        productId: 'monthly',
+      );
+      final billing = _TrialBilling()
+        ..customer = StoreCustomer(
+          entitlements: StoreEntitlements(all: {lapsed.id: lapsed}),
+        );
+      expect(await ReadHostedTrialUsecase(billing).yearlyOffer(), isNull);
+    });
+  });
+
   group('Hosted', () {
     late _Store store;
     late bool storeSaysPaid;
@@ -268,6 +396,100 @@ void main() {
       expect(cubit.state.status, PaywallBuyStatus.notOnSale);
       expect(cubit.state.canRestore, isTrue);
       await empty.dispose();
+    });
+
+    group('the free trial', () {
+      HostedPaywallBuyCubit withTrial(
+        Future<int?> Function(StoreCatalogEntry) read, {
+        PriceBook book = const EmptyPriceBook(),
+      }) => HostedPaywallBuyCubit(
+        getOfferings: GetOfferingsUsecase(store),
+        purchasePackage: PurchasePackageUsecase(store),
+        restorePurchases: RestorePurchasesUsecase(store),
+        readIsPaid: () async => storeSaysPaid,
+        readIsRegisteredPaid: () async => true,
+        refreshRegistration: () async {},
+        readTrialDays: read,
+        priceBook: book,
+        wait: (d) async {},
+      );
+
+      test('words the yearly plan only, and only while it is picked', () async {
+        final asked = <String>[];
+        final cubit = withTrial((entry) async {
+          asked.add(entry.productId);
+          return 14;
+        });
+        await cubit.load();
+        expect(asked, ['yearly']);
+        final yearly = cubit.state.selected!;
+        expect(yearly.trialDays, 14);
+        expect(yearly.price, 'Y-PRICE');
+        expect(
+          buyButtonLabel(cubit.state, name: 'Cloud'),
+          LocaleKeys.paywall_kit_trial_button.tr(),
+        );
+        expect(
+          legalLine(cubit.state, store: 'store'),
+          LocaleKeys.paywall_kit_legal_trial.tr(
+            namedArgs: {'days': '14', 'price': 'Y-PRICE', 'store': 'store'},
+          ),
+        );
+        expect(
+          planCardBadge(yearly, selectedId: cubit.state.selectedId),
+          LocaleKeys.paywall_kit_trial_badge.tr(namedArgs: {'days': '14'}),
+        );
+
+        cubit.select(PaywallPlanOption.monthlyId);
+        expect(cubit.state.selected!.trialDays, isNull);
+        expect(
+          buyButtonLabel(cubit.state, name: 'Cloud'),
+          LocaleKeys.paywall_kit_button_get.tr(namedArgs: {'name': 'Cloud'}),
+        );
+        expect(
+          legalLine(cubit.state, store: 'store'),
+          LocaleKeys.paywall_kit_legal_hosted_monthly.tr(
+            namedArgs: {'price': 'M-PRICE', 'store': 'store'},
+          ),
+        );
+        expect(
+          planCardBadge(yearly, selectedId: cubit.state.selectedId),
+          yearly.savingLabel,
+        );
+      });
+
+      test('no answer of days leaves the yearly plan as it was', () async {
+        final cubit = withTrial((_) async => null);
+        await cubit.load();
+        expect(cubit.state.selected!.trialDays, isNull);
+        expect(
+          legalLine(cubit.state, store: 'store'),
+          LocaleKeys.paywall_kit_legal_hosted_yearly.tr(
+            namedArgs: {'price': 'Y-PRICE', 'store': 'store'},
+          ),
+        );
+      });
+
+      test('a price from the book is never asked about', () async {
+        store.yearlyTrial = const Offering(
+          'default',
+          'Default',
+          <String, Object>{},
+          <Package>[_monthlyPackage],
+          monthly: _monthlyPackage,
+        );
+        final cubit = withTrial(
+          (_) async => fail('asked about a plan the store did not send'),
+          book: AssetPriceBook.parse(
+            '{"hosted":{"plans":{"yearly":'
+            '{"amount":80,"currency":"USD"}}}}',
+            locale: 'en_US',
+          ),
+        );
+        await cubit.load();
+        expect(cubit.state.selected!.id, PaywallPlanOption.yearlyId);
+        expect(cubit.state.selected!.trialDays, isNull);
+      });
     });
 
     test('select moves the pick and ignores an unknown id', () async {

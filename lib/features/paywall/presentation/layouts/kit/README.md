@@ -366,12 +366,28 @@ cross, so a layout only keeps words out of its corner (`PaywallLayoutScope.close
 Top to bottom, at a 20 point side inset: the plans (Hosted only, two cards 52 points tall, the
 picked one cream with an ink stroke and a filled pick mark, a saving as a small ink badge
 above its card), the 48 point button (`buyButtonLabel`: "Get Hosted", or Pro's name and price),
-the own-server line (Hosted only), the legal line (`legalLine`), then Restore, Terms and Privacy
-with 44 point tap areas. About 200 points tall for Hosted (192 with no saving) and 98 for Pro
-at the default text size. The button is the only cobalt thing, the pick mark and the badge are
+the legal lines (`legalLine`: the first at 13 points and semibold, the rest at 11.5), then
+Restore, Terms and Privacy with 44 point tap areas. About 200 points tall for Hosted (192 with no
+saving) and 100 for Pro at the default text size. No line about an own server is drawn: that is a
+row on Settings, Account and plan. The button is the only cobalt thing, the pick mark and the badge are
 ink, and the billed amount is the largest price: add nothing that competes. Its text stops
 growing at 1.3 times and no sentence is cut, so at a large text size the block is taller and
 your layout gets less room. Use the same 20 point side inset, so the screen has one left edge.
+
+The yearly plan can carry a free trial (`PaywallPlanOption.trialDays`). While it is picked, its
+badge, the button and the legal line name the trial. `ReadHostedTrialUsecase` decides: only a
+plan the store sent, only a free offer in whole days or weeks, only when the store says this
+person can take it, and never for someone who had Cloud before. Any doubt shows no trial.
+
+## The ask
+
+The app sometimes opens a paywall by itself: `showProAsk`, when `ProAskRules` says so. It is one
+of these layouts with `?ask=` on its location (`PaywallDoor.askLocation`). A create refused at the
+limit gets the Sheet of the count card, every other ask gets the plan of the `nudge` place, and no
+ask plays an intro. On an ask the buy block draws "Remind me later" under the button, the close
+cross answers "Not now", and the system back, a tap outside the sheet, a purchase and a restore
+answer nothing (`PaywallAskAnswer`). After a purchase an ask made on New topic (`ask=stay`) closes
+onto the form, and the others start the app over at home.
 
 ## One benefit
 

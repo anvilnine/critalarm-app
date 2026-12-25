@@ -6,6 +6,7 @@ import 'package:critalarm/app/route_observer.dart';
 import 'package:critalarm/app/shell/app_shell.dart';
 import 'package:critalarm/core/access/feature_access.dart';
 import 'package:critalarm/core/app_icon/app_icon_host.dart';
+import 'package:critalarm/core/paywall/paywall_ask.dart';
 import 'package:critalarm/core/paywall/paywall_build_mode.dart';
 import 'package:critalarm/core/paywall/paywall_headline.dart';
 import 'package:critalarm/core/paywall/paywall_intro.dart';
@@ -1025,6 +1026,7 @@ GoRouter buildRouter({String initialLocation = '/'}) => GoRouter(
             lead: paywallLeadFromQuery(query),
             headline: PaywallHeadlineVariant.parse(query['headline']),
             leaving: PaywallLeaving.fromQuery(query),
+            ask: PaywallAsk.parse(query['ask']),
             // The person's own rows are read only for a history lead.
             historyOwn:
                 paywallLeadFromQuery(query)?.benefit == PaywallBenefitId.history

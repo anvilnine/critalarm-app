@@ -9,7 +9,7 @@ enum LocalReminderHomeAsk { none, localRemindersSheet, proSheet }
 ///
 /// - The Reminders sheet for an install that already tested before this
 ///   update (1+ critical topic and an ack on record). Once.
-/// - A Pro sheet owed by a night ack, shown on the next daytime open.
+/// - A Cloud ask owed by a night ack, shown on the next daytime open.
 ///
 /// Neither shows before onboarding is finished and the first Feature Guide
 /// has been seen or skipped (`isSetupDone`).

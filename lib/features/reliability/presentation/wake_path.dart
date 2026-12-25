@@ -61,14 +61,19 @@ class WakePath extends StatelessWidget {
     required this.stops,
     required this.clock,
     required this.isStill,
+    this.isTight = false,
     super.key,
   });
+
+  /// The stops are drawn small, for a short display.
+  final bool isTight;
 
   final List<WakeStopStatus> stops;
   final ValueListenable<double> clock;
   final bool isStill;
 
-  /// The size of a stop at ordinary text, and at large text.
+  /// The size of a stop at ordinary text, and at large text or on a short
+  /// display.
   static const double nodeSize = 56;
   static const double smallNodeSize = 44;
 
@@ -86,7 +91,7 @@ class WakePath extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.appColors;
     final isLarge = MediaQuery.textScalerOf(context).scale(1) > 1.3;
-    final node = isLarge ? smallNodeSize : nodeSize;
+    final node = isLarge || isTight ? smallNodeSize : nodeSize;
     final bad = wakeBadStops(stops);
     final firstBad = bad.isEmpty ? null : bad.first;
     return Padding(

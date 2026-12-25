@@ -57,9 +57,10 @@ class SheetPlan {
   final bool isMeasured;
 
   /// True when the mascot stands whole in front of the sheet, astride its
-  /// top edge, beside the preview. False past the default text size: the
-  /// words then take the room its lower half needs, so it stands behind
-  /// the sheet and looks over the edge.
+  /// top edge, beside the preview. False past the default text size, and on
+  /// a phone whose stage is shorter than the part of the mascot that would
+  /// hang into it: the words then take that room, so it stands behind the
+  /// sheet and looks over the edge.
   final bool standsInFront;
 
   /// True on a phone under [sheetNarrowWidth] points wide. The mascot is
@@ -246,16 +247,20 @@ SheetPlan sheetPlanFor({
   double headlineExtra = 0,
 }) {
   final isLargeText = textScale > 1.01;
-  SheetPlan plan(SheetHeader header, int rows, {bool isMeasured = true}) =>
-      SheetPlan(
-        isCompact: isCompact,
-        topInset: topInset,
-        header: header,
-        rowsAbove: rows,
-        isMeasured: isMeasured,
-        standsInFront: !isLargeText,
-        isNarrow: sheetIsNarrow(screenWidth),
-      );
+  SheetPlan plan(
+    SheetHeader header,
+    int rows, {
+    bool isMeasured = true,
+    bool isBehind = false,
+  }) => SheetPlan(
+    isCompact: isCompact,
+    topInset: topInset,
+    header: header,
+    rowsAbove: rows,
+    isMeasured: isMeasured,
+    standsInFront: !isLargeText && !isBehind,
+    isNarrow: sheetIsNarrow(screenWidth),
+  );
   if (isLargeText) return plan(SheetHeader.none, 0);
   if (buyBlockHeight == null) {
     return plan(SheetHeader.none, 0, isMeasured: false);
@@ -273,6 +278,16 @@ SheetPlan sheetPlanFor({
   bool fits(SheetPlan plan, double stage) =>
       screenHeight - plan.sheetTop >= wanted(stage);
 
+  // The stage is what the words and the buy block leave. A mascot in front
+  // that hangs further than that would lie over the words.
+  SheetPlan clearOfWords(SheetPlan chosen) {
+    final stage = screenHeight - chosen.sheetTop - wanted(0);
+    final hang = chosen.faceSize * (1 - chosen.faceShown);
+    return chosen.showsFaceBesideCard && stage < hang
+        ? plan(chosen.header, chosen.rowsAbove, isBehind: true)
+        : chosen;
+  }
+
   for (var rows = SheetPlan.maxRowsAbove; rows > 0; rows--) {
     final withRows = plan(SheetHeader.full, rows);
     if (fits(withRows, sheetStageFull)) return withRows;
@@ -281,7 +296,7 @@ SheetPlan sheetPlanFor({
     final bare = plan(header, 0);
     if (fits(bare, sheetStageLarge)) return bare;
   }
-  return plan(SheetHeader.inline, 0);
+  return clearOfWords(plan(SheetHeader.inline, 0));
 }
 
 /// The room kept at the stage's right for the close cross.

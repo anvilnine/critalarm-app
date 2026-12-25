@@ -5,24 +5,24 @@ enum AfterAck {
   /// The Reminders sheet, once, after the first test alarm.
   localRemindersSheet,
 
-  /// The Pro sheet, now.
+  /// The Cloud ask, now.
   proSheet,
 
   /// Nothing now; a plan pass plans idea 10 for 09:00.
   planMorningAfter,
 
-  /// Nothing now; the Pro sheet waits for the next daytime home open.
+  /// Nothing now; the Cloud ask waits for the next daytime home open.
   proSheetLater,
 
   nothing,
 }
 
-/// Picks at most one follow-up per ack, in place of the direct Pro sheet
+/// Picks at most one follow-up per ack, in place of the direct Cloud ask
 /// call `critical_alarm_screen.dart` used to make.
 ///
 /// It never shows the review popup or the consent sheet. Those stay with
 /// `HomeAskRules` on the next home open, which already waits 24 hours after
-/// the Pro sheet.
+/// the Cloud ask.
 ///
 /// Nothing follows an ack before onboarding is finished and the first
 /// Feature Guide has been seen or skipped (`isSetupDone`). The demo alarm at

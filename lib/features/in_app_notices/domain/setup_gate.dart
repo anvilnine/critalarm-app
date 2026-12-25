@@ -10,7 +10,7 @@
 ///    Taking it plays the Topics guide.
 /// 3. After the offer is answered and its guide is seen or skipped: every
 ///    other screen's guide on its first visit, the In-App Notices, the asks
-///    (the Pro plan sheet, the Pro sheet, the Local reminders sheet, the
+///    (the Pro plan sheet, the Cloud ask, the Local reminders sheet, the
 ///    consent sheet, the store review popup) and every planned Local
 ///    Reminder.
 ///

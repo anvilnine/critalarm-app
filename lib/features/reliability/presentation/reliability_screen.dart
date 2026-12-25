@@ -4,6 +4,7 @@ import 'package:critalarm/app/di.dart';
 import 'package:critalarm/app/router.dart';
 import 'package:critalarm/design/design.dart';
 import 'package:critalarm/design/haptics.dart';
+import 'package:critalarm/design/size_class.dart';
 import 'package:critalarm/features/reliability/domain/attention_order.dart';
 import 'package:critalarm/features/reliability/domain/entities/reliability_check.dart';
 import 'package:critalarm/features/reliability/domain/entities/reliability_fix.dart';
@@ -221,6 +222,9 @@ class _ReliabilityViewState extends State<_ReliabilityView>
         );
         final stops = wakePathFor(snapshot.checks);
         final passCount = split.calm.length;
+        // On a short display the page closes up, so the proof card and its
+        // weekly check button sit above the pinned button at rest.
+        final isTight = AppSize.of(context).isTight;
 
         return AppScreenScaffold(
           hasTabBar: false,
@@ -283,20 +287,26 @@ class _ReliabilityViewState extends State<_ReliabilityView>
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              const SizedBox(height: Spacing.s2),
+                              if (!isTight) const SizedBox(height: Spacing.s2),
                               WakeHeader(
                                 answer: answer,
                                 line: wakeLineText(line),
                                 clock: clock,
                                 isStill: isStill,
+                                isTight: isTight,
                               ),
-                              const SizedBox(height: Spacing.s5),
+                              SizedBox(
+                                height: isTight ? Spacing.s2 : Spacing.s5,
+                              ),
                               WakePath(
                                 stops: stops,
+                                isTight: isTight,
                                 clock: clock,
                                 isStill: isStill,
                               ),
-                              const SizedBox(height: Spacing.s4),
+                              SizedBox(
+                                height: isTight ? Spacing.s2 : Spacing.s4,
+                              ),
                               if (split.attention.isEmpty)
                                 if (passCount > 0)
                                   WakeAllPassChip(count: passCount)
@@ -314,8 +324,11 @@ class _ReliabilityViewState extends State<_ReliabilityView>
                                   ],
                                   passCount: passCount,
                                 ),
-                              const SizedBox(height: Spacing.s3),
+                              SizedBox(
+                                height: isTight ? Spacing.s2 : Spacing.s3,
+                              ),
                               ProofCard(
+                                isTight: isTight,
                                 log: getIt<ProofLog>(),
                                 weeklyCheck: const WeeklyCheckCardRow(),
                               ),

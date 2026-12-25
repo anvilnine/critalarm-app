@@ -13,27 +13,24 @@ const int hostedHistoryDays = 90;
 
 /// Where a benefit is written out.
 ///
-/// Every surface that names Hosted also says "Running your own server? No
-/// limits, no charge." ([ownServerLine]). [hasOwnServerLine] is the switch:
-/// a surface draws the line when it is true, and a test fails for a surface
-/// where it is false without being on the list of known exceptions.
+/// A surface that sells nothing and tells a person what they are losing also
+/// says "Running your own server? No limits, no charge." ([ownServerLine]).
+/// Those are the plan ending and plan ended sheets. No selling surface says
+/// it: Settings, Account and plan has a row for it. [hasOwnServerLine] is
+/// the switch.
 enum HostedSurface {
   paywallStraight,
   paywallCompare,
   paywallOneJob,
-  askSheet,
-  endingNotice,
-  endedNotice,
-
-  /// The Hosted reminder is a notification with a title and one body line.
-  /// It has no room for the line and is the one known exception.
-  proLaterReminder(hasOwnServerLine: false),
+  endingNotice(hasOwnServerLine: true),
+  endedNotice(hasOwnServerLine: true),
+  proLaterReminder,
   homeDay0Card,
 
   /// The count card under the Critical switch on the new topic screen.
   createTopicCard;
 
-  const HostedSurface({this.hasOwnServerLine = true});
+  const HostedSurface({this.hasOwnServerLine = false});
 
   /// Whether this surface draws the own-server line.
   final bool hasOwnServerLine;
@@ -78,7 +75,7 @@ class HostedBenefit {
   /// The matching free number, read from [AccountCaps.free].
   final int? freeValue;
 
-  /// A full line for the paywall, the ask sheet and `one_job`.
+  /// A full line for the paywall, the count card and `one_job`.
   final String shortKey;
 
   /// Compare table: row label, free cell, Hosted cell.
@@ -173,7 +170,6 @@ class HostedBenefit {
   String? keyFor(HostedSurface surface) => switch (surface) {
     HostedSurface.paywallStraight ||
     HostedSurface.paywallOneJob ||
-    HostedSurface.askSheet ||
     HostedSurface.createTopicCard => shortKey,
     HostedSurface.paywallCompare => compareLabelKey,
     HostedSurface.endingNotice || HostedSurface.endedNotice => loseKey,

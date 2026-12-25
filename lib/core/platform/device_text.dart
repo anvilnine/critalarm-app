@@ -235,9 +235,19 @@ const Map<String, DeviceKeys> deviceVariantKeys = {
     ipad: LocaleKeys.onboarding_real_ring_fallback_button_ipad,
     tablet: LocaleKeys.onboarding_real_ring_fallback_button_tablet,
   ),
-  LocaleKeys.onboarding_real_ring_fallback_line: DeviceKeys(
-    ipad: LocaleKeys.onboarding_real_ring_fallback_line_ipad,
-    tablet: LocaleKeys.onboarding_real_ring_fallback_line_tablet,
+  LocaleKeys.onboarding_real_ring_button: DeviceKeys(
+    ipad: LocaleKeys.onboarding_real_ring_button_ipad,
+    tablet: LocaleKeys.onboarding_real_ring_button_tablet,
+  ),
+  LocaleKeys.onboarding_real_ring_ios_step_lock_wait: DeviceKeys(
+    ipad: LocaleKeys.onboarding_real_ring_ios_step_lock_wait_ipad,
+  ),
+  LocaleKeys.onboarding_real_ring_ios_time_sensitive_step_lock_wait: DeviceKeys(
+    ipad:
+        LocaleKeys.onboarding_real_ring_ios_time_sensitive_step_lock_wait_ipad,
+  ),
+  LocaleKeys.onboarding_real_ring_android_step_lock_wait: DeviceKeys(
+    tablet: LocaleKeys.onboarding_real_ring_android_step_lock_wait_tablet,
   ),
   LocaleKeys.onboarding_real_ring_not_reached_title: DeviceKeys(
     ipad: LocaleKeys.onboarding_real_ring_not_reached_title_ipad,
@@ -377,10 +387,6 @@ const Map<String, DeviceKeys> deviceVariantKeys = {
     ipad: LocaleKeys.settings_server_stage_disconnected_ipad,
     tablet: LocaleKeys.settings_server_stage_disconnected_tablet,
     computer: LocaleKeys.settings_server_stage_disconnected_computer,
-  ),
-  LocaleKeys.settings_priorities_row_subtitle: DeviceKeys(
-    ipad: LocaleKeys.settings_priorities_row_subtitle_ipad,
-    tablet: LocaleKeys.settings_priorities_row_subtitle_tablet,
   ),
   LocaleKeys.settings_plan_selfhosted_title: DeviceKeys(
     ipad: LocaleKeys.settings_plan_selfhosted_title_ipad,

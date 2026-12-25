@@ -441,8 +441,7 @@ void main() {
       LinkServerNotSelfHosted():
           'A link only connects to a server you host yourself. Not connected.',
       ServerAnswerInvalid():
-          'This address did not answer like a Crit Alarm server. '
-          'Not connected.',
+          'Not connected. Check that the URL points to a Crit Alarm server.',
       RelayDiffers():
           'This server uses another relay than the one this phone is '
           'registered with. Disconnect first, then connect again.',

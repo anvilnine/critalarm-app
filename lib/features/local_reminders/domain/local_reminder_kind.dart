@@ -16,7 +16,7 @@ enum LocalReminderKind {
   /// 10.
   morningAfter('morning_after'),
 
-  /// The Pro sheet's "Remind me later", coming back as a notification.
+  /// The Cloud ask's "Remind me later", coming back as a notification.
   proLater('pro_later'),
 
   /// 21.
