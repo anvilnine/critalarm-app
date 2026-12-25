@@ -48,9 +48,10 @@ enum ProPackStoreResult {
 
 /// Where Pro is bought. The sheet lists what it offers and nothing else.
 abstract interface class ProPackShop {
-  /// What is on sale now. Empty when Pro is not on sale, when the store
-  /// cannot be asked, and in a build that skips the store.
-  Future<List<ProPackOffer>> readOffers();
+  /// What is on sale now. Empty when the store answered without Pro, and in
+  /// a build that skips the store. Null when the store could not be asked, so
+  /// nothing is known.
+  Future<List<ProPackOffer>?> readOffers();
 
   Future<ProPackStoreResult> buy(ProPackOffer offer);
 

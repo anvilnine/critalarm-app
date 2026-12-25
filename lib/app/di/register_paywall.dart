@@ -349,6 +349,9 @@ void registerPaywall(GetIt getIt, {required LocalStore? localStore}) {
             access: getIt<ProPackAccess>(),
             shop: getIt<ProPackShop>(),
             priceBook: getIt<PriceBook>(),
+            // The App Store leaves out a product Apple has not approved, so a
+            // price from the book would sit on a button that cannot buy.
+            hidesWhenStoreHasNone: defaultTargetPlatform == TargetPlatform.iOS,
           ),
           PaywallProduct.hosted => HostedPaywallBuyCubit(
             priceBook: getIt<PriceBook>(),

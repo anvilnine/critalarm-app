@@ -314,19 +314,22 @@ void main() {
     late MemoryProPackStore packs;
     var now = DateTime.utc(2026, 10, 16, 9);
 
-    ProPaywallBuyCubit build({PriceBook priceBook = const EmptyPriceBook()}) =>
-        ProPaywallBuyCubit(
-          access: ProPackAccess(
-            api: api,
-            store: packs,
-            readAccountId: () async => 'acc_1',
-            override: const NoProPackOverride(),
-            now: () => now,
-          ),
-          shop: StoreProPackShop(RevenueCatBilling(service)),
-          priceBook: priceBook,
-          wait: (d) async => now = now.add(d),
-        );
+    ProPaywallBuyCubit build({
+      PriceBook priceBook = const EmptyPriceBook(),
+      bool hidesWhenStoreHasNone = false,
+    }) => ProPaywallBuyCubit(
+      access: ProPackAccess(
+        api: api,
+        store: packs,
+        readAccountId: () async => 'acc_1',
+        override: const NoProPackOverride(),
+        now: () => now,
+      ),
+      shop: StoreProPackShop(RevenueCatBilling(service)),
+      priceBook: priceBook,
+      hidesWhenStoreHasNone: hidesWhenStoreHasNone,
+      wait: (d) async => now = now.add(d),
+    );
 
     setUp(() {
       service = _FakeService();
@@ -377,6 +380,23 @@ void main() {
       expect(cubit.state.status, PaywallBuyStatus.failed);
       expect(cubit.state.messageKey, LocaleKeys.paywall_kit_store_not_ready);
       expect(packs.pending, isNull);
+    });
+
+    test('an iPhone whose store has no Pro shows no price from the book, and '
+        'Restore stays', () async {
+      service.offerings = _store(hasPro: false);
+      final cubit = build(priceBook: book, hidesWhenStoreHasNone: true);
+      await cubit.load();
+      expect(cubit.state.status, PaywallBuyStatus.notOnSale);
+      expect(cubit.state.canRestore, isTrue);
+    });
+
+    test('an iPhone that cannot reach the store keeps the price from the '
+        'book', () async {
+      service.offeringsError = _storeError(PurchasesErrorCode.networkError);
+      final cubit = build(priceBook: book, hidesWhenStoreHasNone: true);
+      await cubit.load();
+      expect(cubit.state.status, PaywallBuyStatus.ready);
     });
 
     test('backing out rests on the offer and forgets the purchase', () async {

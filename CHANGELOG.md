@@ -1,6 +1,10 @@
 # Changelog
 User-facing changes to the Crit Alarm app. Versions match `version:` in `pubspec.yaml`. Entries are added with cider (`make log`), one line each. Rules: `AGENTS.md`, Changelogs. Changes only developers notice go in `dev-notes/CHANGELOG.md`.
 
+## Unreleased
+### Fixed
+- On iPhone, the Pro page no longer shows a buy button while the App Store is not selling Pro.
+
 ## 1.2.0+21 - 2026-12-25
 ### Added
 - The sound page has two random choices: any sound, or only the sounds you liked with the new heart on each sound. Random from your liked sounds needs Pro.
