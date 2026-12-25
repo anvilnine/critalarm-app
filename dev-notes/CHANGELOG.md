@@ -1,7 +1,7 @@
 # Dev notes
 Changes developers need to know about: new tokens and components, prefs keys, build flags, tooling, tests, refactors and small UI polish too minor for the user changelog. Added with cider (`make devlog`), one line each. Versions match the app's `pubspec.yaml`. This repo is public: no prices, keys, task numbers or planning links.
 
-## Unreleased
+## 1.2.0+21 - 2026-12-25
 ### Added
 - Sound choices can be the reserved ids random\_any and random\_liked, the liked sounds are the prefs key alarm\_sound\_liked, and alarm\_sound\_liked\_locked is written with alarm\_sound\_own\_locked. RandomSoundRule draws the preview, GlyphType has heart and heartFilled, and capture\_pass\_sound.dart has a random part.
 - On Android a saved random\_any or random\_liked is drawn when the alarm starts to ring (RandomSoundRule in Kotlin, AlarmSoundStore.resolveFromPrefs). Each incident keeps its draw in IncidentDeliveryStore as drawn\_sound:<id>, with last\_drawn\_sound beside it, and the alarm\_sound log line ends in drawn\_from. AlarmSoundStore.BUNDLED\_IDS is a copy of BundledSounds.ids, held in step by a JVM test. BootMirror copies alarm\_sound\_liked and alarm\_sound\_liked\_locked.
