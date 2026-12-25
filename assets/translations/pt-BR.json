@@ -780,8 +780,6 @@
     "meta_open": "Tocando há {duration}.",
     "detail_empty_title": "Nenhum incidente selecionado",
     "detail_empty_body": "Escolha um incidente para ver os detalhes.",
-    "detail_started_label": "Início",
-    "detail_ring_label": "Tocou por",
     "filter_title": "Filtrar histórico",
     "filter_state_header": "Status",
     "filter_state_all": "Todos",

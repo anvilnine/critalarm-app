@@ -780,8 +780,6 @@
     "meta_open": "Sonne depuis {duration}.",
     "detail_empty_title": "Aucun incident sélectionné",
     "detail_empty_body": "Choisissez un incident pour voir ses détails.",
-    "detail_started_label": "Début",
-    "detail_ring_label": "Durée de sonnerie",
     "filter_title": "Filtrer l’historique",
     "filter_state_header": "État",
     "filter_state_all": "Tous",

@@ -868,14 +868,21 @@ class _HomeScreenContentState extends State<_HomeScreenContent>
           isTabRoot: true,
           trailing: const Row(
             mainAxisSize: MainAxisSize.min,
-            children: [ProStatusBadge(), RefreshActivityIndicator()],
+            // The spinner keeps its room while it is hidden, so it goes
+            // first and the badge ends on the edge of the cards.
+            children: [
+              RefreshActivityIndicator(),
+              SizedBox(width: 8),
+              ProStatusBadge(),
+            ],
           ),
         ),
         // Narrower than the topics card and wider than the tab bar, so the
-        // three step in towards the bottom.
+        // three step in towards the bottom. With no tab bar under it there is
+        // nothing to step to, and it takes the card's width.
         bottomBar: switch (noticeBar) {
           final bar? => Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 6),
+            padding: EdgeInsets.symmetric(horizontal: showsDetail ? 0 : 6),
             child: bar,
           ),
           null => null,
@@ -932,6 +939,7 @@ class _HomeScreenContentState extends State<_HomeScreenContent>
                           rows,
                           cream: cream,
                           setup: setupState,
+                          selected: showsDetail ? selected : null,
                         ),
                       ),
                     ),
@@ -973,6 +981,12 @@ class _HomeScreenContentState extends State<_HomeScreenContent>
   static bool _sheetShows(HomeState state) =>
       state.hasServer && (state.status != HomeStatus.failure || state.isStale);
 
+  static AppInboxRowKind _kindOf(HomeTopicItem topic) => inboxRowKindFor(
+    state: topic.rowKind,
+    isMuted: topic.isMuted,
+    unreadCount: topic.unreadCount,
+  );
+
   Widget _row(
     HomeCubit home,
     HomeTopicItem topic, {
@@ -989,11 +1003,7 @@ class _HomeScreenContentState extends State<_HomeScreenContent>
         lastMessageAt: topic.lastMessageAt,
         now: now,
       ),
-      kind: inboxRowKindFor(
-        state: topic.rowKind,
-        isMuted: topic.isMuted,
-        unreadCount: topic.unreadCount,
-      ),
+      kind: _kindOf(topic),
       unreadCount: topic.unreadCount,
       hasCriticalDelivery: topic.ringsThroughSilent,
       criticalLabel: topic.ringsThroughSilent
@@ -1021,6 +1031,7 @@ class _HomeScreenContentState extends State<_HomeScreenContent>
     List<Widget> rows, {
     required HomeCreamCard? cream,
     required HomeSetupState setup,
+    required String? selected,
   }) {
     final colors = context.appColors;
     // Loading: the sheet holds placeholder rows until the list answers.
@@ -1061,6 +1072,13 @@ class _HomeScreenContentState extends State<_HomeScreenContent>
 
     return SlidableAutoCloseBehavior(
       child: AppInboxSheet(
+        filled: {
+          if (cream != null) 0,
+          for (final (i, topic) in state.topicItems.indexed)
+            if (topic.name == selected ||
+                inboxRowTint(_kindOf(topic), colors) != null)
+              i + (cream == null ? 0 : 1),
+        },
         children: [
           if (cream != null) _creamCard(cream, setup),
           ...rows,
@@ -1106,10 +1124,7 @@ class _HomeScreenContentState extends State<_HomeScreenContent>
           closeLabel: LocaleKeys.home_day0_dismiss_button.tr(),
         );
     }
-    return Padding(
-      padding: const EdgeInsets.all(AppInboxSheet.cardInset),
-      child: card,
-    );
+    return card;
   }
 
   /// The one bar floating above the tab bar.

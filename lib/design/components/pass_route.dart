@@ -67,6 +67,17 @@ const double _othersSlideMs = 450;
 const double _othersFadeFrom = 0.9;
 const double _thumbFadeStart = 0.15;
 const double _thumbFadeEnd = 0.55;
+
+/// On the way back the thumbnail follows the size of the page, not the
+/// clock: the page is nearly card sized a third of the way through, and a
+/// card that lands without its picture and gets it later reads as two moves.
+/// It is whole at the first of these and not there yet at the second.
+const double _thumbBackWhole = 0.05;
+const double _thumbBackGone = 0.35;
+
+/// How far past the display's bottom edge the cards over the open one are
+/// pushed, so the raised corner of a tilted one is gone too.
+const double _coverRoom = 24;
 const double _thumbFlightX = 112;
 const double _thumbFlightY = 236;
 const double _thumbGrow = 1.6;
@@ -100,6 +111,79 @@ class PassDisplay {
   int get hashCode => Object.hash(size, safeTop);
 }
 
+/// One card that lies over the lower part of another in an overlapped stack.
+///
+/// The page of the card under it stays behind it while the two move, so the
+/// page lands in the stack the way the card lies there.
+@immutable
+class PassCover {
+  const PassCover({
+    required this.offset,
+    required this.size,
+    this.tilt = 0,
+    this.bottomRadius = 0,
+  });
+
+  /// This card's top centre, from the top centre of the card under it.
+  final Offset offset;
+  final Size size;
+
+  /// The turn about its top centre, in radians.
+  final double tilt;
+  final double bottomRadius;
+
+  /// Its outline, with the card under it at [pivot] (its top centre) and
+  /// this one slid [slide] points down. It slides along its own tilt, as the
+  /// card does: the card moves inside the turn it lies in.
+  Path pathFrom(Offset pivot, {double slide = 0}) =>
+      passCardPath(size, tilt: tilt, bottomRadius: bottomRadius).shift(
+        pivot +
+            offset +
+            Offset(-math.sin(tilt) * slide, math.cos(tilt) * slide),
+      );
+}
+
+/// The outline of a card of [size] turned by [tilt], with its top centre at
+/// the origin.
+Path passCardPath(
+  Size size, {
+  double tilt = 0,
+  double topRadius = kPassCardRadius,
+  double bottomRadius = 0,
+}) {
+  final path = Path()
+    ..addRRect(
+      RRect.fromRectAndCorners(
+        Rect.fromLTWH(-size.width / 2, 0, size.width, size.height),
+        topLeft: Radius.circular(topRadius),
+        topRight: Radius.circular(topRadius),
+        bottomLeft: Radius.circular(bottomRadius),
+        bottomRight: Radius.circular(bottomRadius),
+      ),
+    );
+  if (tilt == 0) return path;
+  return path.transform(Matrix4.rotationZ(tilt).storage);
+}
+
+/// A card's own rect, square, from the [bounds] of the card turned by [tilt]
+/// about its top centre. [size] is the card's size.
+Rect passUntiltedRect(Rect bounds, Size size, double tilt) {
+  if (tilt == 0) return bounds.topLeft & size;
+  final sine = math.sin(tilt);
+  final pivot = Offset(
+    bounds.left +
+        size.width / 2 * math.cos(tilt) +
+        math.max(0, sine) * size.height,
+    bounds.top + size.width / 2 * sine.abs(),
+  );
+  return Rect.fromLTWH(
+    pivot.dx - size.width / 2,
+    pivot.dy,
+    size.width,
+    size.height,
+  );
+}
+
 /// What the route needs to grow a page from a card.
 ///
 /// A card builds one when it is tapped, with its rect taken at that moment,
@@ -116,20 +200,30 @@ class PassOrigin {
     this.thumbnail,
     this.bottomRadius = 0,
     this.visibleHeight,
+    this.tilt = 0,
+    this.covers = const [],
     this.reduceMotion = false,
     this.handoff,
   });
 
   final PassId pass;
 
-  /// The card's rect in display coordinates.
+  /// The card's rect in display coordinates, before it is turned by [tilt].
   final Rect rect;
+
+  /// The card's turn about its top centre, in radians. The page starts and
+  /// ends on it.
+  final double tilt;
+
+  /// The cards that lie over this one, nearest first. Empty for the last
+  /// card and in the flat stack.
+  final List<PassCover> covers;
 
   /// How much of the card shows, from its top, or null when all of it does.
   ///
   /// In the overlapped stack the next card covers the lower part of a card, so
-  /// only a band of it shows. The page grows from that band and closes back
-  /// into it, so the page never draws over the card below.
+  /// only a band of it shows. The page's lower edge pushes the cards below
+  /// from there, and [covers] keep it behind them.
   final double? visibleHeight;
 
   /// The part of the card that shows: [rect], cut to [visibleHeight].
@@ -186,6 +280,8 @@ class PassFrame {
     required this.othersOffset,
     required this.othersOpacity,
     this.aboveOffset = 0,
+    this.belowOpacity,
+    this.tilt = 0,
     this.openCardOpacity = 0,
     this.pageOpacity = 1,
     this.isClosing = false,
@@ -249,6 +345,15 @@ class PassFrame {
   final double othersOffset;
   final double othersOpacity;
 
+  /// The opacity of the cards below the open one, or null for
+  /// [othersOpacity]. The page is cut to their outline, so they stay whole
+  /// until they have left the display.
+  final double? belowOpacity;
+
+  /// The page's turn about the middle of its top edge, in radians. The
+  /// card's own tilt at the start and none once the page is open.
+  final double tilt;
+
   /// How far the cards above the open one are moved, up (zero or less). The
   /// page's top edge pushes them the same way.
   final double aboveOffset;
@@ -288,6 +393,8 @@ class PassFrame {
       other.othersOffset == othersOffset &&
       other.othersOpacity == othersOpacity &&
       other.aboveOffset == aboveOffset &&
+      other.belowOpacity == belowOpacity &&
+      other.tilt == tilt &&
       other.openCardOpacity == openCardOpacity &&
       other.pageOpacity == pageOpacity &&
       other.isClosing == isClosing;
@@ -308,6 +415,8 @@ class PassFrame {
     othersOffset,
     othersOpacity,
     aboveOffset,
+    belowOpacity,
+    tilt,
     openCardOpacity,
     pageOpacity,
     isClosing,
@@ -325,8 +434,10 @@ class PassFrame {
 ///   [AppCurves.passGrow] over 520 ms; the radius follows the standard ease;
 /// - the thumbnail flies with the grow and is gone by 55% of it, before the
 ///   page body starts, so two unlike copies of one picture are never on
-///   screen together. On the way back it returns over the mirror of those
-///   times;
+///   screen together. On the way back it returns as the page nears the size
+///   of the card, and is whole before it lands;
+/// - a tilted card's page starts on that tilt and straightens with the grow,
+///   and goes back to it on the way out, so the card never snaps;
 /// - the back ring fades over 300 ms after 200 ms, the body over 300 ms after
 ///   300 ms (on the way out the ring waits 200 ms and the body goes first);
 /// - the other cards are pushed by the page's edge: the ones below move down
@@ -387,10 +498,10 @@ PassFrame passFrameAt(
   final slide = AppCurves.passGrow.transform(_unit(t / _othersSlideMs));
 
   // Opening the thumbnail is whole at first and gone by the time the page
-  // body starts. Closing it is the same run backwards.
-  double thumbAt(double x) =>
-      1 - _unit((x - _thumbFadeStart) / (_thumbFadeEnd - _thumbFadeStart));
-  final thumb = reverse ? thumbAt(1 - u) : thumbAt(u);
+  // body starts.
+  final thumb = reverse
+      ? 1 - _unit((grow - _thumbBackWhole) / (_thumbBackGone - _thumbBackWhole))
+      : 1 - _unit((u - _thumbFadeStart) / (_thumbFadeEnd - _thumbFadeStart));
   final flight = math.min(
     1,
     math.min(
@@ -409,7 +520,19 @@ PassFrame passFrameAt(
   );
 
   final shownCard = origin.shownRect;
-  final rect = Rect.lerp(shownCard, shown.rect, grow)!;
+  final isCovered = origin.covers.isNotEmpty;
+  // A covered card is cut by the cards over it, so its page can grow from the
+  // whole of it. With no outline to cut it by, it grows from what shows.
+  final rect = Rect.lerp(
+    isCovered ? origin.rect : shownCard,
+    shown.rect,
+    grow,
+  )!;
+  // Where the cards below have to be for the page to end at them.
+  final edge = isCovered
+      ? shownCard.bottom +
+            (shown.rect.bottom + _coverRoom - shownCard.bottom) * grow
+      : rect.bottom;
   final step = reverse
       ? kPassOthersTravel * (1 - slide)
       : kPassOthersTravel * slide;
@@ -430,7 +553,9 @@ PassFrame passFrameAt(
     thumbOpacity: thumb,
     ringOpacity: ring,
     bodyOpacity: body,
-    othersOffset: math.max(step, rect.bottom - shownCard.bottom),
+    othersOffset: math.max(step, edge - shownCard.bottom),
+    belowOpacity: isCovered ? 1 : null,
+    tilt: origin.tilt * (1 - grow),
     othersOpacity: 1 - _unit((grow - _othersFadeFrom) / (1 - _othersFadeFrom)),
     aboveOffset: math.min(0, rect.top - origin.rect.top),
     isClosing: reverse,
@@ -516,6 +641,31 @@ class PassHandoff extends ChangeNotifier {
     _animation?.removeStatusListener(_onStatus);
     super.dispose();
   }
+}
+
+/// Something under a stack that sits on the same page, such as the rows below
+/// it. It moves down with the cards below the open one, so they never slide
+/// under it.
+class PassPushed extends StatelessWidget {
+  const PassPushed({required this.handoff, required this.child, super.key});
+
+  /// The handoff of the stack above it.
+  final PassHandoff handoff;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: handoff,
+    child: child,
+    builder: (context, child) => AnimatedBuilder(
+      animation: handoff.animation ?? kAlwaysDismissedAnimation,
+      child: child,
+      builder: (context, child) => Transform.translate(
+        offset: Offset(0, handoff.frame?.othersOffset ?? 0),
+        child: child,
+      ),
+    ),
+  );
 }
 
 /// Holds the [PassHandoff] for the cards below it. `AppPassStack` places one
@@ -611,98 +761,144 @@ class PassGrow extends StatelessWidget {
       top: Radius.circular(frame.topRadius),
       bottom: Radius.circular(frame.bottomRadius),
     );
-    Widget page = ClipPath(
-      clipper: _FrameClipper(frame, origin),
-      child: child,
+    final origin = this.origin;
+    final shadow = BoxShadow(
+      color: colors.inkFixed.withValues(alpha: 0.18 * frame.shadowOpacity),
+      offset: const Offset(0, -8),
+      blurRadius: 20,
     );
+    final isGrowing = origin != null && frame.shadowOpacity > 0;
+    // The same wrappers at every point of the move, so the page under them
+    // keeps its state.
+    Widget page = ClipPath(clipper: _FrameClipper(frame), child: child);
     if (frame.pageOpacity < 1) {
       page = Opacity(opacity: frame.pageOpacity, child: page);
     }
     return PassFrameScope(
       frame: frame,
       origin: origin,
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          if (origin != null && frame.shadowOpacity > 0)
-            Positioned.fromRect(
-              rect: frame.rect,
-              child: IgnorePointer(
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: origin!.tone.ground,
-                    borderRadius: radius,
-                    boxShadow: [
-                      BoxShadow(
-                        color: colors.inkFixed.withValues(
-                          alpha: 0.18 * frame.shadowOpacity,
+      child: ClipPath(
+        clipper: _CoverClipper(frame, origin),
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            Transform.rotate(
+              angle: frame.tilt,
+              alignment: Alignment.topLeft,
+              origin: frame.rect.topCenter,
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  if (isGrowing)
+                    Positioned.fromRect(
+                      rect: frame.rect,
+                      child: IgnorePointer(
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            color: origin.tone.ground,
+                            borderRadius: radius,
+                            boxShadow: [shadow],
+                          ),
                         ),
-                        offset: const Offset(0, -8),
-                        blurRadius: 20,
                       ),
-                    ],
-                  ),
-                ),
+                    ),
+                  KeyedSubtree(key: const ValueKey('pass-page'), child: page),
+                ],
               ),
             ),
-          page,
-        ],
+            // The shadow the cards over this one lay on it.
+            if (isGrowing && origin.covers.isNotEmpty)
+              IgnorePointer(
+                child: CustomPaint(
+                  painter: _CoverShadowPainter(frame, origin, shadow),
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }
 }
 
+/// The page's own outline, before its tilt.
 class _FrameClipper extends CustomClipper<Path> {
-  const _FrameClipper(this.frame, this.origin);
+  const _FrameClipper(this.frame);
+
+  final PassFrame frame;
+
+  @override
+  Path getClip(Size size) => _framePath(frame);
+
+  @override
+  bool shouldReclip(_FrameClipper oldClipper) => oldClipper.frame != frame;
+}
+
+Path _framePath(PassFrame frame, {double tilt = 0}) => passCardPath(
+  frame.rect.size,
+  tilt: tilt,
+  topRadius: frame.topRadius,
+  bottomRadius: frame.bottomRadius,
+).shift(frame.rect.topCenter);
+
+/// The outlines of the cards over the open one, where [frame] has them.
+Iterable<Path> _coverPaths(PassFrame frame, PassOrigin origin) =>
+    origin.covers.map(
+      (cover) => cover.pathFrom(
+        origin.rect.topCenter,
+        slide: frame.othersOffset,
+      ),
+    );
+
+/// Everything but the cards that lie over the open one, so the page and its
+/// shadow stay behind them.
+class _CoverClipper extends CustomClipper<Path> {
+  const _CoverClipper(this.frame, this.origin);
 
   final PassFrame frame;
   final PassOrigin? origin;
 
   @override
   Path getClip(Size size) {
-    final rect = frame.rect;
-    final path = Path()
-      ..addRRect(
-        RRect.fromRectAndCorners(
-          rect,
-          topLeft: Radius.circular(frame.topRadius),
-          topRight: Radius.circular(frame.topRadius),
-          bottomLeft: Radius.circular(frame.bottomRadius),
-          bottomRight: Radius.circular(frame.bottomRadius),
-        ),
-      );
-    // In the overlapped stack the card below has rounded top corners, and the
-    // card above it shows in the two pockets they leave. The page is that card
-    // while it sits against the one below, so it fills the pockets too.
-    final card = origin;
-    if (card != null && card.visibleHeight != null) {
-      final nextTop = card.shownRect.bottom + frame.othersOffset;
-      if (nextTop - rect.bottom <= 0.5 &&
-          rect.bottom < card.display.size.height) {
-        const r = kPassCardRadius;
-        for (final isLeft in const [true, false]) {
-          final x = isLeft ? card.rect.left : card.rect.right - r;
-          final corner = Path()..addRect(Rect.fromLTWH(x, nextTop, r, r));
-          final arc = Path()
-            ..addOval(
-              Rect.fromCircle(
-                center: Offset(isLeft ? x + r : x, nextTop + r),
-                radius: r,
-              ),
-            );
-          path.addPath(
-            Path.combine(PathOperation.difference, corner, arc),
-            Offset.zero,
-          );
-        }
-      }
+    // Room for the shadow and for a tilted corner past the display's edge.
+    var path = Path()..addRect((Offset.zero & size).inflate(64));
+    final origin = this.origin;
+    // Under reduce motion nothing moves and the page covers the stack.
+    if (origin == null || frame.shadowOpacity <= 0) return path;
+    for (final cover in _coverPaths(frame, origin)) {
+      path = Path.combine(PathOperation.difference, path, cover);
     }
     return path;
   }
 
   @override
-  bool shouldReclip(_FrameClipper oldClipper) =>
+  bool shouldReclip(_CoverClipper oldClipper) =>
       oldClipper.frame != frame || oldClipper.origin != origin;
+}
+
+class _CoverShadowPainter extends CustomPainter {
+  const _CoverShadowPainter(this.frame, this.origin, this.shadow);
+
+  final PassFrame frame;
+  final PassOrigin origin;
+  final BoxShadow shadow;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas
+      ..save()
+      ..clipPath(_framePath(frame, tilt: frame.tilt));
+    final paint = shadow.toPaint();
+    // The nearest card's is the only one that reaches the page.
+    canvas
+      ..drawPath(_coverPaths(frame, origin).first.shift(shadow.offset), paint)
+      ..restore();
+  }
+
+  @override
+  bool shouldRepaint(_CoverShadowPainter oldDelegate) =>
+      oldDelegate.frame != frame ||
+      oldDelegate.origin != origin ||
+      oldDelegate.shadow != shadow;
 }
 
 /// A go_router page for a Personalize pass page.

@@ -1,6 +1,15 @@
 # Changelog
 User-facing changes to the Crit Alarm app. Versions match `version:` in `pubspec.yaml`. Entries are added with cider (`make log`), one line each. Rules: `AGENTS.md`, Changelogs. Changes only developers notice go in `dev-notes/CHANGELOG.md`.
 
+## Unreleased
+### Changed
+- On tablets and unfolded phones, an alarm in History opens the same topic page as on a phone, with the alarm on top.
+
+### Fixed
+- Fix
+- Going back from a card in Personalize or on a topic closes in one smooth move.
+- Setup, Topics and the bottom edge of the screen fit unfolded phones and small tablets.
+
 ## 1.2.0+21 - 2026-12-25
 ### Added
 - The sound page has two random choices: any sound, or only the sounds you liked with the new heart on each sound. Random from your liked sounds needs Pro.

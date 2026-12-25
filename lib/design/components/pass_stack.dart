@@ -308,6 +308,23 @@ class AppPassStack extends StatelessWidget {
           LooseCardPose? poseOf(int i) => isLoose
               ? looseCardPoseFor(index: i, cardWidth: cardWidth, room: room)
               : null;
+          final last = cards.length - 1;
+          final heights = [
+            for (var i = 0; i < cards.length; i++)
+              isLoose && i < last
+                  ? looseCoveredHeight(
+                      top: layout.tops[i],
+                      height: layout.heights[i],
+                      stackBottom: layout.tops.last + layout.heights.last,
+                      pose: poseOf(i)!,
+                    )
+                  : layout.heights[i],
+          ];
+          final isLastRound =
+              cards.isNotEmpty &&
+              (roundsFoot || isLoose) &&
+              layout.tops[last] + layout.heights[last] - kPassCardBleed <
+                  height;
           body = SizedBox(
             width: constraints.maxWidth,
             height: layout.scrollExtent,
@@ -320,27 +337,27 @@ class AppPassStack extends StatelessWidget {
                     left: layout.cardLeft + room,
                     width: cardWidth,
                     top: layout.tops[i],
-                    height: isLoose && i < cards.length - 1
-                        ? looseCoveredHeight(
-                            top: layout.tops[i],
-                            height: layout.heights[i],
-                            stackBottom: layout.tops.last + layout.heights.last,
-                            pose: poseOf(i)!,
-                          )
-                        : layout.heights[i],
+                    height: heights[i],
                     // The next card covers the rest of this one.
                     child: looseCard(
-                      i < cards.length - 1
-                          ? PassCardBand(height: layout.step, child: cards[i])
-                          : (roundsFoot || isLoose) &&
-                                layout.tops[i] +
-                                        layout.heights[i] -
-                                        kPassCardBleed <
-                                    height
+                      i < last
+                          ? PassCardBand(
+                              height: layout.step,
+                              covers: passCoversOver(
+                                i,
+                                tops: layout.tops,
+                                heights: heights,
+                                cardWidth: cardWidth,
+                                poseOf: poseOf,
+                                isLastRound: isLastRound,
+                              ),
+                              child: cards[i],
+                            )
+                          : isLastRound
                           ? PassCardEnd(child: cards[i])
                           : cards[i],
                       pose: poseOf(i),
-                      isCovered: i < cards.length - 1,
+                      isCovered: i < last,
                     ),
                   ),
               ],

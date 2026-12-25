@@ -781,8 +781,6 @@
     "meta_open": "Zvoní {duration}.",
     "detail_empty_title": "Není vybrán žádný incident",
     "detail_empty_body": "Vyber incident a zobrazí se jeho podrobnosti.",
-    "detail_started_label": "Začátek",
-    "detail_ring_label": "Doba zvonění",
     "filter_title": "Filtrovat historii alarmů",
     "filter_state_header": "Stav",
     "filter_state_all": "Vše",

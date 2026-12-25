@@ -779,8 +779,6 @@
     "meta_open": "{duration} 동안 울리는 중.",
     "detail_empty_title": "선택한 인시던트가 없어요",
     "detail_empty_body": "인시던트를 고르면 자세히 볼 수 있어요.",
-    "detail_started_label": "시작",
-    "detail_ring_label": "울린 시간",
     "filter_title": "알람 기록 필터",
     "filter_state_header": "상태",
     "filter_state_all": "전체",

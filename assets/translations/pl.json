@@ -782,8 +782,6 @@
     "meta_open": "Dzwoni od {duration}.",
     "detail_empty_title": "Nie wybrano incydentu",
     "detail_empty_body": "Wybierz incydent, aby zobaczyć szczegóły.",
-    "detail_started_label": "Początek",
-    "detail_ring_label": "Czas dzwonienia",
     "filter_title": "Filtruj historię alarmów",
     "filter_state_header": "Stan",
     "filter_state_all": "Wszystkie",

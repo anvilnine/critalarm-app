@@ -61,12 +61,20 @@ class AppTopBar extends StatelessWidget implements PreferredSizeWidget {
     this.titleWidget,
     this.leading,
     this.trailing,
-    this.padding = const EdgeInsets.fromLTRB(16, 10, 16, 0),
+    this.padding,
     this.backgroundColor,
     this.trailingTapRoom,
     this.isTabRoot = false,
     super.key,
   });
+
+  /// The bar's own padding on a page.
+  static const EdgeInsets pagePadding = EdgeInsets.fromLTRB(16, 10, 16, 0);
+
+  /// The padding that puts the title and the trailing widget on the edges of
+  /// the cards under the bar, which sit 12 in. A tab root and a detail pane
+  /// take it.
+  static const EdgeInsets cardEdgePadding = EdgeInsets.fromLTRB(12, 10, 12, 0);
 
   /// True on the root screen of a tab (Topics, History, Settings). The title
   /// then hides while the tab bar along the bottom spells out the same word,
@@ -78,7 +86,9 @@ class AppTopBar extends StatelessWidget implements PreferredSizeWidget {
   final Widget? titleWidget;
   final Widget? leading;
   final Widget? trailing;
-  final EdgeInsetsGeometry padding;
+
+  /// Null takes [cardEdgePadding] on a tab root and [pagePadding] elsewhere.
+  final EdgeInsetsGeometry? padding;
   final Color? backgroundColor;
 
   /// The room an [AppIconButton] buried in [trailing] adds around its circle
@@ -128,7 +138,12 @@ class AppTopBar extends StatelessWidget implements PreferredSizeWidget {
       color: hidesTitle && backgroundColor == null
           ? null
           : backgroundColor ?? Colors.transparent,
-      padding: _paddingAfter(context, padding, room, isSliver: false),
+      padding: _paddingAfter(
+        context,
+        padding ?? (isTabRoot ? cardEdgePadding : pagePadding),
+        room,
+        isSliver: false,
+      ),
       child: Row(
         children: [
           if (leading != null) ...[
