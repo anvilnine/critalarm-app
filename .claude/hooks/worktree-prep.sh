@@ -16,6 +16,7 @@ set -u
 
 common=$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null) || exit 0
 main=$(dirname "$common")
+helper="$(CDPATH="" cd -- "$(dirname -- "$0")/../.." && pwd)/tool/heavy_lock.sh"
 
 started=""
 while read -r wt; do
@@ -84,11 +85,11 @@ while read -r wt; do
       if ! ./scripts/gen-google-xcconfig.sh; then
         echo "WARNING: gen-google-xcconfig failed. iOS Google sign-in will not work in this worktree until .env has GOOGLE_IOS_CLIENT_ID."
       fi
-      fvm flutter pub get && make gen && make l10n && touch .worktree-ready
+      sh "$2" worktree-prep sh -c "fvm flutter pub get && make gen && make l10n" && touch .worktree-ready
       echo "prep finished $(date -u +%Y-%m-%dT%H:%M:%SZ) exit=$?"
     } >> .worktree-prep.log 2>> .worktree-prep.err
     rmdir .worktree-prep.lock 2>/dev/null
-  ' _ "$wt" > /dev/null 2> /dev/null &
+  ' _ "$wt" "$helper" > /dev/null 2> /dev/null &
 
   started="$started $(basename "$wt")"
 done << EOF

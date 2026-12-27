@@ -92,6 +92,7 @@ Service Extension.
 `freezed`, `get_it` for the composition root, `easy_localization` for strings.
 
 **Commands.** Every one goes through `fvm`.
+Full tests, release and store builds, and worktree prep share one lock across worktrees. Set `HEAVY_LOCK=0` to bypass it.
 
 | What | Command |
 |---|---|
