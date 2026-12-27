@@ -1,6 +1,19 @@
 targets:
   $default:
     builders:
+      # Only these folders hold annotated sources. A new one elsewhere needs its folder added here.
+      freezed:
+        generate_for: &annotated_sources
+          - lib/core/api/**
+          - lib/core/env/**
+          - lib/core/failures/**
+          - lib/core/models/**
+          - lib/core/sound/**
       json_serializable:
+        generate_for: *annotated_sources
         options:
           explicit_to_json: true
+      envied_generator:envied:
+        generate_for: *annotated_sources
+      source_gen:combining_builder:
+        generate_for: *annotated_sources
