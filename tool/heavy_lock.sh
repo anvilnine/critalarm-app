@@ -3,77 +3,75 @@
 set -eu
 target=$1
 shift
-# The release scripts call make test under the same lock.
 if [ "${HEAVY_LOCK:-1}" = 0 ] || [ -n "${CRITALARM_HEAVY_PID:-}" ]; then
   exec "$@"
 fi
 
-case $(uname -s) in
-  Darwin) cache=$HOME/Library/Caches ;;
-  *) cache=$HOME/.cache ;;
-esac
-lock=$cache/critalarm-app/heavy.lock
-mkdir -p "${lock%/*}"
+lock=/tmp/critalarm-app-heavy-$(id -u).lock
+unlocked() {
+  echo "$target: cannot use $lock, running unlocked" >&2
+  exec "$@"
+}
 
-# Name the file after its owner. Two waiters clearing a dead PID cannot
-# delete a new owner's file, and rmdir only removes an empty lock.
+start_time() {
+  LC_ALL=C TZ=UTC0 ps -p "$1" -o lstart= 2>/dev/null
+}
+
+# Remove only our file. A second waiter clearing a stale PID must never
+# delete a new owner's file.
 release() {
-  rm -f "$lock/$$"
+  rm -f "$lock/$$" 2>/dev/null || :
   rmdir "$lock" 2>/dev/null || :
 }
 
 acquire() {
-  if ! mkdir "$lock" 2>/dev/null; then
-    [ -d "$lock" ] && return 1
-    # It may have disappeared between mkdir and the directory check.
-    mkdir "$lock" || { [ -d "$lock" ] && return 1; exit 1; }
+  mkdir -m 700 "$lock" 2>/dev/null || return 1
+  if printf '%s|%s\n' "$started" "$target" 2>/dev/null > "$lock/$$"; then
+    # A waiter may have reclaimed an empty lock before we wrote our PID.
+    set -- "$lock"/*
+    [ "$#" = 1 ] && [ "$1" = "$lock/$$" ] && return 0
   fi
-  trap release EXIT
-  if ! printf '%s\n' "$target" > "$lock/$$"; then
-    [ ! -d "$lock" ] || exit 1
-    return 1
-  fi
-  # A waiter may have removed an empty directory before we wrote our PID.
-  set -- "$lock"/*
-  [ "$#" = 1 ] && [ "$1" = "$lock/$$" ] && return 0
   release
   return 1
 }
 
-stop() {
-  if [ -n "${child:-}" ]; then
-    kill "$child" 2>/dev/null || :
-    wait "$child" || :
-  fi
-  exit "$1"
-}
-trap 'stop 130' INT
-trap 'stop 143' TERM
-trap 'stop 129' HUP
+started=$(start_time "$$") || unlocked "$@"
 next_notice=0
 until acquire; do
-  empty=true
+  # Retry if the holder exited between mkdir and the directory check.
+  if [ ! -d "$lock" ] && acquire; then break; fi
+  [ -d "$lock" ] && [ ! -L "$lock" ] && [ -w "$lock" ] && [ -x "$lock" ] || unlocked "$@"
   for owner in "$lock"/*; do
     [ -f "$owner" ] || continue
-    empty=false
     pid=${owner##*/}
-    if ! kill -0 "$pid" 2>/dev/null; then
-      rm -f "$owner"
-      rmdir "$lock" 2>/dev/null && continue 2
-      continue
+    case $pid in *[!0-9]*) unlocked "$@" ;; esac
+    if ! IFS='|' read -r since held 2>/dev/null < "$owner"; then
+      [ -f "$owner" ] || continue
+      since='' held='job'
+    fi
+    if ! current=$(start_time "$pid") || { [ -n "$since" ] && [ "$current" != "$since" ]; }; then
+      rm -f "$owner" 2>/dev/null || unlocked "$@"
+      rmdir "$lock" 2>/dev/null || :
+      continue 2
     fi
     now=$(date +%s)
-    if [ "$now" -ge "$next_notice" ] && IFS= read -r held < "$owner"; then
+    if [ "$now" -ge "$next_notice" ]; then
       echo "$target: waiting for $held held by PID $pid" >&2
       next_notice=$((now + 30))
     fi
+    sleep 1
+    continue 2
   done
+  # Allow time to publish the PID before reclaiming an abandoned directory.
   sleep 1
-  if "$empty"; then
-    rmdir "$lock" 2>/dev/null || :
-  fi
+  rmdir "$lock" 2>/dev/null || :
 done
 
-CRITALARM_HEAVY_PID=$$ "$@" <&0 &
-child=$!
-wait "$child"
+trap release EXIT
+trap 'exit 143' TERM
+trap 'exit 129' HUP
+# A shell command can start children that ignore Ctrl-C. Only signal a
+# process group led by this helper, never the calling shell's group.
+trap 'trap "" TERM; kill -TERM "-$$" 2>/dev/null || :; exit 130' INT
+
+CRITALARM_HEAVY_PID=$$ "$@"

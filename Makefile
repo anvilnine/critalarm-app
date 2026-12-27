@@ -33,14 +33,12 @@ l10n-pseudo:
 sync-contract:
 	./scripts/sync-contract.sh
 
-# Full tests, release builds and worktree prep share a lock. HEAVY_LOCK=0 skips it.
-HEAVY = sh tool/heavy_lock.sh $@
-
 # Full suite: the orchestrator's, once per merge. -j caps parallel test
 # processes so the suite does not starve a machine that runs other agents.
+# Only the full suite and worktree prep share a lock to limit memory use. HEAVY_LOCK=0 skips it.
 TEST_JOBS ?= 4
 test:
-	$(HEAVY) fvm flutter test -j $(TEST_JOBS)
+	sh tool/heavy_lock.sh $@ fvm flutter test -j $(TEST_JOBS)
 
 # Implementers: only the tests that cover what this branch changed.
 test-changed:
@@ -194,7 +192,7 @@ doctor:
 # run-store.
 # Pass a device with DEVICE=<id>, e.g. make run-release DEVICE=R5CXB30NDRV
 run-release: google-xcconfig
-	$(HEAVY) fvm flutter run --release --dart-define=SKIP_PAYWALL=true $(RUN_STORE_ARGS) $(if $(DEVICE),-d $(DEVICE),)
+	fvm flutter run --release --dart-define=SKIP_PAYWALL=true $(RUN_STORE_ARGS) $(if $(DEVICE),-d $(DEVICE),)
 
 # Release build that sells through the real store, as a store build does:
 # RevenueCat with the keys in .env, the store's own prices, a real purchase
@@ -207,33 +205,34 @@ run-release: google-xcconfig
 # Pass a device with DEVICE=<id>, e.g. make run-store DEVICE=R5CXB30NDRV
 NO_TELEMETRY_ARGS = --dart-define=NO_TELEMETRY=true
 run-store: google-xcconfig
-	$(HEAVY) fvm flutter run --release $(NO_TELEMETRY_ARGS) $(RUN_STORE_ARGS) $(if $(DEVICE),-d $(DEVICE),)
+	fvm flutter run --release $(NO_TELEMETRY_ARGS) $(RUN_STORE_ARGS) $(if $(DEVICE),-d $(DEVICE),)
 
 # Same, as an installable APK, for STORE=play (the default), galaxy or huawei.
 # Lands in build/app/outputs/flutter-apk/app-<store>-release.apk.
 # A desk build: no analytics, never uploaded. It deletes the release stamp,
 # so release-android.sh --upload-only refuses until a real release build.
 RELEASE_ANDROID_STAMP = build/release-android.stamp
-STORE_BUILD = $(HEAVY) sh -c 'rm -f "$(RELEASE_ANDROID_STAMP)" && exec "$$@"' _ fvm flutter build
 build-store-apk:
-	$(STORE_BUILD) apk --release $(NO_TELEMETRY_ARGS) $(ANDROID_STORE_ARGS)
+	rm -f $(RELEASE_ANDROID_STAMP)
+	fvm flutter build apk --release $(NO_TELEMETRY_ARGS) $(ANDROID_STORE_ARGS)
 
 # Same, as an app bundle: build/app/outputs/bundle/<store>Release/app-<store>-release.aab.
 # Not obfuscated and sends no symbols, so it is for checking a build, never for
 # a store upload. The Play upload is scripts/release-android.sh. Only the play
 # bundle carries the Play sound pack.
 build-store-appbundle:
-	$(STORE_BUILD) appbundle --release $(NO_TELEMETRY_ARGS) $(ANDROID_STORE_ARGS)
+	rm -f $(RELEASE_ANDROID_STAMP)
+	fvm flutter build appbundle --release $(NO_TELEMETRY_ARGS) $(ANDROID_STORE_ARGS)
 
 # Release build that rings quietly: no volume override, and a ring that stops
 # itself after a few seconds. For testing an alarm at a desk in daylight.
 # Pass a device with DEVICE=<id>, e.g. make run-quiet DEVICE=R5CXB30NDRV
 run-quiet: google-xcconfig
-	$(HEAVY) fvm flutter run --release --dart-define=SKIP_PAYWALL=true --dart-define=QUIET_ALARM=true $(RUN_STORE_ARGS) $(if $(DEVICE),-d $(DEVICE),)
+	fvm flutter run --release --dart-define=SKIP_PAYWALL=true --dart-define=QUIET_ALARM=true $(RUN_STORE_ARGS) $(if $(DEVICE),-d $(DEVICE),)
 
 # Same, as an installable artifact.
 build-quiet-apk:
-	$(HEAVY) fvm flutter build apk --release --dart-define=SKIP_PAYWALL=true --dart-define=QUIET_ALARM=true $(ANDROID_STORE_ARGS)
+	fvm flutter build apk --release --dart-define=SKIP_PAYWALL=true --dart-define=QUIET_ALARM=true $(ANDROID_STORE_ARGS)
 
 # Cloud paywall layouts and benefit previews as frames, for marketing media
 # (the site uses only cloud-proof.webp from them). Ids,
@@ -249,10 +248,10 @@ cold-start:
 # Same flag, for an installable artifact instead of an attached run. Buys
 # nothing: build-store-apk is the one that sells.
 build-release-apk:
-	$(HEAVY) fvm flutter build apk --release --dart-define=SKIP_PAYWALL=true $(ANDROID_STORE_ARGS)
+	fvm flutter build apk --release --dart-define=SKIP_PAYWALL=true $(ANDROID_STORE_ARGS)
 
 build-release-ios: google-xcconfig
-	$(HEAVY) fvm flutter build ios --release --dart-define=SKIP_PAYWALL=true
+	fvm flutter build ios --release --dart-define=SKIP_PAYWALL=true
 
 # --- macOS --------------------------------------------------------------------
 # The Mac app: the same Dart code in a sandboxed macOS target, bundle id
@@ -284,7 +283,7 @@ run-macos: google-xcconfig-macos
 # Check what it was signed with:
 #   codesign -d --entitlements - "build/macos/Build/Products/Release/Crit Alarm.app"
 build-macos: google-xcconfig-macos
-	$(MACOS_SIGNING) $(HEAVY) fvm flutter build macos --release $(ARGS)
+	$(MACOS_SIGNING) fvm flutter build macos --release $(ARGS)
 
 # --- Widgetbook ----------------------------------------------------------------
 # The alarm screen widgets in isolation, across devices, text sizes, light and
@@ -321,22 +320,22 @@ widgetbook-analyze: widgetbook-gen
 # scripts/release-lib.sh holds the shared steps.
 
 release-ios:
-	$(HEAVY) ./scripts/release-ios.sh --bump
+	./scripts/release-ios.sh --bump
 
 # Build and validate against App Store Connect without uploading. Catches a
 # duplicate build number or a bad entitlement in a minute instead of ten.
 release-ios-dry:
-	$(HEAVY) ./scripts/release-ios.sh --dry-run
+	./scripts/release-ios.sh --dry-run
 
 # Push to Play internal testing. Live in minutes, no review, 100 testers.
 # Pass a different track through the script for closed or open testing.
 release-android:
-	$(HEAVY) ./scripts/release-android.sh --bump
+	./scripts/release-android.sh --bump
 
 # Build and walk the whole Play upload without committing the edit. An
 # uncommitted edit changes nothing, so this is safe to run any time.
 release-android-dry:
-	$(HEAVY) ./scripts/release-android.sh --dry-run
+	./scripts/release-android.sh --dry-run
 
 # Send the symbols of the builds under build/ to Crashlytics and nothing to a
 # store. For a build that was handed out some other way, or after --skip-symbols.
@@ -350,8 +349,8 @@ release-symbols:
 # at the same time fight over the machine. The two uploads run side by side,
 # and the target fails if either one does.
 release-both:
-	$(HEAVY) sh -c './scripts/release-ios.sh --build-only --bump && \
-	  ./scripts/release-android.sh --build-only --skip-gates'
+	./scripts/release-ios.sh --build-only --bump
+	./scripts/release-android.sh --build-only --skip-gates
 	./scripts/release-ios.sh --upload-only & ios=$$!; \
 	./scripts/release-android.sh --upload-only & android=$$!; \
 	wait $$ios; ios_status=$$?; \

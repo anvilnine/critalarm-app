@@ -30,7 +30,7 @@ fi
 
 free_kb=$(df -Pk "$main" | awk 'NR == 2 {print $4}')
 if [ -n "$free_kb" ] && [ "$free_kb" -lt $((15 * 1024 * 1024)) ]; then
-  echo "warning: less than 15 GB free on the worktree disk. Codegen and builds may run out of space." >&2
+  echo "warning: less than 15 GiB free on the worktree disk. Codegen and builds may run out of space." >&2
 fi
 
 if [ -n "$branch" ]; then
