@@ -8,20 +8,22 @@ if [ "${HEAVY_LOCK:-1}" = 0 ] || [ -n "${CRITALARM_HEAVY_PID:-}" ]; then
 fi
 
 lock=/tmp/critalarm-app-heavy-$(id -u).lock
-unlocked() {
-  echo "$target: cannot use $lock, running unlocked" >&2
-  exec "$@"
-}
 
 start_time() {
   LC_ALL=C TZ=UTC0 ps -p "$1" -o lstart= 2>/dev/null
 }
 
-# Remove only our file. A second waiter clearing a stale PID must never
-# delete a new owner's file.
-release() {
-  rm -f "$lock/$$" 2>/dev/null || :
-  rmdir "$lock" 2>/dev/null || :
+# A lookup error is not evidence that the job exited. ps returns 1 with
+# no rows for a missing PID. A new start time means the PID was reused.
+stale() {
+  status=0
+  current=$(start_time "$1") || status=$?
+  case $status in
+    0) [ -n "$current" ] && [ -n "$2" ] && [ "$current" != "$2" ] ;;
+    # Keep waiting if the process is reachable despite an empty result.
+    1) [ -z "$current" ] && ! kill -0 "$1" 2>/dev/null ;;
+    *) return 1 ;;
+  esac
 }
 
 acquire() {
@@ -31,26 +33,36 @@ acquire() {
     set -- "$lock"/*
     [ "$#" = 1 ] && [ "$1" = "$lock/$$" ] && return 0
   fi
-  release
+  rm -f "$lock/$$" 2>/dev/null || :
+  rmdir "$lock" 2>/dev/null || :
   return 1
 }
 
-started=$(start_time "$$") || unlocked "$@"
+until started=$(start_time "$$") && [ -n "$started" ]; do
+  sleep 1
+done
 next_notice=0
 until acquire; do
-  # Retry if the holder exited between mkdir and the directory check.
-  if [ ! -d "$lock" ] && acquire; then break; fi
-  [ -d "$lock" ] && [ ! -L "$lock" ] && [ -w "$lock" ] && [ -x "$lock" ] || unlocked "$@"
+  if [ ! -w /tmp ] || [ -f "$lock" ] || [ -L "$lock" ]; then
+    echo "$target: cannot use $lock, running unlocked" >&2
+    exec "$@"
+  fi
+  # Another waiter can reclaim the directory between any two checks.
+  if [ ! -d "$lock" ]; then
+    sleep 1
+    continue
+  fi
   for owner in "$lock"/*; do
     [ -f "$owner" ] || continue
     pid=${owner##*/}
-    case $pid in *[!0-9]*) unlocked "$@" ;; esac
+    case $pid in *[!0-9]*) continue ;; esac
     if ! IFS='|' read -r since held 2>/dev/null < "$owner"; then
       [ -f "$owner" ] || continue
       since='' held='job'
     fi
-    if ! current=$(start_time "$pid") || { [ -n "$since" ] && [ "$current" != "$since" ]; }; then
-      rm -f "$owner" 2>/dev/null || unlocked "$@"
+    if stale "$pid" "$since"; then
+      # Concurrent waiters can only remove the dead owner's file.
+      rm -f "$owner" 2>/dev/null || sleep 1
       rmdir "$lock" 2>/dev/null || :
       continue 2
     fi
@@ -67,11 +79,7 @@ until acquire; do
   rmdir "$lock" 2>/dev/null || :
 done
 
-trap release EXIT
-trap 'exit 143' TERM
-trap 'exit 129' HUP
-# A shell command can start children that ignore Ctrl-C. Only signal a
-# process group led by this helper, never the calling shell's group.
-trap 'trap "" TERM; kill -TERM "-$$" 2>/dev/null || :; exit 130' INT
-
-CRITALARM_HEAVY_PID=$$ "$@"
+# exec preserves the recorded PID and start time. The next waiter reclaims
+# the record when the job exits, including after SIGKILL.
+export CRITALARM_HEAVY_PID=$$
+exec "$@"
