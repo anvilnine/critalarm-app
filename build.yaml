@@ -1,14 +1,11 @@
 targets:
   $default:
     builders:
-      # Only these folders hold annotated sources. A new one elsewhere needs its folder added here.
+      # generate_for keeps these builders off the rest of lib, test and tool: every annotated
+      # source lives under lib/core. An annotated file anywhere else needs its folder added here.
       freezed:
         generate_for: &annotated_sources
-          - lib/core/api/**
-          - lib/core/env/**
-          - lib/core/failures/**
-          - lib/core/models/**
-          - lib/core/sound/**
+          - lib/core/**
       json_serializable:
         generate_for: *annotated_sources
         options:
