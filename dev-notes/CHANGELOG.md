@@ -3,7 +3,7 @@ Changes developers need to know about: new tokens and components, prefs keys, bu
 
 ## Unreleased
 ### Changed
-- The full test suite and worktree prep share a lock across worktrees. Gradle stops idle daemons after 15 minutes.
+- Full test suites run one at a time across worktrees. Gradle stops idle daemons after 15 minutes.
 
 ## 1.2.0+21 - 2026-12-25
 ### Added

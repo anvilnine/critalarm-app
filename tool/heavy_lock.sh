@@ -28,14 +28,21 @@ stale() {
 
 # Bound failures in the helper, never the time spent waiting for a job.
 retry() {
+  if [ "$failures" -eq 0 ] || [ "$reason" != "$1" ]; then
+    failures=0
+    next_retry_notice=0
+  fi
   reason=$1
   shift
   failures=$((failures + 1))
-  if [ "$failures" -eq 1 ]; then
-    echo "$target: $reason, retrying" >&2
-  elif [ "$failures" -ge 30 ]; then
+  if [ "$failures" -ge 30 ]; then
     echo "$target: $reason after 30 tries, running unlocked" >&2
     exec "$@"
+  fi
+  now=$(date +%s)
+  if [ "$now" -ge "$next_retry_notice" ]; then
+    echo "$target: $reason, retrying" >&2
+    next_retry_notice=$((now + 30))
   fi
   sleep 1
 }
@@ -55,6 +62,30 @@ acquire() {
   return 1
 }
 
+find_owner() {
+  for owner in "$lock"/*.?*; do
+    [ -f "$owner" ] || continue
+    pid=${owner##*/}
+    pid=${pid%%.*}
+    case $pid in ''|*[!0-9]*) continue ;; esac
+    return 0
+  done
+  return 1
+}
+
+report_wait() {
+  command_name=$(ps -p "$pid" -o comm= 2>/dev/null) || command_name=$held
+  stop="Stop it with Ctrl-C in its terminal"
+  if [ -n "$pgid" ] && [ "$group" != "$pgid" ] && [ "$group" -gt 1 ] 2>/dev/null; then
+    leader=$(ps -p "$group" -o comm= 2>/dev/null) || leader=''
+    case ${leader##*/} in
+      make|gmake|fvm|flutter|dart|dartvm)
+        stop="$stop, or check ps -g $group before signalling the group" ;;
+    esac
+  fi
+  echo "$target: waiting for $held held by PID $pid (${command_name##*/}, group ${group:-unknown}). $stop" >&2
+}
+
 failures=0
 until started=$(start_time "$$") && [ -n "$started" ]; do
   retry "cannot read the start time of PID $$" "$@"
@@ -63,46 +94,46 @@ pgid=$(ps -o pgid= -p "$$" 2>/dev/null | tr -d '[:space:]')
 failures=0
 next_notice=0
 until acquire; do
-  if [ ! -w /tmp ] || [ -f "$lock" ] || [ -L "$lock" ]; then
+  if [ -f "$lock" ] || [ -L "$lock" ]; then
     echo "$target: cannot use $lock, running unlocked" >&2
     exec "$@"
   fi
-  # Another waiter can reclaim the directory between any two checks.
   if [ ! -d "$lock" ]; then
-    retry "cannot create $lock" "$@"
+    if [ ! -w /tmp ]; then
+      retry "cannot create $lock in unwritable /tmp" "$@"
+    else
+      # A competing waiter can remove a stale directory after mkdir fails.
+      failures=0
+      sleep 1
+    fi
+    continue
+  fi
+  if ! find_owner; then
+    # Give a new holder time to publish its record before reclaiming the directory.
+    if [ "$failures" -eq 0 ]; then sleep 1; fi
+    if rmdir "$lock" 2>/dev/null || [ ! -d "$lock" ] || find_owner; then
+      failures=0
+    else
+      retry "cannot remove $lock with no valid owner record" "$@"
+    fi
     continue
   fi
   failures=0
-  for owner in "$lock"/*; do
+  if ! IFS='|' read -r since held group 2>/dev/null < "$owner"; then
     [ -f "$owner" ] || continue
-    pid=${owner##*/}
-    pid=${pid%%.*}
-    case $pid in ''|*[!0-9]*) continue ;; esac
-    if ! IFS='|' read -r since held group 2>/dev/null < "$owner"; then
-      [ -f "$owner" ] || continue
-      since='' held='job' group=''
-    fi
-    if stale "$pid" "$since"; then
-      # Concurrent waiters can only remove the dead owner's file.
-      rm -f "$owner" 2>/dev/null || sleep 1
-      rmdir "$lock" 2>/dev/null || :
-      continue 2
-    fi
-    now=$(date +%s)
-    if [ "$now" -ge "$next_notice" ]; then
-      stop="To stop it, press Ctrl-C in its terminal"
-      if [ -n "$pgid" ] && [ "$group" != "$pgid" ] && [ "$group" -gt 1 ] 2>/dev/null; then
-        stop="$stop or run kill -TERM -$group"
-      fi
-      echo "$target: waiting for $held held by PID $pid. $stop" >&2
-      next_notice=$((now + 30))
-    fi
-    sleep 1
-    continue 2
-  done
-  # Allow time to publish the PID before reclaiming an abandoned directory.
+    since='' held='job' group=''
+  fi
+  if stale "$pid" "$since"; then
+    rm -f "$owner" 2>/dev/null || sleep 1
+    rmdir "$lock" 2>/dev/null || :
+    continue
+  fi
+  now=$(date +%s)
+  if [ "$now" -ge "$next_notice" ]; then
+    report_wait
+    next_notice=$((now + 30))
+  fi
   sleep 1
-  rmdir "$lock" 2>/dev/null || :
 done
 
 # exec preserves the recorded PID and start time. The next waiter reclaims
