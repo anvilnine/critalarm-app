@@ -92,7 +92,7 @@ Service Extension.
 `freezed`, `get_it` for the composition root, `easy_localization` for strings.
 
 **Commands.** Every one goes through `fvm`.
-Only the full `make test` suite and worktree prep share a lock across worktrees to limit memory use. Set `HEAVY_LOCK=0` to skip it.
+An advisory lock runs the full `make test` suite and worktree prep one at a time across worktrees to limit memory use. Killing only the holder PID can leave children running. Set `HEAVY_LOCK=0` to skip the lock.
 
 | What | Command |
 |---|---|
