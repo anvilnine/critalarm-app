@@ -3,6 +3,7 @@ Changes developers need to know about: new tokens and components, prefs keys, bu
 
 ## Unreleased
 ### Changed
+- build.yaml limits freezed, json\_serializable, envied and the combining builder to lib/core/\*\* with generate\_for, so make gen reads 184 files instead of every Dart file in lib, test and tool. An annotated file outside lib/core needs that list widened.
 - Full test suites run one at a time across worktrees. Gradle stops idle daemons after 15 minutes.
 
 ## 1.2.0+21 - 2026-12-25
