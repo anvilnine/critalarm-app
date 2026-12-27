@@ -92,7 +92,7 @@ Service Extension.
 `freezed`, `get_it` for the composition root, `easy_localization` for strings.
 
 **Commands.** Every one goes through `fvm`.
-Only full `make test` runs share an advisory lock across worktrees to limit memory use. After `HEAVY_LOCK_WAIT` seconds (default 1200), even release gates warn and run tests unlocked. Killing only the holder PID can leave children running. Set `HEAVY_LOCK=0` to skip the lock.
+Only full `make test` runs share an advisory lock across worktrees to limit memory use. Even release gates warn and run tests unlocked after `HEAVY_LOCK_WAIT` one-second waits (default 1200) or 30 consecutive lock setup failures. Killing only the holder PID can leave children running. Set `HEAVY_LOCK=0` to skip the lock.
 
 | What | Command |
 |---|---|

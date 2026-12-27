@@ -7,7 +7,6 @@ if [ "${HEAVY_LOCK:-1}" = 0 ] || [ -n "${CRITALARM_HEAVY_PID:-}" ]; then
   exec "$@"
 fi
 
-began=$(date +%s)
 limit=${HEAVY_LOCK_WAIT:-1200}
 if ! [ "$limit" -ge 0 ] 2>/dev/null; then
   echo "$target: invalid HEAVY_LOCK_WAIT, using 1200 seconds" >&2
@@ -69,7 +68,7 @@ describe_holder() {
     leader=$(ps -p "$group" -o comm= 2>/dev/null) || leader=''
     case ${leader##*/} in
       make|gmake|fvm|flutter|dart|dartvm)
-        hint="$hint, or check ps -g $group before signalling the group" ;;
+        hint="$hint, or check ps -eo pid,pgid,comm | awk -v g=$group '\$2==g' before signalling the group" ;;
     esac
   fi
 }
@@ -103,15 +102,18 @@ reclaim() {
 }
 
 try_lock() {
+  if [ -d "$lock" ]; then
+    # A holder or a directory that disappears during reclaim is contention.
+    setup_failures=0
+    reclaim || return 1
+  fi
   if [ -z "$started" ]; then
     if ! started=$(start_time "$$") || [ -z "$started" ]; then
       started=''
+      setup_failures=$((setup_failures + 1))
       reason="cannot read the start time of PID $$"
       return 1
     fi
-  fi
-  if [ -d "$lock" ]; then
-    reclaim || return 1
   fi
   if acquire; then
     return 0
@@ -120,23 +122,19 @@ try_lock() {
   else
     reason="cannot create $lock"
   fi
-  return 1
-}
-
-# Every failed attempt shares one deadline, even if the blocker changes.
-check_deadline() {
-  now=$(date +%s)
-  if [ "$((now - began))" -ge "$limit" ]; then
-    if [ "$waiting_for_holder" = 1 ]; then describe_holder; fi
-    echo "warning: $target: $reason. Wait limit of ${limit}s reached, running unlocked" >&2
-    exec "$@"
+  if [ -e "$lock" ]; then
+    setup_failures=0
+  else
+    setup_failures=$((setup_failures + 1))
   fi
+  return 1
 }
 
 pgid=$(ps -o pgid= -p "$$" 2>/dev/null | tr -d '[:space:]')
 started=''
 empty=0
-next_notice=0
+waited=0
+setup_failures=0
 while :; do
   if [ -f "$lock" ] || [ -L "$lock" ]; then
     echo "warning: $target: cannot use $lock, running unlocked" >&2
@@ -149,13 +147,26 @@ while :; do
     exec "$@"
   fi
 
-  check_deadline "$@"
-  if [ "$now" -ge "$next_notice" ]; then
-    hint=''
-    if [ "$waiting_for_holder" = 1 ]; then describe_holder; fi
-    echo "$target: $reason$hint" >&2
-    next_notice=$((now + 30))
+  # Count one-second sleeps so clock changes cannot extend the wait.
+  if [ "$waited" -lt "$limit" ]; then
+    if [ $((waited % 30)) -eq 0 ]; then
+      hint=''
+      if [ "$waiting_for_holder" = 1 ]; then describe_holder; fi
+      echo "$target: $reason$hint" >&2
+    fi
+    sleep 1
+    waited=$((waited + 1))
   fi
-  sleep 1
-  check_deadline "$@"
+
+  if [ "$waited" -ge "$limit" ]; then
+    if [ "$waiting_for_holder" = 1 ]; then describe_holder; fi
+    warning="Wait limit of ${limit}s reached"
+    break
+  elif [ "$setup_failures" -ge 30 ]; then
+    warning="30 consecutive lock setup failures"
+    break
+  fi
 done
+
+echo "warning: $target: $reason. $warning, running unlocked" >&2
+exec "$@"
