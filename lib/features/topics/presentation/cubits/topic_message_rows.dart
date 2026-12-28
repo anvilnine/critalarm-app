@@ -73,30 +73,33 @@ class TopicMessageWindow {
 List<TopicDetailMessageItem> topicMessageRows(
   List<Message> messages, {
   required DateTime now,
-}) => messages.isEmpty ? [] : _rows(messages, format: _timestampAt(now));
+}) {
+  if (messages.isEmpty) return [];
+  final format = _timestampAt(now.toLocal());
+  return [for (final m in messages) _row(m, _sentAt(m), format: format)];
+}
 
 // Keep the clock and the language that applied when the glance was taken.
 // This closure holds no messages, topic credentials or repository.
 String Function(DateTime) _timestampAt(DateTime now) {
   final locale = currentFormatLocale();
   final yesterday = LocaleKeys.home_card_row_yesterday.tr();
-  return (at) => formatWhenWithTime(
-    at: at,
-    now: now,
+  return (at) => formatCalendarTime(
+    local: at,
+    today: now,
     yesterday: yesterday,
     locale: locale,
   );
 }
 
-List<TopicDetailMessageItem> _rows(
-  List<Message> messages, {
-  String Function(DateTime)? format,
-}) => [
-  for (final m in messages) _row(m, format),
-];
+DateTime _sentAt(Message m) =>
+    DateTime.fromMillisecondsSinceEpoch(m.time * 1000);
 
-TopicDetailMessageItem _row(Message m, String Function(DateTime)? format) {
-  final sentAt = DateTime.fromMillisecondsSinceEpoch(m.time * 1000);
+TopicDetailMessageItem _row(
+  Message m,
+  DateTime sentAt, {
+  String Function(DateTime)? format,
+}) {
   return TopicDetailMessageItem(
     title: m.title ?? m.topic,
     timestamp: format?.call(sentAt) ?? '',
@@ -109,20 +112,35 @@ TopicDetailMessageItem _row(Message m, String Function(DateTime)? format) {
   );
 }
 
+Duration _deviceOffset(DateTime instant) => instant.toLocal().timeZoneOffset;
+
 // Snapshot the display fields now, including the joined tags. The builder
 // owns this list and fills in the labels before handing it to the screen.
 List<TopicDetailMessageItem> Function() _pendingRows(
   List<Message> messages,
   String Function(DateTime) format,
-) {
-  final rows = _rows(messages);
+  Duration Function(DateTime) offsetAt, {
+  List<DateTime>? messageTimes,
+}) {
+  final rows = <TopicDetailMessageItem>[];
+  final wallTimes = <int>[];
+  for (final message in messages) {
+    final at = _sentAt(message);
+    messageTimes?.add(at);
+    rows.add(_row(message, at));
+    // Use the offset on the message date, which can differ from today's
+    // across daylight saving changes. Keep sentAt as the actual instant.
+    wallTimes.add(at.millisecondsSinceEpoch + offsetAt(at).inMilliseconds);
+  }
   return () {
     for (var i = 0; i < rows.length; i++) {
-      final row = rows[i];
-      if (row.sentAt case final at?) {
-        rows[i] = row.copyWith(timestamp: format(at));
-      }
+      final local = DateTime.fromMillisecondsSinceEpoch(
+        wallTimes[i],
+        isUtc: true,
+      );
+      rows[i] = rows[i].copyWith(timestamp: format(local));
     }
+    wallTimes.clear();
     return rows;
   };
 }
@@ -133,6 +151,7 @@ TopicGlance topicGlanceOf(
   List<Message> held,
   DateTime? lowerBound, {
   required DateTime now,
+  Duration Function(DateTime) offsetAt = _deviceOffset,
 }) {
   if (held.isEmpty) {
     return TopicGlance(
@@ -144,15 +163,14 @@ TopicGlance topicGlanceOf(
   }
   final inside = newestFirst(TopicMessageWindow.inside(held, lowerBound));
   final older = newestFirst(TopicMessageWindow.outside(held, lowerBound));
-  final format = _timestampAt(now);
+  final format = _timestampAt(now.toUtc().add(offsetAt(now)));
+  final times = <DateTime>[];
+  final messages = _pendingRows(inside, format, offsetAt, messageTimes: times);
   return TopicGlance.deferred(
     topicCreatedAt: topic.createdAt,
-    messageTimes: [
-      for (final m in inside)
-        DateTime.fromMillisecondsSinceEpoch(m.time * 1000),
-    ],
+    messageTimes: times,
     hasHighMessage: inside.any((m) => m.priority == 4),
-    messages: _pendingRows(inside, format),
-    olderMessages: _pendingRows(older, format),
+    messages: messages,
+    olderMessages: _pendingRows(older, format, offsetAt),
   );
 }

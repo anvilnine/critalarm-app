@@ -46,9 +46,21 @@ String formatWhenWithTime({
   required DateTime now,
   required String yesterday,
   String? locale,
+}) => formatCalendarTime(
+  local: at.toLocal(),
+  today: now.toLocal(),
+  yesterday: yesterday,
+  locale: locale,
+);
+
+/// Both dates already carry the local calendar fields to display. A saved
+/// row can use fields from a different time zone than the phone has now.
+String formatCalendarTime({
+  required DateTime local,
+  required DateTime today,
+  required String yesterday,
+  String? locale,
 }) {
-  final local = at.toLocal();
-  final today = now.toLocal();
   final days = calendarDaysBetween(local, today);
   if (days <= 1) {
     final time = DateFormat.Hm(currentFormatLocale(locale)).format(local);

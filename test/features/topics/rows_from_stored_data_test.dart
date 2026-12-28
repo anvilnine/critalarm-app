@@ -33,6 +33,8 @@ import 'package:critalarm/features/topics/presentation/cubits/topic_detail_cubit
 import 'package:critalarm/features/topics/presentation/cubits/topic_detail_state.dart';
 import 'package:critalarm/features/topics/presentation/cubits/topic_glances.dart';
 import 'package:critalarm/features/topics/presentation/cubits/topic_message_rows.dart';
+import 'package:critalarm/gen/locale_keys.g.dart';
+import 'package:easy_localization/easy_localization.dart';
 import 'package:easy_localization/src/localization.dart';
 import 'package:easy_localization/src/translations.dart';
 import 'package:flutter/widgets.dart';
@@ -283,6 +285,39 @@ void main() {
     expect(glance.olderMessages, older);
     expect(glance.messages, same(glance.messages));
     expect(glance.messageTimes, [bound, bound]);
+  });
+
+  test('glance timestamps use each original offset after a zone change', () {
+    final now = DateTime.utc(2026, 3, 29, 22, 15);
+    final sent = DateTime.utc(2026, 3, 28, 23, 30);
+    final transition = DateTime.utc(2026, 3, 29, 1);
+    var moved = false;
+    final glance = topicGlanceOf(
+      Topic(name: 'calm', createdAt: _created),
+      [
+        calmMessage.copyWith(time: sent.millisecondsSinceEpoch ~/ 1000),
+        calmMessage.copyWith(
+          id: 'new',
+          time: now.millisecondsSinceEpoch ~/ 1000,
+        ),
+      ],
+      transition,
+      now: now,
+      offsetAt: (at) {
+        if (moved) return const Duration(hours: -5);
+        return Duration(hours: at.isBefore(transition) ? 1 : 2);
+      },
+    );
+    moved = true;
+    final before = glance.olderMessages.single;
+    final after = glance.messages!.single;
+    expect(before.sentAt?.toUtc(), sent);
+    expect(after.sentAt?.toUtc(), now);
+    expect(
+      before.timestamp,
+      '${LocaleKeys.home_card_row_yesterday.tr()} 00:30',
+    );
+    expect(after.timestamp, '00:15');
   });
 
   test(
