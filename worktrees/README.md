@@ -38,11 +38,13 @@ and a hook gets seconds.
 
 Worktrees are prepped one at a time, by one background runner. A queued
 worktree's `.worktree-prep.log` starts when its turn comes, and the hook says
-once which runner it waits behind. A prep that runs past `PREP_TIMEOUT`
-seconds (default 1800) is stopped and marked failed. A failed worktree is tried
-again after `PREP_RETRY_AFTER` seconds (default 300), or at once after a new
-commit. To stop a stuck prep, read `worktrees/<name>/.worktree-prep.lock/owner`
-and follow the steps at the top of the hook.
+once which runner it waits behind. The hook never stops a process. A prep
+still running after `PREP_TIMEOUT` seconds (default 1800) is left running,
+marked failed and skipped, and its worktree keeps its lock until it ends. A
+failed worktree is tried again after `PREP_RETRY_AFTER` seconds (default 300),
+or at once after a new commit. To stop a hung prep by hand, read
+`worktrees/<name>/.worktree-prep.lock/owner` and follow the steps at the top of
+the hook.
 
 The hooks only look at worktrees inside this folder. A worktree parked somewhere
 else is never prepped, reported on, or removed by this tooling.
