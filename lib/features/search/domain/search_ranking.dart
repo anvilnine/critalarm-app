@@ -49,6 +49,13 @@ abstract final class SearchRanking {
     required String query,
     SearchScope? scope,
     DateTime? queryDate,
+  }) => _score(result, _Query(query), scope: scope, queryDate: queryDate);
+
+  static int _score(
+    SearchResult result,
+    _Query query, {
+    SearchScope? scope,
+    DateTime? queryDate,
   }) {
     var total = 0;
 
@@ -61,7 +68,7 @@ abstract final class SearchRanking {
       }
     }
 
-    final q = query.trim().toLowerCase();
+    final q = query.text;
     if (q.isNotEmpty) {
       final title = result.title.toLowerCase();
 
@@ -76,7 +83,7 @@ abstract final class SearchRanking {
         // the sound row on the Alarms screen: one word from the title, one
         // from the screen it lives on. Averaged, so a longer query does not
         // score higher just for having more words in it.
-        final words = q.split(_whitespace).where((w) => w.isNotEmpty).toList();
+        final words = query.words;
         var sum = 0;
         for (final word in words) {
           final wordScore = _wordScore(result, title, word);
@@ -108,11 +115,13 @@ abstract final class SearchRanking {
     SearchScope? scope,
     DateTime? queryDate,
   }) {
+    if (results.isEmpty) return <SearchResult>[];
+    final prepared = _Query(query);
     final scored = <_Scored>[];
     for (var i = 0; i < results.length; i++) {
-      final value = score(
+      final value = _score(
         results[i],
-        query: query,
+        prepared,
         scope: scope,
         queryDate: queryDate,
       );
@@ -161,8 +170,6 @@ abstract final class SearchRanking {
     SearchScope.settings => SearchResultKind.settings,
   };
 
-  static final RegExp _whitespace = RegExp(r'\s+');
-
   /// How well one word of the query lands on [result]. Zero means it does not,
   /// and one word missing drops the whole result.
   static int _wordScore(SearchResult result, String title, String word) {
@@ -198,6 +205,19 @@ abstract final class SearchRanking {
     final isUpper = code >= 0x41 && code <= 0x5A;
     return isDigit || isLower || isUpper;
   }
+}
+
+class _Query {
+  _Query(String query) : text = query.trim().toLowerCase();
+
+  static final RegExp _whitespace = RegExp(r'\s+');
+  final String text;
+
+  // Split once per search, only if a title needs word matching.
+  late final List<String> words = text
+      .split(_whitespace)
+      .where((w) => w.isNotEmpty)
+      .toList();
 }
 
 class _Scored {
