@@ -176,6 +176,27 @@ void main() {
       expect(left.map((i) => i.id), ['inc_new', 'inc_old_p5']);
     });
 
+    test('standalone messages expire even when no incident does', () async {
+      await store.incidents.upsertAll([_incident('at_cutoff', daysAgo: 90)]);
+      await store.messages.upsertAll([
+        Message(
+          id: 'standalone',
+          topic: 'prod',
+          time: _at(91).millisecondsSinceEpoch ~/ 1000,
+        ),
+      ]);
+
+      final removed = await usecaseWith(
+        const StorageSettings(retention: HistoryRetention.threeMonths),
+      )(now: _now);
+
+      expect(removed, 0);
+      expect(await store.incidents.count(), 4);
+      final messages = await store.messages.page(topic: 'prod');
+      expect(messages, hasLength(4));
+      expect(messages.map((m) => m.id), isNot(contains('standalone')));
+    });
+
     test('the P5 switch off drops the old P5 too', () async {
       final removed = await usecaseWith(
         const StorageSettings(
