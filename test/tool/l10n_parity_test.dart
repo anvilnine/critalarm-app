@@ -17,8 +17,9 @@ void main() {
   tearDown(() => directory.deleteSync(recursive: true));
 
   void write(String locale, Map<String, dynamic> values) {
-    File('${directory.path}/$locale.json')
-        .writeAsStringSync(jsonEncode(values));
+    File(
+      '${directory.path}/$locale.json',
+    ).writeAsStringSync(jsonEncode(values));
   }
 
   List<String> check() => checkTranslationsDirectory(
@@ -27,21 +28,29 @@ void main() {
   );
 
   test('English alone passes', () {
-    write('en', {'nested': {'title': 'Hello'}});
+    write('en', {
+      'nested': {'title': 'Hello'},
+    });
     expect(check(), isEmpty);
   });
 
   // Rule: identical non-plural key sets. No other rule is violated.
   test('missing key reports its full path', () {
-    write('en', {'nested': {'title': 'Hello'}});
+    write('en', {
+      'nested': {'title': 'Hello'},
+    });
     write('de', {'nested': <String, dynamic>{}});
     expect(check(), ['de: nested.title: missing key']);
   });
 
   // Rule: identical non-plural key sets. No other rule is violated.
   test('extra key reports its full path', () {
-    write('en', {'nested': {'title': 'Hello'}});
-    write('de', {'nested': {'title': 'Hallo', 'extra': 'Extra'}});
+    write('en', {
+      'nested': {'title': 'Hello'},
+    });
+    write('de', {
+      'nested': {'title': 'Hallo', 'extra': 'Extra'},
+    });
     expect(check(), ['de: nested.extra: extra key']);
   });
 
@@ -61,8 +70,12 @@ void main() {
 
   // Rule: locale-required plural forms only, not generic missing keys.
   test('missing plural form fails once', () {
-    write('en', {'items': {'one': 'Item', 'other': 'Items'}});
-    write('de', {'items': {'other': 'Dinge'}});
+    write('en', {
+      'items': {'one': 'Item', 'other': 'Items'},
+    });
+    write('de', {
+      'items': {'other': 'Dinge'},
+    });
     expect(check(), ['de: items.one: missing plural form']);
   });
 
@@ -74,21 +87,31 @@ void main() {
   });
 
   test('all listed locales enforce their plural forms', () {
-    write('en', {'items': {'one': 'Item', 'other': 'Items'}});
+    write('en', {
+      'items': {'one': 'Item', 'other': 'Items'},
+    });
     const latin = ['en', 'de', 'es', 'fr', 'it', 'nl', 'pt-BR', 'tr'];
     for (final locale in latin) {
-      write(locale, {'items': {'one': 'Item', 'other': 'Items'}});
+      write(locale, {
+        'items': {'one': 'Item', 'other': 'Items'},
+      });
     }
     for (final locale in ['ja', 'ko', 'zh-Hans', 'zh-Hant']) {
-      write(locale, {'items': {'other': 'Items'}});
+      write(locale, {
+        'items': {'other': 'Items'},
+      });
     }
     expect(check(), isEmpty);
-    write('ja', {'items': {'one': 'Item', 'other': 'Items'}});
+    write('ja', {
+      'items': {'one': 'Item', 'other': 'Items'},
+    });
     expect(check(), isEmpty);
   });
 
   test('Polish requires one, few, many and other', () {
-    write('en', {'items': {'one': 'Item', 'other': 'Items'}});
+    write('en', {
+      'items': {'one': 'Item', 'other': 'Items'},
+    });
     write('pl', {
       'items': {
         'one': 'Rzecz',
@@ -105,7 +128,9 @@ void main() {
   });
 
   test('Czech requires one, few and other, and rejects many', () {
-    write('en', {'items': {'one': 'Item', 'other': 'Items'}});
+    write('en', {
+      'items': {'one': 'Item', 'other': 'Items'},
+    });
     write('cs', {
       'items': {'one': 'Věc', 'few': 'Věci', 'other': 'Věcí'},
     });
@@ -121,15 +146,20 @@ void main() {
   });
 
   test('Asian locales still require other', () {
-    write('en', {'items': {'one': 'Item', 'other': 'Items'}});
-    write('ko', {'items': {'one': 'Item'}});
+    write('en', {
+      'items': {'one': 'Item', 'other': 'Items'},
+    });
+    write('ko', {
+      'items': {'one': 'Item'},
+    });
     expect(check(), ['ko: items.other: missing plural form']);
   });
 
-
   // Rule: plural forms do not permit unrelated extra keys.
   test('extra plural form fails key parity', () {
-    write('en', {'items': {'one': 'Item', 'other': 'Items'}});
+    write('en', {
+      'items': {'one': 'Item', 'other': 'Items'},
+    });
     write('de', {
       'items': {'one': 'Ding', 'other': 'Dinge', 'few': 'Dinge'},
     });
@@ -137,7 +167,9 @@ void main() {
   });
 
   test('English plural forms are validated too', () {
-    write('en', {'items': {'other': 'Items'}});
+    write('en', {
+      'items': {'other': 'Items'},
+    });
     expect(check(), ['en: items.one: missing plural form']);
   });
 
@@ -167,19 +199,26 @@ void main() {
     expect(check().single, startsWith('de: invalid JSON:'));
   });
 
-  test('CLI exits nonzero for a broken fixture and zero for English only',
-      () async {
-    write('en', {'title': 'Hello'});
-    write('de', <String, dynamic>{});
-    Future<ProcessResult> run() => Process.run('fvm', [
-      'dart', 'run', 'tool/l10n_parity.dart', directory.path, keepFile.path,
-    ]);
-    final broken = await run();
-    expect(broken.exitCode, 1);
-    expect(broken.stderr, contains('de: title: missing key'));
-    File('${directory.path}/de.json').deleteSync();
-    final valid = await run();
-    expect(valid.exitCode, 0);
-    expect(valid.stdout, contains('Translation parity check passed.'));
-  });
+  test(
+    'CLI exits nonzero for a broken fixture and zero for English only',
+    () async {
+      write('en', {'title': 'Hello'});
+      write('de', <String, dynamic>{});
+      final flutterRoot = Platform.environment['FLUTTER_ROOT']!;
+      final dart = '$flutterRoot/bin/cache/dart-sdk/bin/dart';
+      Future<ProcessResult> run() => Process.run(dart, [
+        'run',
+        'tool/l10n_parity.dart',
+        directory.path,
+        keepFile.path,
+      ]);
+      final broken = await run();
+      expect(broken.exitCode, 1);
+      expect(broken.stderr, contains('de: title: missing key'));
+      File('${directory.path}/de.json').deleteSync();
+      final valid = await run();
+      expect(valid.exitCode, 0);
+      expect(valid.stdout, contains('Translation parity check passed.'));
+    },
+  );
 }
