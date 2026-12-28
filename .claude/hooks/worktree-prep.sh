@@ -89,13 +89,13 @@ while read -r wt; do
     fi
   fi
 
-  # Main frees the lock when the log cannot be opened; do the same. A log that
-  # is not a regular file (a FIFO would block) is skipped without opening it.
-  log="$wt/.worktree-prep.log"
-  if { [ -e "$log" ] && [ ! -f "$log" ]; } || ! (: >> "$log") 2>/dev/null; then
-    rmdir "$wt/.worktree-prep.lock" 2>/dev/null
-    continue
-  fi
+  # A FIFO without a reader would stall every prep waiting for this one.
+  for log in "$wt/.worktree-prep.log" "$wt/.worktree-prep.err"; do
+    if { [ -e "$log" ] && [ ! -f "$log" ]; } || ! (: >> "$log") 2>/dev/null; then
+      rmdir "$wt/.worktree-prep.lock" 2>/dev/null
+      continue 2
+    fi
+  done
   set -- sh
   [ -f "$helper" ] && set -- env HEAVY_LOCK_NAME=prep sh "$helper" prep sh
   # shellcheck disable=SC2016 # the script expands in the child shell
@@ -113,10 +113,11 @@ while read -r wt; do
       case $p in "$4/worktrees/"*) ;; *) return 1 ;; esac
       [ -f "$p/.git" ] || return 1
       [ "$(git -C "$p" rev-parse --absolute-git-dir 2>/dev/null)" = "$2" ] || return 1
-      echo "$p"
+      printf "%s\n" "$p"
     }
     wt=$(here "$@") || exit 0
     cd "$wt" || exit 1
+    # Reuse the logs opened before waiting. Descriptor 3 holds the error log.
     {
       echo "prep started $(date -u +%Y-%m-%dT%H:%M:%SZ)"
       # iOS only. Info.plist reads GOOGLE_REVERSED_CLIENT_ID from this file to
@@ -132,9 +133,9 @@ while read -r wt; do
       fi
       fvm flutter pub get && make gen && make l10n && here "$@" > /dev/null && touch .worktree-ready
       echo "prep finished $(date -u +%Y-%m-%dT%H:%M:%SZ) exit=$?"
-    } >> .worktree-prep.log 2>> .worktree-prep.err
+    } >&2 2>&3
     here "$@" > /dev/null && rmdir .worktree-prep.lock 2>/dev/null
-  ' _ "$wt" "$admin" "$token" "$main" > /dev/null 2>> "$wt/.worktree-prep.log" &
+  ' _ "$wt" "$admin" "$token" "$main" > /dev/null 2>> "$wt/.worktree-prep.log" 3>> "$wt/.worktree-prep.err" &
 
   started="$started $(basename "$wt")"
 done << EOF
