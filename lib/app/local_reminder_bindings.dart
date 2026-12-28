@@ -106,6 +106,10 @@ class LocalReminderBindings {
           }
           await _openUrl(url);
         case OpenStoreReviewAction():
+          if (_focus.on) {
+            debugPrint('nav_dropped_alarm_focus location=store_review');
+            return;
+          }
           await _openStoreReview();
         case OpenFeedbackFormAction(:final source):
           await _openFeedbackForm(source);

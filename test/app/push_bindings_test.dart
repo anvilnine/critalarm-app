@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:critalarm/app/local_reminder_bindings.dart';
 import 'package:critalarm/app/push_bindings.dart';
 import 'package:critalarm/app/route_top.dart';
 import 'package:critalarm/app/state/incidents_cubit.dart';
@@ -13,12 +14,17 @@ import 'package:critalarm/core/push/push_host.dart';
 import 'package:critalarm/core/result/result.dart';
 import 'package:critalarm/features/incidents/domain/repositories/incident_repository.dart';
 import 'package:critalarm/features/incidents/domain/usecases/get_incidents_usecase.dart';
+import 'package:critalarm/features/local_reminders/data/noop_local_reminder_scheduler.dart';
+import 'package:critalarm/features/local_reminders/domain/local_reminder_kind.dart';
+import 'package:critalarm/features/local_reminders/domain/local_reminder_scheduler.dart';
 import 'package:critalarm/features/topics/domain/repositories/topic_repository.dart';
 import 'package:critalarm/features/topics/domain/usecases/get_topics_usecase.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+
+import '../helpers/fake_in_app_notice_repository.dart';
 
 /// Repositories that answer with nothing and write down that they were asked,
 /// in the order everything else happened.
@@ -249,6 +255,37 @@ void main() {
       'tap_id': '1',
     });
     expect(log, ['go /incidents/inc_9a8b7c?from=done']);
+  });
+
+  test('a review reminder cannot pull the user away from an alarm', () async {
+    final opened = DateTime(2026, 9, 24, 10, 4);
+    var now = opened.add(const Duration(minutes: 1));
+    final alarm = AlarmFocus(
+      current: () => [Incident(id: 'inc_2', topic: 'ops', openedAt: opened)],
+      maxRingSeconds: (_) => 180,
+      now: () => now,
+    );
+    addTearDown(alarm.dispose);
+    final reminders = LocalReminderBindings(
+      scheduler: const NoopLocalReminderScheduler(),
+      notices: FakeInAppNoticeRepository(),
+      focus: alarm,
+      navigate: log.add,
+      openUrl: (_) async => log.add('url'),
+      openFeedbackForm: (_) async => log.add('form'),
+      openStoreReview: () async => log.add('store'),
+    );
+    addTearDown(reminders.dispose);
+    const tap = LocalReminderTap(
+      kind: LocalReminderKind.reviewAsk,
+      actionId: LocalReminderActionIds.open,
+    );
+    await reminders.handle(tap);
+    expect(log, isEmpty);
+
+    now = opened.add(const Duration(hours: 1));
+    await reminders.handle(tap);
+    expect(log, ['store']);
   });
 
   test('a tap on another topic is dropped while an alarm is up', () async {
