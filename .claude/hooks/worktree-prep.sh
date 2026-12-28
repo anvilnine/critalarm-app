@@ -75,22 +75,33 @@ while read -r wt; do
     fi
   fi
 
-  # Main frees the lock when the log cannot be opened; do the same.
-  if ! (: >> "$wt/.worktree-prep.log") 2>/dev/null; then
+  # Main frees the lock when the log cannot be opened; do the same. A log that
+  # is not a regular file (a FIFO would block) is skipped without opening it.
+  log="$wt/.worktree-prep.log"
+  if { [ -e "$log" ] && [ ! -f "$log" ]; } || ! (: >> "$log") 2>/dev/null; then
     rmdir "$wt/.worktree-prep.lock" 2>/dev/null
     continue
   fi
-  # Identifies this checkout of the path. A queued prep checks it again, so a
-  # worktree removed and made again at the same path is not touched.
-  token=$(ls -di "$wt/.git" "$(git -C "$wt" rev-parse --absolute-git-dir 2>/dev/null)" 2>/dev/null)
+  # The worktree's git dir and its inode. The prep finds the worktree through
+  # it, so a moved worktree is still prepped, and one removed and made again
+  # at the same path is not touched.
+  admin=$(git -C "$wt" rev-parse --absolute-git-dir 2>/dev/null)
+  token=$(ls -di "$admin" 2>/dev/null)
   set -- sh
   [ -f "$helper" ] && set -- env HEAVY_LOCK_NAME=prep sh "$helper" prep sh
   # shellcheck disable=SC2016 # the script expands in the child shell
   nohup "$@" -c '
     unset HEAVY_LOCK_NAME
-    same() { [ "$(ls -di "$1/.git" "$(git -C "$1" rev-parse --absolute-git-dir 2>/dev/null)" 2>/dev/null)" = "$2" ]; }
-    same "$1" "$2" || exit 0
-    cd "$1" || exit 1
+    # Print the worktree'"'"'s current path, or fail if its git dir is gone or new.
+    here() {
+      [ -n "$2" ] || { echo "$1"; return 0; }
+      [ "$(ls -di "$2" 2>/dev/null)" = "$3" ] || return 1
+      p=$(cat "$2/gitdir" 2>/dev/null) || return 1
+      case $p in /*) ;; *) p="$2/$p" ;; esac
+      echo "${p%/.git}"
+    }
+    wt=$(here "$@") || exit 0
+    cd "$wt" || exit 1
     {
       echo "prep started $(date -u +%Y-%m-%dT%H:%M:%SZ)"
       # iOS only. Info.plist reads GOOGLE_REVERSED_CLIENT_ID from this file to
@@ -104,11 +115,11 @@ while read -r wt; do
       if ! ./scripts/gen-google-xcconfig.sh; then
         echo "WARNING: gen-google-xcconfig failed. iOS Google sign-in will not work in this worktree until .env has GOOGLE_IOS_CLIENT_ID."
       fi
-      fvm flutter pub get && make gen && make l10n && same "$1" "$2" && touch .worktree-ready
+      fvm flutter pub get && make gen && make l10n && here "$@" > /dev/null && touch .worktree-ready
       echo "prep finished $(date -u +%Y-%m-%dT%H:%M:%SZ) exit=$?"
     } >> .worktree-prep.log 2>> .worktree-prep.err
-    same "$1" "$2" && rmdir .worktree-prep.lock 2>/dev/null
-  ' _ "$wt" "$token" > /dev/null 2>> "$wt/.worktree-prep.log" &
+    here "$@" > /dev/null && rmdir .worktree-prep.lock 2>/dev/null
+  ' _ "$wt" "$admin" "$token" > /dev/null 2>> "$wt/.worktree-prep.log" &
 
   started="$started $(basename "$wt")"
 done << EOF
