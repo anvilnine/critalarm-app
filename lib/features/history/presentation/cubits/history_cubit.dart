@@ -110,7 +110,7 @@ class HistoryCubit extends Cubit<HistoryState> {
     // A phone that holds nothing says nothing yet: "no alarms" is for a server
     // that has been asked, not for an empty disk.
     final local = store;
-    if (local != null && await local.incidents.count() > 0) await _reload();
+    if (local != null && await local.incidents.hasAny()) await _reload();
 
     await _incidents.ensureLoaded();
     _builtFrom = null;
@@ -240,7 +240,7 @@ class HistoryCubit extends Cubit<HistoryState> {
       return;
     }
     if (_incidents.state.status == AppDataStatus.failure &&
-        await local.incidents.count() == 0) {
+        !await local.incidents.hasAny()) {
       emit(
         state.copyWith(
           status: HistoryStatus.failure,
