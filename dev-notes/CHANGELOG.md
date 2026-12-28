@@ -6,6 +6,7 @@ Changes developers need to know about: new tokens and components, prefs keys, bu
 - build.yaml limits freezed, json\_serializable, envied and the combining builder to lib/core/\*\* with generate\_for, so make gen reads 184 files instead of every Dart file in lib, test and tool. An annotated file outside lib/core needs that list widened.
 - Full test suites run one at a time across worktrees. Gradle stops idle daemons after 15 minutes.
 - Worktree preps take turns through tool/heavy\_lock.sh on a separate lock (HEAVY\_LOCK\_NAME=prep), so several new worktrees no longer run pub get, make gen and make l10n side by side, and a queued worktree's log says waiting for prep. HEAVY\_LOCK\_NAME picks the lock name and defaults to heavy, the full test lock.
+- LocalStore schema 5 indexes the sync cursor and linked messages within each account.
 
 ## 1.2.0+22 - 2026-12-25
 ### Changed

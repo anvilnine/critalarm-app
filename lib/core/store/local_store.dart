@@ -45,7 +45,7 @@ class LocalStore {
       topics = TopicStore(db);
 
   /// Bumped whenever a table changes, with a matching step in [_upgrade].
-  static const schemaVersion = 4;
+  static const schemaVersion = 5;
 
   static const fileName = 'critalarm.db';
 
@@ -214,6 +214,20 @@ class LocalStore {
     await _createIncidents(db);
     await _createMessages(db);
     await _createTopics(db);
+    await _createArchiveIndexes(db);
+  }
+
+  // A refresh reads the newest update for this account, then loads messages
+  // for the incidents on one page. Unlinked messages need no index entry.
+  static Future<void> _createArchiveIndexes(Database db) async {
+    await db.execute(
+      'CREATE INDEX IF NOT EXISTS incidents_updated '
+      'ON incidents(scope, updated_at)',
+    );
+    await db.execute(
+      'CREATE INDEX IF NOT EXISTS messages_by_incident '
+      'ON messages(scope, incident_id) WHERE incident_id IS NOT NULL',
+    );
   }
 
   static Future<void> _createIncidents(Database db) async {
@@ -275,6 +289,7 @@ class LocalStore {
     }
     if (from < 3) await _createTopics(db);
     if (from < 4) await _scopeArchive(db, legacyScope);
+    if (from < 5) await _createArchiveIndexes(db);
   }
 
   /// Gives every incident and message already on the phone to [scope], the

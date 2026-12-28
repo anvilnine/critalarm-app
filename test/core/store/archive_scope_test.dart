@@ -92,6 +92,40 @@ Future<void> _createV3(Database db, int version) async {
   await db.execute(
     'CREATE INDEX messages_topic_created ON messages(topic, created_at DESC)',
   );
+  await _createTopics(db);
+}
+
+// Version 4 used the same IDs across accounts, before the lookup indexes.
+Future<void> _createV4(Database db, int version) async {
+  await db.execute('''
+    CREATE TABLE incidents (
+      scope TEXT NOT NULL, id TEXT NOT NULL, topic TEXT NOT NULL,
+      state TEXT NOT NULL, opened_at INTEGER NOT NULL, acked_at INTEGER,
+      closed_at INTEGER, updated_at INTEGER, last_message_at INTEGER NOT NULL,
+      max_ring_s INTEGER, priority INTEGER NOT NULL, synced_at INTEGER NOT NULL,
+      PRIMARY KEY (scope, id)
+    )
+  ''');
+  await db.execute(
+    'CREATE INDEX incidents_opened ON incidents(scope, opened_at DESC)',
+  );
+  await db.execute('''
+    CREATE TABLE messages (
+      scope TEXT NOT NULL, id TEXT NOT NULL, topic TEXT NOT NULL,
+      incident_id TEXT, title TEXT, body TEXT, priority INTEGER NOT NULL,
+      tags TEXT, click TEXT, markdown INTEGER NOT NULL DEFAULT 0,
+      created_at INTEGER NOT NULL, synced_at INTEGER NOT NULL,
+      PRIMARY KEY (scope, id)
+    )
+  ''');
+  await db.execute(
+    'CREATE INDEX messages_topic_created '
+    'ON messages(scope, topic, created_at DESC)',
+  );
+  await _createTopics(db);
+}
+
+Future<void> _createTopics(Database db) async {
   await db.execute('''
     CREATE TABLE topics (
       scope TEXT NOT NULL, position INTEGER NOT NULL, name TEXT NOT NULL,
@@ -512,6 +546,72 @@ void main() {
   });
 
   group('the migration', () {
+    Future<void> checkArchiveIndexes(Database db) async {
+      Future<List<Object?>> columns(String index) async {
+        final rows = await db.rawQuery('PRAGMA index_info($index)');
+        return rows.map((row) => row['name']).toList();
+      }
+
+      expect(await columns('incidents_updated'), ['scope', 'updated_at']);
+      expect(await columns('messages_by_incident'), ['scope', 'incident_id']);
+    }
+
+    test(
+      'upgrade from version 4 keeps cursors and message order per account',
+      () async {
+        final dir = await Directory.systemTemp.createTemp('critalarm_scope');
+        addTearDown(() => dir.delete(recursive: true));
+        final path = p.join(dir.path, 'critalarm.db');
+        final v4 = await databaseFactoryFfi.openDatabase(
+          path,
+          options: OpenDatabaseOptions(version: 4, onCreate: _createV4),
+        );
+        await v4.execute('''
+          INSERT INTO incidents (scope, id, topic, state, opened_at, updated_at,
+            last_message_at, priority, synced_at) VALUES
+            ('acc_a', 'i', 'prod', 'closed', 1, 10, 3, 4, 10),
+            ('acc_b', 'i', 'prod', 'closed', 1, 20, 2, 4, 20)
+        ''');
+        await v4.execute('''
+          INSERT INTO messages (scope, id, topic, incident_id, body, priority,
+            created_at, synced_at) VALUES
+            ('acc_a', 'z', 'prod', 'i', 'first', 4, 1, 10),
+            ('acc_a', 'b', 'prod', 'i', 'third', 4, 3, 10),
+            ('acc_a', 'a', 'prod', 'i', 'second', 4, 3, 10),
+            ('acc_a', 'c', 'prod', NULL, 'unlinked', 2, 2, 10),
+            ('acc_b', 'a', 'prod', 'i', 'other', 4, 2, 20)
+        ''');
+        await v4.close();
+
+        final upgraded = await LocalStore.open(
+          factory: databaseFactoryFfi,
+          path: path,
+          scope: phone.scope,
+        );
+        addTearDown(upgraded.close);
+
+        Future<List<String>> bodies() async {
+          final incident = (await upgraded.incidents.page()).single;
+          return incident.messages.map((m) => m.message).toList();
+        }
+
+        expect(await upgraded.db.getVersion(), LocalStore.schemaVersion);
+        await checkArchiveIndexes(upgraded.db);
+        expect(await upgraded.messages.count(), 4);
+        expect(await bodies(), ['first', 'second', 'third']);
+        expect(
+          await upgraded.incidents.newestUpdatedAt(),
+          DateTime.utc(1970, 1, 1, 0, 0, 10),
+        );
+        phone.moveTo('acc_b');
+        expect(await bodies(), ['other']);
+        expect(
+          await upgraded.incidents.newestUpdatedAt(),
+          DateTime.utc(1970, 1, 1, 0, 0, 20),
+        );
+      },
+    );
+
     test('a file from before scopes keeps every row for the account the '
         'phone is on', () async {
       final path = await _v3File();
@@ -523,12 +623,11 @@ void main() {
       );
       addTearDown(upgraded.close);
 
-      expect(LocalStore.schemaVersion, 4);
       expect(
         Sqflite.firstIntValue(
           await upgraded.db.rawQuery('PRAGMA user_version'),
         ),
-        4,
+        LocalStore.schemaVersion,
       );
       final page = await upgraded.incidents.page();
       expect(page.map((i) => i.id), ['inc_2', 'inc_1']);
@@ -696,6 +795,7 @@ void main() {
     });
 
     test('a fresh install is on the scoped tables', () async {
+      await checkArchiveIndexes(store.db);
       final columns = await store.db.rawQuery('PRAGMA table_info(incidents)');
       expect(columns.map((c) => c['name']), contains('scope'));
       final messageColumns = await store.db.rawQuery(
