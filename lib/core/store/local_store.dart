@@ -527,12 +527,14 @@ class IncidentStore {
   /// One page, newest first, of the incidents at or after [window].
   ///
   /// A null [window] means everything on the phone, which is what every tier
-  /// except free gets.
+  /// except free gets. History sets [includeMessages] to false because its
+  /// rows use only the incident fields. Each message list is then empty.
   Future<List<Incident>> page({
     DateTime? window,
     int limit = 50,
     int offset = 0,
     String? topic,
+    bool includeMessages = true,
   }) async {
     final scope = await _scope.current();
     if (scope == null) return const [];
@@ -557,10 +559,12 @@ class IncidentStore {
     );
     if (rows.isEmpty) return const [];
 
-    final byIncident = await MessageStore(_db, _scope)._groupedByIncident(
-      scope,
-      rows.map((r) => r['id']! as String),
-    );
+    final byIncident = includeMessages
+        ? await MessageStore(_db, _scope)._groupedByIncident(
+            scope,
+            rows.map((r) => r['id']! as String),
+          )
+        : const <String, List<Message>>{};
     return [
       for (final row in rows)
         _toIncident(row, byIncident[row['id']] ?? const <Message>[]),
