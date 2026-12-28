@@ -1,10 +1,13 @@
 import 'package:critalarm/core/alarm/quiet_hours.dart';
+import 'package:critalarm/features/feedback/domain/feedback_links.dart';
 import 'package:critalarm/features/local_reminders/domain/local_reminder_budget.dart';
 import 'package:critalarm/features/local_reminders/domain/local_reminder_candidate.dart';
 import 'package:critalarm/features/local_reminders/domain/local_reminder_inputs.dart';
 import 'package:critalarm/features/local_reminders/domain/local_reminder_kind.dart';
 import 'package:critalarm/features/local_reminders/domain/local_reminder_planner.dart';
+import 'package:critalarm/features/local_reminders/domain/local_reminder_scheduler.dart';
 import 'package:critalarm/features/local_reminders/domain/local_reminder_switches.dart';
+import 'package:critalarm/features/local_reminders/domain/local_reminder_tap_route.dart';
 import 'package:critalarm/features/local_reminders/domain/local_reminder_time_rules.dart';
 import 'package:critalarm/features/local_reminders/domain/self_hosted_matrix.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -313,6 +316,25 @@ void main() {
         ),
       );
       expect(plan.map((c) => c.kind), [LocalReminderKind.fireDrill]);
+    });
+
+    test('an eligible iPhone review reminder opens the store listing', () {
+      final plan = planner.plan(
+        LocalReminderInputs(
+          now: now,
+          isIos: true,
+          appStoreId: FeedbackLinks.appStoreId,
+          installedAt: DateTime(2026, 9),
+          consentAskedAt: DateTime(2026, 9, 2),
+          lastAcknowledgedAt: DateTime(2026, 9, 20, 23),
+        ),
+      );
+      expect(plan.map((c) => c.kind), [LocalReminderKind.reviewAsk]);
+      final tap = LocalReminderTap(
+        kind: plan.single.kind,
+        actionId: LocalReminderActionIds.open,
+      );
+      expect(LocalReminderTapRoute.resolve(tap), isA<OpenStoreReviewAction>());
     });
 
     test('self-hosted still plans the review and feedback asks', () {

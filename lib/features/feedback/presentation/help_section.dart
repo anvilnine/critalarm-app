@@ -33,7 +33,7 @@ class HelpSection extends StatelessWidget {
   static bool _canRate(PlatformCapabilities on) =>
       !on.isWeb &&
       (on.platform == TargetPlatform.android ||
-          FeedbackLinks.appStoreId.isNotEmpty);
+          (on.isIos && FeedbackLinks.appStoreId.isNotEmpty));
 
   @override
   Widget build(BuildContext context) {

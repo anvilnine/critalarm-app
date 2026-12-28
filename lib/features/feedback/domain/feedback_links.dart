@@ -17,7 +17,7 @@ abstract final class FeedbackLinks {
 
   /// The numeric App Store id, needed to open the listing on iOS. Blank hides
   /// the Rate row on iOS. Android finds the listing by package name.
-  static const String appStoreId = '';
+  static const String appStoreId = '6810356497';
 
   /// `source` for a form opened from Settings > Help.
   static const String settingsSource = 'settings';

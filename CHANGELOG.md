@@ -1,6 +1,10 @@
 # Changelog
 User-facing changes to the Crit Alarm app. Versions match `version:` in `pubspec.yaml`. Entries are added with cider (`make log`), one line each. Rules: `AGENTS.md`, Changelogs. Changes only developers notice go in `dev-notes/CHANGELOG.md`.
 
+## Unreleased
+### Fixed
+- On iPhone, open Help and feedback in Settings to rate Crit Alarm in the App Store.
+
 ## 1.2.0+22 - 2026-12-25
 ### Changed
 - On tablets and unfolded phones, an alarm in History opens the same topic page as on a phone, with the alarm on top.
