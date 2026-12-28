@@ -6,6 +6,7 @@ Changes developers need to know about: new tokens and components, prefs keys, bu
 - build.yaml limits freezed, json\_serializable, envied and the combining builder to lib/core/\*\* with generate\_for, so make gen reads 184 files instead of every Dart file in lib, test and tool. An annotated file outside lib/core needs that list widened.
 - Full test suites run one at a time across worktrees. Gradle stops idle daemons after 15 minutes.
 - The worktree prep hook preps one worktree at a time through one detached runner, so several new worktrees no longer run pub get, make gen and make l10n side by side. The runner lock sits in the git common dir, apart from the full test lock, and a crashed runner's lock is removed on the next hook call.
+- Each worktree prep runs in its own process group with a time limit, PREP\_TIMEOUT (default 1800 seconds). A failed prep is marked in the worktree's git dir and goes behind fresh worktrees, and is tried again after PREP\_RETRY\_AFTER (default 300 seconds) or after a new commit.
 
 ## 1.2.0+21 - 2026-12-25
 ### Added
