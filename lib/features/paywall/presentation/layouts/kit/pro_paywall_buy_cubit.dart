@@ -57,7 +57,9 @@ class ProPaywallBuyCubit extends PaywallBuyCubit {
 
   /// The store's offers behind the options, by option id.
   final Map<String, ProPackOffer> _offers = {};
-  bool _afterPurchase = false;
+  int _attempt = 0;
+
+  bool get _afterPurchase => lastAction == PaywallBuyAction.purchase;
 
   static const String _confirmingKey = LocaleKeys.paywall_kit_paused;
 
@@ -114,14 +116,17 @@ class ProPaywallBuyCubit extends PaywallBuyCubit {
     }
     // Written down before the store is asked, so a purchase the app does
     // not live to see confirmed is asked about again on the next launch.
-    await _access.purchaseStarted();
+    final attempt = await _access.purchaseStarted();
+    _attempt = attempt;
+    if (_stopIfSuperseded()) return;
     final result = await _shop.buy(offer);
+    // Closing the paywall does not cancel a purchase at the store.
     if (result == ProPackStoreResult.done) {
-      await _access.purchaseAccepted();
+      await _access.purchaseAccepted(attempt);
     } else if (result == ProPackStoreResult.cancelled) {
-      await _access.purchaseAbandoned();
+      await _access.purchaseAbandoned(attempt);
     }
-    await _afterStore(result, afterPurchase: true);
+    await _afterStore(result);
   }
 
   @override
@@ -130,47 +135,56 @@ class ProPaywallBuyCubit extends PaywallBuyCubit {
     began(PaywallBuyAction.restore);
     _pausedKey = _confirmingKey;
     show(state.copyWith(status: PaywallBuyStatus.purchasing));
-    await _afterStore(await _shop.restore(), afterPurchase: false);
+    _attempt = _access.latestPurchase;
+    await _afterStore(await _shop.restore());
   }
 
   @override
   Future<void> checkAgain() async {
     if (state.status != PaywallBuyStatus.checking || !state.isPaused) return;
-    await _confirm(afterPurchase: _afterPurchase);
+    await _confirm();
   }
 
-  Future<void> _afterStore(
-    ProPackStoreResult result, {
-    required bool afterPurchase,
-  }) async {
-    if (isClosed || _isDone) return;
+  bool _stopIfSuperseded() {
+    final current = _afterPurchase
+        ? _access.isCurrentPurchase(_attempt)
+        : _access.latestPurchase == _attempt;
+    if (current) return false;
+    if (!_isDone) show(restingState(state));
+    return true;
+  }
+
+  Future<void> _afterStore(ProPackStoreResult result) async {
+    if (isClosed || _isDone || _stopIfSuperseded()) return;
     if (result == ProPackStoreResult.pending) {
       // The purchase stays written down, so launch and resume keep asking
       // the relay. Check again asks it now, as after any purchase.
-      _afterPurchase = afterPurchase;
       _pausedKey = LocaleKeys.purchase_errors_payment_pending;
     }
     show(afterStore(state, storeResultOfProPack(result)));
     if (result == ProPackStoreResult.done) {
-      await _confirm(afterPurchase: afterPurchase);
+      await _confirm();
     }
   }
 
   /// Asks the relay until it says the pack is held, or the tries run out.
-  Future<void> _confirm({required bool afterPurchase}) async {
-    _afterPurchase = afterPurchase;
+  Future<void> _confirm() async {
     show(state.copyWith(status: PaywallBuyStatus.checking));
     var step = PaywallConfirmStep.paused;
     for (var i = 0; i < _confirmWaits.length; i++) {
       if (_confirmWaits[i] > Duration.zero) await _wait(_confirmWaits[i]);
-      if (isClosed || _isDone) return;
+      if (isClosed || _isDone || _stopIfSuperseded()) return;
       final answer = _access.isHeld
           ? PaywallConfirmAnswer.held
-          : confirmAnswerOfProPack(await _access.confirmWithStore());
-      if (isClosed) return;
+          : confirmAnswerOfProPack(
+              await _access.confirmWithStore(
+                attempt: _afterPurchase ? _attempt : null,
+              ),
+            );
+      if (isClosed || _stopIfSuperseded()) return;
       step = afterConfirm(
         answer,
-        afterPurchase: afterPurchase,
+        afterPurchase: _afterPurchase,
         hasTriesLeft: i < _confirmWaits.length - 1,
       );
       if (step != PaywallConfirmStep.askAgain) break;

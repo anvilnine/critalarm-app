@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:critalarm/core/api/packs_api.dart';
 import 'package:critalarm/core/models/account_pack.dart';
 import 'package:critalarm/features/pro_pack/data/shared_prefs_pro_pack_store.dart';
@@ -11,6 +13,27 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'pro_pack_fakes.dart';
+
+class _SlowPendingStore extends MemoryProPackStore {
+  final saving = Completer<void>();
+  final resume = Completer<void>();
+
+  @override
+  Future<void> writePending(PendingProPackConfirm pending) async {
+    if (pending.storeAccepted) {
+      saving.complete();
+      await resume.future;
+    }
+    await super.writePending(pending);
+  }
+
+  @override
+  Future<void> clearPending() async {
+    saving.complete();
+    await resume.future;
+    await super.clearPending();
+  }
+}
 
 class _Bumps extends ChangeNotifier {
   void bump() => notifyListeners();
@@ -653,11 +676,62 @@ void main() {
 
     test('a late store answer cannot follow an account switch', () async {
       final access = await build();
-      await access.purchaseStarted();
+      final attempt = await access.purchaseStarted();
       accountId = 'acc_2';
-      await access.purchaseAccepted();
+      await access.purchaseAccepted(attempt);
       expect(store.pending, isNull);
       expect(access.isStoreAcceptedAwaitingRelay, isFalse);
+      expect(access.isHeld, isFalse);
+    });
+
+    for (final operation in ['save', 'clear']) {
+      test('a slow $operation cannot replace the next purchase', () async {
+        final slow = _SlowPendingStore();
+        store = slow;
+        final access = await build();
+        final first = await access.purchaseStarted();
+        final saving = operation == 'clear'
+            ? access.purchaseAbandoned(first)
+            : access.purchaseAccepted(first);
+        await slow.saving.future;
+        final second = access.purchaseStarted();
+        await settle();
+        slow.resume.complete();
+        await saving;
+        await second;
+        expect(store.pending?.storeAccepted, isFalse);
+        expect(access.isStoreAcceptedAwaitingRelay, isFalse);
+      });
+    }
+
+    test('a check sent before store acceptance cannot undo it', () async {
+      final gated = GatedPacksApi();
+      final access = await build(relayApi: gated);
+      final attempt = await access.purchaseStarted();
+      final checking = access.confirmWithStore();
+      await settle();
+      await access.purchaseAccepted(attempt);
+      gated.refreshes.single.complete(
+        const PacksRefreshAnswer(confirmed: true, packs: []),
+      );
+      await checking;
+      expect(access.isStoreAcceptedAwaitingRelay, isTrue);
+    });
+
+    test('an old relay check cannot clear a newer acceptance', () async {
+      final gated = GatedPacksApi();
+      final access = await build(relayApi: gated);
+      final first = await access.purchaseStarted();
+      await access.purchaseAccepted(first);
+      final checking = access.confirmWithStore(attempt: first);
+      await settle();
+      final second = await access.purchaseStarted();
+      await access.purchaseAccepted(second);
+      gated.refreshes.single.complete(
+        const PacksRefreshAnswer(confirmed: true, packs: []),
+      );
+      expect(await checking, ProPackRefreshOutcome.unknown);
+      expect(access.isStoreAcceptedAwaitingRelay, isTrue);
       expect(access.isHeld, isFalse);
     });
 
@@ -723,8 +797,8 @@ void main() {
 
     test('backing out of the store forgets it', () async {
       final access = await build();
-      await access.purchaseStarted();
-      await access.purchaseAbandoned();
+      final attempt = await access.purchaseStarted();
+      await access.purchaseAbandoned(attempt);
       expect(store.pending, isNull);
       await access.refresh();
       expect(api.refreshCalls, 0);

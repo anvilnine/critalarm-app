@@ -129,6 +129,13 @@ final class ProPackAccess {
   int _applied = 0;
   Future<void> _queue = Future<void>.value();
 
+  // Paywalls share this object. Two purchases can start on the same account
+  // in the same second, so neither the account nor the saved time is an id.
+  int _attempt = 0;
+  int _savedAttempt = 0;
+  ProPackScope? _purchaseScope;
+  Future<void> _pendingWrites = Future<void>.value();
+
   ProPackOtherSources _other = const ProPackOtherSources();
   late bool _last;
   late bool _lastWaiting;
@@ -158,7 +165,7 @@ final class ProPackAccess {
   /// does a restore.
   bool get isStoreAcceptedAwaitingRelay {
     final scope = _scope;
-    if (scope == null) return false;
+    if (scope == null || _savedAttempt != _attempt) return false;
     try {
       final pending = _store.readPending();
       if (pending == null || pending.scope != scope) return false;
@@ -275,9 +282,17 @@ final class ProPackAccess {
       if (scope == null) return;
       _lastRead = _now();
       final request = ++_requests;
+      final attempt = _attempt;
       final answer = await _api.getPacks();
-      await _apply(answer.packs, scope: scope, request: request);
-      await _confirmPending(scope);
+      if (attempt != _attempt) return;
+      final applied = await _apply(
+        answer.packs,
+        scope: scope,
+        request: request,
+      );
+      if (applied && attempt == _attempt && scope == _scope) {
+        await _confirmPending(scope, attempt);
+      }
     } on Object catch (error) {
       // No server, no network, a relay that predates the route: all of them
       // leave the kept answer as it is.
@@ -293,13 +308,24 @@ final class ProPackAccess {
   /// [ProPackRefreshOutcome.unknown] keeps what was showing. It is what a
   /// call that could not be made or did not come back answers too, so a
   /// caller only ever has to wait and ask again.
-  Future<ProPackRefreshOutcome> confirmWithStore() => _oneAtATime(_confirm);
+  Future<ProPackRefreshOutcome> confirmWithStore({int? attempt}) {
+    final current = attempt ?? _attempt;
+    return _oneAtATime(() => _confirm(current, purchase: attempt != null));
+  }
 
-  Future<ProPackRefreshOutcome> _confirm() async {
+  Future<ProPackRefreshOutcome> _confirm(
+    int attempt, {
+    bool purchase = false,
+  }) async {
     try {
+      if (attempt != _attempt) return ProPackRefreshOutcome.unknown;
       await _syncScope();
       final scope = _scope;
-      if (scope == null) return ProPackRefreshOutcome.unknown;
+      if (scope == null ||
+          attempt != _attempt ||
+          (purchase && scope != _purchaseScope)) {
+        return ProPackRefreshOutcome.unknown;
+      }
       final now = _now();
       _refreshCalls.removeWhere((at) {
         final age = now.difference(at);
@@ -311,7 +337,9 @@ final class ProPackAccess {
         return ProPackRefreshOutcome.unknown;
       }
       _refreshCalls.add(now);
+      final wasAccepted = isStoreAcceptedAwaitingRelay;
       final answer = await _api.refreshPacks();
+      if (attempt != _attempt) return ProPackRefreshOutcome.unknown;
       final outcome = proPackRefreshOutcome(
         confirmed: answer.confirmed,
         listed: listsProPack(answer.packs),
@@ -324,12 +352,14 @@ final class ProPackAccess {
         scope: scope,
         request: ++_requests,
       );
-      if (!applied) return ProPackRefreshOutcome.unknown;
+      if (!applied || attempt != _attempt || scope != _scope) {
+        return ProPackRefreshOutcome.unknown;
+      }
       // The relay read the store and found no pack, so the purchase no
       // longer counts as accepted. The record stays, and launch and resume
       // keep asking as before.
-      if (outcome == ProPackRefreshOutcome.notHeld) {
-        await _markPending(scope, isAccepted: false);
+      if (wasAccepted && outcome == ProPackRefreshOutcome.notHeld) {
+        await _markPending(attempt, scope, isAccepted: false);
       }
       return outcome;
     } on Object catch (error) {
@@ -341,42 +371,47 @@ final class ProPackAccess {
   /// The store is about to be handed a purchase. Remembered on the phone, so
   /// if the app dies before the relay confirms it, the next launch or
   /// resume asks the relay to read the store again ([refresh]).
-  Future<void> purchaseStarted() async {
-    try {
-      await _syncScope();
-      final scope = _scope;
-      if (scope == null) return;
+  /// Pass the returned number back with the store's answer.
+  Future<int> purchaseStarted() async {
+    final attempt = ++_attempt;
+    _purchaseScope = null;
+    await _syncScope();
+    if (attempt != _attempt) return attempt;
+    final scope = _scope;
+    _purchaseScope = scope;
+    if (scope == null) return attempt;
+    await _changePending(attempt, scope, () async {
       await _store.writePending(
         PendingProPackConfirm(scope: scope, since: _now()),
       );
-      _announce();
-    } on Object catch (error) {
-      debugPrint('pro_pack_pending_failed error=${error.runtimeType}');
-    }
+      _savedAttempt = attempt;
+    });
+    _announce();
+    return attempt;
   }
 
-  /// The store finished the purchase. Marks the record [purchaseStarted]
-  /// wrote, so [isStoreAcceptedAwaitingRelay] is true until the relay
-  /// answers. Only a purchase calls it, never a restore.
-  Future<void> purchaseAccepted() async {
-    try {
-      await _syncScope();
-      final scope = _scope;
-      if (scope == null) return;
-      await _markPending(scope, isAccepted: true);
-    } on Object catch (error) {
-      debugPrint('pro_pack_pending_failed error=${error.runtimeType}');
-    }
+  /// A restore can check for a newer purchase without starting one.
+  int get latestPurchase => _attempt;
+
+  bool isCurrentPurchase(int attempt) =>
+      attempt == _attempt && (_scope == null || _purchaseScope == _scope);
+
+  /// Only a purchase calls this, never a restore.
+  Future<void> purchaseAccepted(int attempt) async {
+    if (attempt != _attempt) return;
+    await _syncScope();
+    final scope = _scope;
+    if (scope == null || !isCurrentPurchase(attempt)) return;
+    await _markPending(attempt, scope, isAccepted: true);
   }
 
-  /// Sets or drops the accepted mark on the pending record for [scope],
-  /// keeping the time it was started. A late store answer must not create a
-  /// record after a relay confirmation or an account change.
   Future<void> _markPending(
+    int attempt,
     ProPackScope scope, {
     required bool isAccepted,
   }) async {
-    try {
+    await _changePending(attempt, scope, () async {
+      if (attempt != _savedAttempt) return;
       final pending = _store.readPending();
       if (pending == null || pending.scope != scope) return;
       if (pending.storeAccepted == isAccepted) return;
@@ -387,25 +422,38 @@ final class ProPackAccess {
           storeAccepted: isAccepted,
         ),
       );
-    } on Object catch (error) {
-      debugPrint('pro_pack_pending_failed error=${error.runtimeType}');
-    }
+    });
     _announce();
   }
 
-  /// The person backed out of the store, so there is nothing to confirm.
-  Future<void> purchaseAbandoned() async {
-    try {
-      await _store.clearPending();
-      _announce();
-    } on Object catch (error) {
-      debugPrint('pro_pack_pending_failed error=${error.runtimeType}');
-    }
+  /// A late cancellation must leave a newer purchase alone.
+  Future<void> purchaseAbandoned(int attempt) async {
+    final scope = _purchaseScope;
+    if (scope == null || attempt != _savedAttempt) return;
+    await _changePending(attempt, scope, _store.clearPending);
+    _announce();
+  }
+
+  // Keep writes in order even if an earlier save or clear is still running.
+  // A slow relay call must not hold up a purchase, so this queue is separate.
+  Future<void> _changePending(
+    int attempt,
+    ProPackScope scope,
+    Future<void> Function() change,
+  ) {
+    return _pendingWrites = _pendingWrites.then((_) async {
+      if (attempt != _attempt || scope != _scope) return;
+      try {
+        await change();
+      } on Object catch (error) {
+        debugPrint('pro_pack_pending_failed error=${error.runtimeType}');
+      }
+    });
   }
 
   /// One more ask for a purchase that is still to be confirmed. It stops
   /// once the relay lists the pack, and after [pendingConfirmGivesUpAfter].
-  Future<void> _confirmPending(ProPackScope scope) async {
+  Future<void> _confirmPending(ProPackScope scope, int attempt) async {
     final pending = _store.readPending();
     if (pending == null) return;
     final age = _now().difference(pending.since);
@@ -413,10 +461,10 @@ final class ProPackAccess {
         age.isNegative ||
         age >= pendingConfirmGivesUpAfter ||
         listsProPack(_kept?.packs ?? const [])) {
-      await _store.clearPending();
+      await _changePending(attempt, scope, _store.clearPending);
       return;
     }
-    await _confirm();
+    await _confirm(attempt);
   }
 
   /// Runs the calls this class makes to the relay one after another, so
@@ -441,6 +489,7 @@ final class ProPackAccess {
   /// Reads who this phone is now and drops a kept list that is not theirs.
   Future<void> _syncScope() async {
     final epoch = _scopeEpoch;
+    final attempt = _attempt;
     ProPackScope? scope;
     var didFail = false;
     _syncsOut++;
@@ -468,8 +517,8 @@ final class ProPackAccess {
     } finally {
       _syncsOut--;
     }
-    // A registration named the account while this was reading.
-    if (epoch != _scopeEpoch) return;
+    // A registration or a new purchase started another account read.
+    if (epoch != _scopeEpoch || attempt != _attempt) return;
     _accountUnread = didFail;
     await _useScope(scope);
   }
@@ -484,6 +533,7 @@ final class ProPackAccess {
       _announce();
       return;
     }
+    final attempt = _attempt;
     StoredPacks? stored;
     try {
       stored = _store.read();
@@ -491,14 +541,17 @@ final class ProPackAccess {
         stored = null;
         await _store.clear();
       }
-      final pending = _store.readPending();
-      if (pending != null && pending.scope != scope) {
-        await _store.clearPending();
-      }
+      await _changePending(attempt, scope, () async {
+        final pending = _store.readPending();
+        if (pending != null && pending.scope != scope) {
+          await _store.clearPending();
+        }
+      });
     } on Object catch (error) {
       debugPrint('pro_pack_store_failed error=${error.runtimeType}');
     }
     // Only replaced from disk when nothing newer for this account is held.
+    if (scope != _scope || attempt != _attempt) return;
     if (_kept?.scope != scope) _kept = stored;
     _announce();
   }
@@ -512,6 +565,7 @@ final class ProPackAccess {
     required int request,
   }) async {
     if (scope != _scope || request < _applied) return false;
+    final attempt = _attempt;
     _applied = request;
     final kept = StoredPacks(
       accountId: scope.accountId,
@@ -523,7 +577,9 @@ final class ProPackAccess {
     _announce();
     try {
       await _store.write(kept);
-      if (listsProPack(packs)) await _store.clearPending();
+      if (listsProPack(packs)) {
+        await _changePending(attempt, scope, _store.clearPending);
+      }
     } on Object catch (error) {
       // The answer still holds for this run of the app.
       debugPrint('pro_pack_store_failed error=${error.runtimeType}');

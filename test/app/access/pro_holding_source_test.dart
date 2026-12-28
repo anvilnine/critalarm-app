@@ -106,8 +106,8 @@ void main() {
         'the pack', () async {
       final access = await buildAccess();
       final source = ProHoldingSource(access);
-      await access.purchaseStarted();
-      await access.purchaseAccepted();
+      final attempt = await access.purchaseStarted();
+      await access.purchaseAccepted(attempt);
       expect(access.isHeld, isFalse);
       expect(access.isStoreAcceptedAwaitingRelay, isTrue);
       expect(source.state, HoldingState.pending);
@@ -115,10 +115,10 @@ void main() {
 
     test('accepting keeps the time the purchase was started', () async {
       final access = await buildAccess();
-      await access.purchaseStarted();
+      final attempt = await access.purchaseStarted();
       final started = now;
       now = now.add(const Duration(minutes: 2));
-      await access.purchaseAccepted();
+      await access.purchaseAccepted(attempt);
       expect(store.pending?.since, started);
       expect(store.pending?.storeAccepted, isTrue);
     });
@@ -126,8 +126,8 @@ void main() {
     test('pending while the relay still says nothing', () async {
       final access = await buildAccess();
       final source = ProHoldingSource(access);
-      await access.purchaseStarted();
-      await access.purchaseAccepted();
+      final attempt = await access.purchaseStarted();
+      await access.purchaseAccepted(attempt);
       api.refreshes = [_unknownAnswer];
       expect(await access.confirmWithStore(), ProPackRefreshOutcome.unknown);
       expect(source.state, HoldingState.pending);
@@ -136,8 +136,8 @@ void main() {
     test('held once the relay lists the pack', () async {
       final access = await buildAccess();
       final source = ProHoldingSource(access);
-      await access.purchaseStarted();
-      await access.purchaseAccepted();
+      final attempt = await access.purchaseStarted();
+      await access.purchaseAccepted(attempt);
       api.refreshes = [_heldAnswer];
       await access.confirmWithStore();
       expect(source.state, HoldingState.held);
@@ -147,8 +147,8 @@ void main() {
     test('not held once the relay read the store and lists no pack', () async {
       final access = await buildAccess();
       final source = ProHoldingSource(access);
-      await access.purchaseStarted();
-      await access.purchaseAccepted();
+      final attempt = await access.purchaseStarted();
+      await access.purchaseAccepted(attempt);
       api.refreshes = [_readEmptyAnswer];
       expect(await access.confirmWithStore(), ProPackRefreshOutcome.notHeld);
       expect(access.isStoreAcceptedAwaitingRelay, isFalse);
@@ -161,9 +161,9 @@ void main() {
     test('not held again when the person backed out of the store', () async {
       final access = await buildAccess();
       final source = ProHoldingSource(access);
-      await access.purchaseStarted();
-      await access.purchaseAccepted();
-      await access.purchaseAbandoned();
+      final attempt = await access.purchaseStarted();
+      await access.purchaseAccepted(attempt);
+      await access.purchaseAbandoned(attempt);
       expect(store.pending, isNull);
       expect(source.state, HoldingState.notHeld);
     });
@@ -172,8 +172,8 @@ void main() {
         'asking', () async {
       final access = await buildAccess();
       final source = ProHoldingSource(access);
-      await access.purchaseStarted();
-      await access.purchaseAccepted();
+      final attempt = await access.purchaseStarted();
+      await access.purchaseAccepted(attempt);
       now = now.add(
         ProPackAccess.pendingConfirmGivesUpAfter - const Duration(minutes: 1),
       );
@@ -207,7 +207,8 @@ void main() {
     test('accepting with no account known writes nothing', () async {
       accountId = null;
       final access = await buildAccess();
-      await access.purchaseAccepted();
+      final attempt = await access.purchaseStarted();
+      await access.purchaseAccepted(attempt);
       expect(store.pending, isNull);
     });
   });
@@ -230,23 +231,23 @@ void main() {
     });
 
     test('fires when the store accepts the purchase', () async {
-      await access.purchaseStarted();
-      await access.purchaseAccepted();
+      final attempt = await access.purchaseStarted();
+      await access.purchaseAccepted(attempt);
       expect(rings, 1);
-      await access.purchaseAccepted();
+      await access.purchaseAccepted(attempt);
       expect(rings, 1, reason: 'already accepted');
     });
 
     test('fires when an accepted purchase is dropped', () async {
-      await access.purchaseStarted();
-      await access.purchaseAccepted();
-      await access.purchaseAbandoned();
+      final attempt = await access.purchaseStarted();
+      await access.purchaseAccepted(attempt);
+      await access.purchaseAbandoned(attempt);
       expect(rings, 2);
     });
 
     test('fires when the relay read the store and lists no pack', () async {
-      await access.purchaseStarted();
-      await access.purchaseAccepted();
+      final attempt = await access.purchaseStarted();
+      await access.purchaseAccepted(attempt);
       api.refreshes = [_readEmptyAnswer];
       await access.confirmWithStore();
       expect(rings, 2);
@@ -266,16 +267,17 @@ void main() {
 
     test('is quiet when nothing changed', () async {
       await access.refresh(force: true);
-      await access.purchaseAbandoned();
+      final attempt = await access.purchaseStarted();
+      await access.purchaseAbandoned(attempt);
       expect(rings, 0);
     });
 
     test('the held stream still carries only changes of isHeld', () async {
       final heard = <bool>[];
       access.stream.listen(heard.add);
-      await access.purchaseStarted();
-      await access.purchaseAccepted();
-      await access.purchaseAbandoned();
+      final attempt = await access.purchaseStarted();
+      await access.purchaseAccepted(attempt);
+      await access.purchaseAbandoned(attempt);
       await settle();
       expect(heard, isEmpty);
     });
@@ -335,8 +337,8 @@ void main() {
     });
 
     test('an accepted purchase shows as confirming, then open', () async {
-      await packs.purchaseStarted();
-      await packs.purchaseAccepted();
+      final attempt = await packs.purchaseStarted();
+      await packs.purchaseAccepted(attempt);
       expect(
         access.decide(AppFeature.widgets),
         const FeatureDecision.confirming(Holding.pro),
