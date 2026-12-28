@@ -295,6 +295,40 @@ void main() {
       ]);
     });
 
+    test('keeps the last occurrence in order across large writes', () async {
+      final middle = [for (var i = 0; i < 200; i++) Topic(name: 'item-$i')];
+      await store.topics.replaceAll(_scope, [
+        const Topic(name: 'prod-db'),
+        ...middle,
+        _full.copyWith(relayName: 'private'),
+      ]);
+
+      expect(await store.topics.read(_scope), [
+        ...middle,
+        _full.copyWith(token: null, tokenId: null, tokenName: null),
+      ]);
+    });
+
+    test('keeps the old list when a later insert fails', () async {
+      const old = [Topic(name: 'old')];
+      await store.topics.replaceAll(_scope, old);
+      await store.db.execute('''
+        CREATE TRIGGER reject_topic BEFORE INSERT ON topics
+        WHEN NEW.name = 'reject'
+        BEGIN SELECT RAISE(ABORT, 'rejected topic'); END
+      ''');
+
+      await expectLater(
+        store.topics.replaceAll(_otherAccount, [
+          for (var i = 0; i < 200; i++) Topic(name: 'item-$i'),
+          const Topic(name: 'reject'),
+        ]),
+        throwsA(isA<DatabaseException>()),
+      );
+      expect(await store.topics.count(), 1);
+      expect(await store.topics.read(_scope), old);
+    });
+
     test('a new list replaces the old one, so a deleted topic goes', () async {
       await store.topics.replaceAll(_scope, [
         const Topic(name: 'a'),
