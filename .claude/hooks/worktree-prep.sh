@@ -33,6 +33,20 @@ while read -r wt; do
   # Marker means finished. Lock means a prep is already running.
   [ -f "$wt/.worktree-ready" ] && continue
   [ -d "$wt/.worktree-prep.lock" ] && continue
+  # Git can still list an old path after a manual move. Before creating a
+  # lock or copying local files, check both ends of the worktree link.
+  [ -f "$wt/.git" ] || continue
+  admin=$(git -C "$wt" rev-parse --absolute-git-dir 2>/dev/null) || continue
+  [ "${admin%/*}" = "$common/worktrees" ] || continue
+  back=$(cat "$admin/gitdir" 2>/dev/null) || continue
+  case $back in /*) ;; *) back="$admin/$back" ;; esac
+  case $back in */.git) ;; *) continue ;; esac
+  back=$(cd -P "${back%/.git}" 2>/dev/null && pwd -P) || continue
+  [ "$back" = "$wt" ] || continue
+  # Track the git dir by inode so a queued prep can follow a move and
+  # skip a replacement checkout at the same path.
+  token=$(ls -di "$admin" 2>/dev/null) || continue
+  [ -n "$token" ] || continue
   mkdir "$wt/.worktree-prep.lock" 2>/dev/null || continue
 
   # Carry over the files git cannot: all git-ignored, all machine-local.
@@ -82,15 +96,6 @@ while read -r wt; do
     rmdir "$wt/.worktree-prep.lock" 2>/dev/null
     continue
   fi
-  # The worktree's git dir and its inode. The prep finds the worktree through
-  # it, so a moved worktree is still prepped, and one removed and made again
-  # at the same path is not touched.
-  admin=$(git -C "$wt" rev-parse --absolute-git-dir 2>/dev/null)
-  token=$(ls -di "$admin" 2>/dev/null)
-  if [ -z "$token" ]; then
-    rmdir "$wt/.worktree-prep.lock" 2>/dev/null
-    continue
-  fi
   set -- sh
   [ -f "$helper" ] && set -- env HEAVY_LOCK_NAME=prep sh "$helper" prep sh
   # shellcheck disable=SC2016 # the script expands in the child shell
@@ -103,8 +108,10 @@ while read -r wt; do
       [ "$(ls -di "$2" 2>/dev/null)" = "$3" ] || return 1
       p=$(cat "$2/gitdir" 2>/dev/null) || return 1
       case $p in /*) ;; *) p="$2/$p" ;; esac
-      p=$(cd "${p%/.git}" 2>/dev/null && pwd -P) || return 1
+      case $p in */.git) ;; *) return 1 ;; esac
+      p=$(cd -P "${p%/.git}" 2>/dev/null && pwd -P) || return 1
       case $p in "$4/worktrees/"*) ;; *) return 1 ;; esac
+      [ -f "$p/.git" ] || return 1
       [ "$(git -C "$p" rev-parse --absolute-git-dir 2>/dev/null)" = "$2" ] || return 1
       echo "$p"
     }
