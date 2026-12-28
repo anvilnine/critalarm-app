@@ -97,7 +97,7 @@ while read -r wt; do
     fi
   done
   set -- sh
-  [ -f "$helper" ] && set -- env HEAVY_LOCK_NAME=prep sh "$helper" prep sh
+  [ -f "$helper" ] && [ -r "$helper" ] && set -- env HEAVY_LOCK_NAME=prep sh "$helper" prep sh
   # shellcheck disable=SC2016 # the script expands in the child shell
   nohup "$@" -c '
     unset HEAVY_LOCK_NAME
