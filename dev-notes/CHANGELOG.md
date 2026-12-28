@@ -9,6 +9,7 @@ Changes developers need to know about: new tokens and components, prefs keys, bu
 - LocalStore schema 5 indexes the sync cursor and linked messages within each account.
 - TopicGlance formats message timestamps when the Topic screen first reads the rows.
 - IncidentStore skips the linked message scan when no incidents qualify for auto-delete.
+- HistoryCubit reads incident pages from the archive without loading their messages.
 
 ## 1.2.0+22 - 2026-12-25
 ### Changed

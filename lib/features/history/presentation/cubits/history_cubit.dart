@@ -216,6 +216,7 @@ class HistoryCubit extends Cubit<HistoryState> {
       // ignore: avoid_redundant_argument_values
       limit: pageSize,
       offset: _pagesRead * pageSize,
+      includeMessages: false,
     );
     if (isClosed) return;
     _pagesRead++;
@@ -251,9 +252,13 @@ class HistoryCubit extends Cubit<HistoryState> {
 
     final now = _now();
     final bound = window;
-    // Says the page size here rather than leaning on the store's default.
-    // ignore: avoid_redundant_argument_values
-    final page = await local.incidents.page(window: bound, limit: pageSize);
+    final page = await local.incidents.page(
+      window: bound,
+      // Keep the page size in sync with loadMore.
+      // ignore: avoid_redundant_argument_values
+      limit: pageSize,
+      includeMessages: false,
+    );
     final older = await local.incidents.countOlderThan(bound);
     if (isClosed) return;
     _pagesRead = 1;

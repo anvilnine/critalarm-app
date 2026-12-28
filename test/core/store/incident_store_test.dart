@@ -167,6 +167,30 @@ void main() {
     expect(second.map((i) => i.id), ['inc_3', 'inc_4']);
   });
 
+  test(
+    'a page without messages keeps the same incidents and stored messages',
+    () async {
+      await store.incidents.upsertAll([
+        for (var day = 1; day <= 4; day++) _incident('inc_$day', daysAgo: day),
+      ]);
+
+      final page = await store.incidents.page(
+        window: _at(3),
+        offset: 1,
+        includeMessages: false,
+      );
+      expect(page, [
+        _incident('inc_2', daysAgo: 2).copyWith(messages: const []),
+        _incident('inc_3', daysAgo: 3).copyWith(messages: const []),
+      ]);
+      final full = await store.incidents.page(window: _at(3), offset: 1);
+      expect(full, [
+        _incident('inc_2', daysAgo: 2),
+        _incident('inc_3', daysAgo: 3),
+      ]);
+    },
+  );
+
   test('page with a window drops rows before it', () async {
     await store.incidents.upsertAll([
       _incident('inc_recent', daysAgo: 3),
