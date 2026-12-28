@@ -35,9 +35,10 @@ sync-contract:
 
 # Full suite: the orchestrator's, once per merge. -j caps parallel test
 # processes so the suite does not starve a machine that runs other agents.
+# Only full test suites share a lock across worktrees to limit memory use. HEAVY_LOCK=0 skips it.
 TEST_JOBS ?= 4
 test:
-	fvm flutter test -j $(TEST_JOBS)
+	sh tool/heavy_lock.sh $@ fvm flutter test -j $(TEST_JOBS)
 
 # Implementers: only the tests that cover what this branch changed.
 test-changed:

@@ -1,6 +1,11 @@
 # Dev notes
 Changes developers need to know about: new tokens and components, prefs keys, build flags, tooling, tests, refactors and small UI polish too minor for the user changelog. Added with cider (`make devlog`), one line each. Versions match the app's `pubspec.yaml`. This repo is public: no prices, keys, task numbers or planning links.
 
+## Unreleased
+### Changed
+- build.yaml limits freezed, json\_serializable, envied and the combining builder to lib/core/\*\* with generate\_for, so make gen reads 184 files instead of every Dart file in lib, test and tool. An annotated file outside lib/core needs that list widened.
+- Full test suites run one at a time across worktrees. Gradle stops idle daemons after 15 minutes.
+
 ## 1.2.0+22 - 2026-12-25
 ### Changed
 - AppScreenScaffold draws no bar blur or wash on AppSize.isLarge windows; rows fade out through a mask instead.

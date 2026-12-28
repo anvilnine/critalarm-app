@@ -92,6 +92,7 @@ Service Extension.
 `freezed`, `get_it` for the composition root, `easy_localization` for strings.
 
 **Commands.** Every one goes through `fvm`.
+Only full `make test` runs share an advisory lock across worktrees to limit memory use. Even release gates warn and run tests unlocked after `HEAVY_LOCK_WAIT` one-second waits (default 1200) or 30 consecutive lock setup failures. Killing only the holder PID can leave children running. Set `HEAVY_LOCK=0` to skip the lock.
 
 | What | Command |
 |---|---|
@@ -131,7 +132,9 @@ Each rule carries its reason. Detail sits behind the link.
    old generated file. It shows up as every widget test failing with `Error: Member not found`,
    which looks like a broken merge and is not one. `lib/gen/*.gen.dart` (FlutterGen) is the one
    committed exception. `.claude/hooks/worktree-prep.sh` runs both for a new worktree and drops a
-   `.worktree-ready` marker.
+   `.worktree-ready` marker. build_runner reads only `lib/core/**` (`generate_for` in
+   `build.yaml`), so an annotated file outside it needs that list widened. Otherwise `make gen`
+   passes in silence and `make analyze` fails with `uri_has_not_been_generated`.
 3. **Layers point one way.** Each feature is `data/domain/presentation`. Core never imports
    features. Domain never imports data or presentation. `tool/check_layers.sh` enforces it.
 4. **Every user-facing string goes through `LocaleKeys.<key>.tr()`.** Text that must stay as
