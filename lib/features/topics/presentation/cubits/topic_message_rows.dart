@@ -1,5 +1,6 @@
 import 'package:critalarm/core/access/app_feature.dart';
 import 'package:critalarm/core/access/feature_access.dart';
+import 'package:critalarm/core/format/number_format.dart';
 import 'package:critalarm/core/format/when_label.dart';
 import 'package:critalarm/core/models/device_registration.dart';
 import 'package:critalarm/core/models/message.dart';
@@ -72,23 +73,77 @@ class TopicMessageWindow {
 List<TopicDetailMessageItem> topicMessageRows(
   List<Message> messages, {
   required DateTime now,
-}) => [
-  for (final m in messages)
-    TopicDetailMessageItem(
-      title: m.title ?? m.topic,
-      timestamp: formatWhenWithTime(
-        at: DateTime.fromMillisecondsSinceEpoch(m.time * 1000),
-        now: now,
-        yesterday: LocaleKeys.home_card_row_yesterday.tr(),
-      ),
-      sentAt: DateTime.fromMillisecondsSinceEpoch(m.time * 1000),
-      body: m.message,
-      source: m.tags.join(', '),
-      isHigh: m.priority == 4,
-      messageId: m.id,
-      incidentId: m.incidentId,
-    ),
-];
+}) {
+  if (messages.isEmpty) return [];
+  final format = _timestampAt(now.toLocal());
+  return [for (final m in messages) _row(m, _sentAt(m), format: format)];
+}
+
+// Keep the clock and the language that applied when the glance was taken.
+// This closure holds no messages, topic credentials or repository.
+String Function(DateTime) _timestampAt(DateTime now) {
+  final locale = currentFormatLocale();
+  final yesterday = LocaleKeys.home_card_row_yesterday.tr();
+  return (at) => formatCalendarTime(
+    local: at,
+    today: now,
+    yesterday: yesterday,
+    locale: locale,
+  );
+}
+
+DateTime _sentAt(Message m) =>
+    DateTime.fromMillisecondsSinceEpoch(m.time * 1000);
+
+TopicDetailMessageItem _row(
+  Message m,
+  DateTime sentAt, {
+  String Function(DateTime)? format,
+}) {
+  return TopicDetailMessageItem(
+    title: m.title ?? m.topic,
+    timestamp: format?.call(sentAt) ?? '',
+    sentAt: sentAt,
+    body: m.message,
+    source: m.tags.join(', '),
+    isHigh: m.priority == 4,
+    messageId: m.id,
+    incidentId: m.incidentId,
+  );
+}
+
+Duration _deviceOffset(DateTime instant) => instant.toLocal().timeZoneOffset;
+
+// Snapshot the display fields now, including the joined tags. The builder
+// owns this list and fills in the labels before handing it to the screen.
+List<TopicDetailMessageItem> Function() _pendingRows(
+  List<Message> messages,
+  String Function(DateTime) format,
+  Duration Function(DateTime) offsetAt, {
+  List<DateTime>? messageTimes,
+}) {
+  final rows = <TopicDetailMessageItem>[];
+  final wallTimes = <int>[];
+  for (final message in messages) {
+    final at = _sentAt(message);
+    messageTimes?.add(at);
+    rows.add(_row(message, at));
+    // Use the offset on the message date, which can differ from today's
+    // across daylight saving changes. Keep sentAt as the actual instant.
+    wallTimes.add(at.millisecondsSinceEpoch + offsetAt(at).inMilliseconds);
+  }
+  return () {
+    for (var i = 0; i < rows.length; i++) {
+      final local = DateTime.fromMillisecondsSinceEpoch(
+        wallTimes[i],
+        isUtc: true,
+      );
+      rows[i] = rows[i].copyWith(timestamp: format(local));
+    }
+    wallTimes.clear();
+    return rows;
+  };
+}
 
 /// What the app knows of [topic]'s messages once [held] is cut to the window.
 TopicGlance topicGlanceOf(
@@ -96,17 +151,26 @@ TopicGlance topicGlanceOf(
   List<Message> held,
   DateTime? lowerBound, {
   required DateTime now,
+  Duration Function(DateTime) offsetAt = _deviceOffset,
 }) {
+  if (held.isEmpty) {
+    return TopicGlance(
+      topicCreatedAt: topic.createdAt,
+      messageTimes: const [],
+      hasHighMessage: false,
+      messages: const [],
+    );
+  }
   final inside = newestFirst(TopicMessageWindow.inside(held, lowerBound));
   final older = newestFirst(TopicMessageWindow.outside(held, lowerBound));
-  return TopicGlance(
+  final format = _timestampAt(now.toUtc().add(offsetAt(now)));
+  final times = <DateTime>[];
+  final messages = _pendingRows(inside, format, offsetAt, messageTimes: times);
+  return TopicGlance.deferred(
     topicCreatedAt: topic.createdAt,
-    messageTimes: [
-      for (final m in inside)
-        DateTime.fromMillisecondsSinceEpoch(m.time * 1000),
-    ],
+    messageTimes: times,
     hasHighMessage: inside.any((m) => m.priority == 4),
-    messages: topicMessageRows(inside, now: now),
-    olderMessages: topicMessageRows(older, now: now),
+    messages: messages,
+    olderMessages: _pendingRows(older, format, offsetAt),
   );
 }

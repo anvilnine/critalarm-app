@@ -88,7 +88,10 @@ knows. It is a copy the server replaces on every answer, not an archive.
   each held topic's messages once at launch, through `HeldArchive` (the incident repository reads the
   stores; no raw SQL), right after `loadHeld()` and inside the same 800 ms limit. The plan
   (`HeldPlan`) is read first and a snapshot is never taken without it, because the history window
-  decides which rows show. It also notes each topic's rows in `TopicGlances`. Home (`_seedFromHeld`),
+  decides which rows show. It also notes each topic's rows in `TopicGlances`. Both the held
+  list and Home keep the display fields, window, time and language from that read. The first
+  read of a topic's rows formats its timestamps once, before the first frame.
+  Home (`_seedFromHeld`),
   History (`_seedFromHeld`) and the Topic screen (`seedFor`) draw their first frame from the
   snapshot and make no request; the full build, which polls each topic, still waits for the server's
   lists and runs once.
