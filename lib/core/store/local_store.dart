@@ -625,6 +625,17 @@ class IncidentStore {
     });
   }
 
+  /// Includes incidents outside the current plan's history window.
+  Future<bool> hasAny() async {
+    final scope = await _scope.current();
+    if (scope == null) return false;
+    final rows = await _db.rawQuery(
+      'SELECT 1 FROM incidents WHERE scope = ? LIMIT 1',
+      [scope],
+    );
+    return rows.isNotEmpty;
+  }
+
   Future<int> count() async {
     final scope = await _scope.current();
     if (scope == null) return 0;

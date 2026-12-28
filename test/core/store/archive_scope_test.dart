@@ -14,6 +14,7 @@ import 'package:critalarm/core/result/result.dart';
 import 'package:critalarm/core/storage/device_identity_store.dart';
 import 'package:critalarm/core/store/local_store.dart';
 import 'package:critalarm/features/history/presentation/cubits/history_cubit.dart';
+import 'package:critalarm/features/history/presentation/cubits/history_state.dart';
 import 'package:critalarm/features/incidents/data/repositories/api_incident_repository.dart';
 import 'package:critalarm/features/incidents/domain/repositories/incident_repository.dart';
 import 'package:critalarm/features/incidents/domain/usecases/get_incidents_usecase.dart';
@@ -324,6 +325,7 @@ void main() {
     });
 
     test('the account that wrote the rows reads them all', () async {
+      expect(await store.incidents.hasAny(), isTrue);
       expect(await store.incidents.count(), 2);
       expect(await store.messages.count(), 3);
       expect(await store.incidents.newestOpenedAt(), _at(3));
@@ -342,6 +344,7 @@ void main() {
     test('another account reads nothing of it', () async {
       phone.moveTo('acc_b');
 
+      expect(await store.incidents.hasAny(), isFalse);
       expect(await store.incidents.count(), 0);
       expect(await store.messages.count(), 0);
       expect(await store.incidents.page(), isEmpty);
@@ -366,6 +369,7 @@ void main() {
     test('signed out reads nothing, and the rows are still there when the '
         'same account signs back in', () async {
       phone.moveTo(null);
+      expect(await store.incidents.hasAny(), isFalse);
       expect(await store.incidents.page(), isEmpty);
       expect(await store.messages.count(), 0);
 
@@ -902,6 +906,32 @@ void main() {
   });
 
   group('the screens', () {
+    test(
+      'when offline, History counts hidden alarms only for their owner',
+      () async {
+        await store.incidents.upsertAll([_incident('old', daysAgo: 9)]);
+        final shared = IncidentsCubit(
+          GetIncidentsUsecase(ApiIncidentRepository(_Down(MockServer()))),
+        );
+        addTearDown(shared.close);
+        await shared.ensureLoaded();
+        final history = HistoryCubit(shared, now: () => _now, store: store);
+        addTearDown(history.close);
+
+        phone.moveTo('acc_b');
+        await history.load();
+        expect(history.state.status, HistoryStatus.failure);
+        expect(history.state.entries, isEmpty);
+        expect(history.state.olderCount, 0);
+
+        phone.moveTo('acc_a');
+        await history.load();
+        expect(history.state.status, HistoryStatus.success);
+        expect(history.state.entries, isEmpty);
+        expect(history.state.olderCount, 1);
+      },
+    );
+
     test('History shows nothing from the first account after a switch, and '
         'the rows again for that account', () async {
       await store.incidents.upsertAll([

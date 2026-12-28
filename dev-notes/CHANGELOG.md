@@ -13,6 +13,7 @@ Changes developers need to know about: new tokens and components, prefs keys, bu
 - SearchRanking splits a query into words only once per search.
 - SearchCubit skips catalogue updates for changed lists while the search query is empty.
 - TopicStore.replaceAll writes up to 90 topics per SQLite insert and keeps the whole list in one transaction.
+- HistoryCubit stops at the first incident when checking whether the current account has any saved history.
 
 ## 1.2.0+22 - 2026-12-25
 ### Changed
