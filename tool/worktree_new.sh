@@ -50,6 +50,6 @@ else
 fi
 
 echo "Created $path on $(git -C "$path" branch --show-current)."
-echo "Codegen runs in the background, one worktree at a time: tail $path/.worktree-prep.log"
-echo "If another worktree is being prepped, that log starts when this one's turn comes."
+echo "Codegen runs in the background: tail $path/.worktree-prep.log"
+echo "While another worktree preps, that log says waiting for prep every 30 s."
 echo ".worktree-ready appears there when it can compile."

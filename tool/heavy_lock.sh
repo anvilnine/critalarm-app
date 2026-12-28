@@ -1,9 +1,17 @@
 #!/bin/sh
 # Usage: sh tool/heavy_lock.sh <target> <command> [args...]
+# HEAVY_LOCK_NAME picks a separate lock (letters, digits, dashes; default heavy).
 set -eu
 target=$1
 shift
-if [ "${HEAVY_LOCK:-1}" = 0 ] || [ -n "${CRITALARM_HEAVY_PID:-}" ]; then
+name=${HEAVY_LOCK_NAME:-heavy}
+case $name in
+  *[!a-z0-9-]*) echo "$target: invalid HEAVY_LOCK_NAME, using heavy" >&2; name=heavy ;;
+esac
+# Skip only when this same lock is already held further up, so a worktree prep
+# started inside a locked test run still takes the prep lock.
+if [ "${HEAVY_LOCK:-1}" = 0 ] ||
+   { [ -n "${CRITALARM_HEAVY_PID:-}" ] && [ "${CRITALARM_HEAVY_LOCK:-heavy}" = "$name" ]; }; then
   exec "$@"
 fi
 
@@ -12,7 +20,7 @@ if ! [ "$limit" -ge 0 ] 2>/dev/null; then
   echo "$target: invalid HEAVY_LOCK_WAIT, using 1200 seconds" >&2
   limit=1200
 fi
-lock=/tmp/critalarm-app-heavy-$(id -u).lock
+lock=/tmp/critalarm-app-$name-$(id -u).lock
 
 start_time() {
   LC_ALL=C TZ=UTC0 ps -p "$1" -o lstart= 2>/dev/null
@@ -143,7 +151,7 @@ while :; do
   waiting_for_holder=0
   if try_lock; then
     # exec keeps our PID and start time. The next waiter reclaims the record.
-    export CRITALARM_HEAVY_PID=$$
+    export CRITALARM_HEAVY_PID=$$ CRITALARM_HEAVY_LOCK="$name"
     exec "$@"
   fi
 

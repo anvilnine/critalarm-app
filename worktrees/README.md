@@ -36,16 +36,6 @@ codegen produces, so a new worktree is missing:
 by hand gets picked up too. The work runs detached because codegen takes minutes
 and a hook gets seconds.
 
-Worktrees are prepped one at a time, by one background runner. A queued
-worktree's `.worktree-prep.log` starts when its turn comes, and the hook says
-once which runner it waits behind. The hook never stops a process. A prep
-still running after `PREP_TIMEOUT` seconds (default 1800) is left running,
-marked failed and skipped, and its worktree keeps its lock until it ends. A
-failed worktree is tried again after `PREP_RETRY_AFTER` seconds (default 300),
-or at once after a new commit. To stop a hung prep by hand, read
-`worktrees/<name>/.worktree-prep.lock/owner` and follow the steps at the top of
-the hook.
-
 The hooks only look at worktrees inside this folder. A worktree parked somewhere
 else is never prepped, reported on, or removed by this tooling.
 
@@ -54,6 +44,9 @@ Watch it:
 ```
 tail -f worktrees/<name>/.worktree-prep.log
 ```
+
+Worktrees prep one at a time. While another one preps, the log says "waiting
+for prep" every 30 s (`tool/heavy_lock.sh` with `HEAVY_LOCK_NAME=prep`).
 
 `.worktree-ready` appears in the worktree when it can compile. That marker is
 also what stops the hook re-running. Delete it to force a re-prep.
