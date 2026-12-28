@@ -4,7 +4,10 @@
 // RevenueCatService is faked, so every store answer goes through the same
 // mapping a phone runs.
 
+import 'dart:async';
+
 import 'package:critalarm/core/models/account_pack.dart';
+import 'package:critalarm/core/paywall/checkout_account.dart';
 import 'package:critalarm/core/store/play_apple/revenuecat_billing.dart';
 import 'package:critalarm/core/store/play_apple/revenuecat_service.dart';
 import 'package:critalarm/features/paywall/data/asset_price_book.dart';
@@ -13,6 +16,7 @@ import 'package:critalarm/features/paywall/domain/price_book.dart';
 import 'package:critalarm/features/paywall/domain/usecases/get_offerings_usecase.dart';
 import 'package:critalarm/features/paywall/domain/usecases/purchase_package_usecase.dart';
 import 'package:critalarm/features/paywall/domain/usecases/restore_purchases_usecase.dart';
+import 'package:critalarm/features/paywall/presentation/cubits/checkout_cubit.dart';
 import 'package:critalarm/features/paywall/presentation/layouts/kit/hosted_paywall_buy_cubit.dart';
 import 'package:critalarm/features/paywall/presentation/layouts/kit/paywall_buy_cubit.dart';
 import 'package:critalarm/features/paywall/presentation/layouts/kit/pro_paywall_buy_cubit.dart';
@@ -138,12 +142,14 @@ class _FakeService extends RevenueCatService {
   CustomerInfo restoreInfo = _info();
   final List<String> bought = [];
   int restores = 0;
+  int reads = 0;
 
   @override
   bool get isConfigured => true;
 
   @override
   Future<Offerings> getOfferings() async {
+    reads++;
     final error = offeringsError;
     if (error != null) throw error;
     return offerings;
@@ -208,6 +214,144 @@ void main() {
     setUp(() {
       service = _FakeService();
       serverSaysPaid = false;
+    });
+
+    test('a phone disconnected during login does not open the store', () async {
+      String? id = 'guest';
+      final account = CheckoutAccount(
+        readAccountId: () async => id,
+        register: () async => fail('already registered'),
+        ensureBilling: (_) async => id = null,
+      );
+      final cubit = build();
+      final entry = CheckoutCubit(account, onReady: cubit.load);
+      addTearDown(entry.close);
+      addTearDown(cubit.close);
+      await entry.open();
+      expect(entry.state, CheckoutStatus.unavailable);
+      expect(service.reads, 0);
+    });
+
+    test('a registered guest goes straight to the offers', () async {
+      final account = CheckoutAccount(
+        readAccountId: () async => 'guest',
+        register: () async => fail('already registered'),
+        ensureBilling: (id) async => expect(id, 'guest'),
+      );
+      final cubit = build();
+      final entry = CheckoutCubit(account, onReady: cubit.load);
+      addTearDown(entry.close);
+      addTearDown(cubit.close);
+      await entry.open();
+      await entry.open();
+      expect(entry.state, CheckoutStatus.ready);
+      expect(service.reads, 1);
+      expect(service.bought, isEmpty);
+      await cubit.restore();
+      expect(service.restores, 1);
+    });
+
+    test(
+      'a slow registration holds both offers and restore until ready',
+      () async {
+        String? id;
+        final pending = Completer<void>();
+        var calls = 0;
+        final account = CheckoutAccount(
+          readAccountId: () async => id,
+          register: () async {
+            calls++;
+            await pending.future;
+            id = 'registered';
+          },
+          ensureBilling: (id) async => expect(id, 'registered'),
+        );
+        final cubit = build();
+        final entry = CheckoutCubit(account, onReady: cubit.load);
+        addTearDown(entry.close);
+        addTearDown(cubit.close);
+        final first = entry.open();
+        await entry.open();
+        expect(entry.state, CheckoutStatus.checking);
+        await cubit.buy();
+        await cubit.restore();
+        expect(service.reads, 0);
+        expect(service.restores, 0);
+        expect(service.bought, isEmpty);
+        pending.complete();
+        await first;
+        expect(calls, 1);
+        expect(service.reads, 1);
+        expect(service.bought, isEmpty);
+        serverSaysPaid = true;
+        await Future.wait([cubit.buy(), cubit.buy()]);
+        expect(service.bought, hasLength(1));
+      },
+    );
+
+    test(
+      'a timeout, a closed page and a paused page share one attempt',
+      () async {
+        final pending = Completer<void>();
+        var calls = 0;
+        String? id;
+        final account = CheckoutAccount(
+          readAccountId: () async => id,
+          register: () async {
+            calls++;
+            await pending.future;
+            id = 'registered';
+          },
+          ensureBilling: (_) async {},
+          timeout: Duration.zero,
+        );
+        final cubit = build();
+        addTearDown(cubit.close);
+        final first = CheckoutCubit(account, onReady: cubit.load);
+        await first.open();
+        expect(first.state, CheckoutStatus.unavailable);
+        final retry = first.open();
+        await first.close();
+        final second = CheckoutCubit(account, onReady: cubit.load);
+        addTearDown(second.close);
+        final next = second.open();
+        await second.setActive(active: false);
+        pending.complete();
+        await Future.wait([retry, next]);
+        expect(calls, 1);
+        expect(service.reads, 0);
+        await second.setActive(active: true);
+        expect(second.state, CheckoutStatus.ready);
+        expect(service.reads, 1);
+        expect(service.bought, isEmpty);
+      },
+    );
+
+    test('a failed store login retries with the saved phone account', () async {
+      var calls = 0;
+      var logins = 0;
+      String? id;
+      final account = CheckoutAccount(
+        readAccountId: () async => id,
+        register: () async {
+          calls++;
+          id = 'saved';
+        },
+        ensureBilling: (id) async {
+          expect(id, 'saved');
+          if (++logins == 1) throw StateError('offline');
+        },
+      );
+      final cubit = build();
+      addTearDown(cubit.close);
+      final entry = CheckoutCubit(account, onReady: cubit.load);
+      addTearDown(entry.close);
+      await entry.open();
+      expect(entry.state, CheckoutStatus.unavailable);
+      expect(service.reads, 0);
+      await entry.open();
+      expect(calls, 1);
+      expect(service.reads, 1);
     });
 
     test('offers yearly and monthly from the current offering at the '
@@ -336,6 +480,67 @@ void main() {
       api = FakePacksApi();
       packs = MemoryProPackStore();
       now = DateTime.utc(2026, 10, 16, 9);
+    });
+
+    for (final replacement in [null, 'other_account']) {
+      test(
+        'a covered Pro page rechecks the account on return ($replacement)',
+        () async {
+          String? id = 'acc_guest';
+          final gate = Completer<void>();
+          final account = CheckoutAccount(
+            readAccountId: () async => id,
+            register: () async => fail('returning must not register again'),
+            ensureBilling: (_) => gate.future,
+          );
+          final cubit = build();
+          final entry = CheckoutCubit(account, onReady: cubit.load);
+          addTearDown(cubit.close);
+          addTearDown(entry.close);
+          final opening = entry.open();
+          await entry.setActive(active: false);
+          gate.complete();
+          await opening;
+          expect(service.reads, 0);
+          id = replacement;
+          await entry.setActive(active: true);
+          expect(entry.state, CheckoutStatus.unavailable);
+          expect(service.reads, 0);
+          expect(cubit.state.canBuy, isFalse);
+          expect(cubit.state.canRestore, isFalse);
+        },
+      );
+    }
+
+    test('no Pro sale until registration returns an account', () async {
+      String? id;
+      var attempts = 0;
+      final account = CheckoutAccount(
+        readAccountId: () async => id,
+        register: () async {
+          if (++attempts == 1) {
+            id = ' ';
+          } else {
+            id = 'acc_1';
+          }
+        },
+        ensureBilling: (id) async => expect(id, 'acc_1'),
+      );
+      final cubit = build();
+      addTearDown(cubit.close);
+      final entry = CheckoutCubit(account, onReady: cubit.load);
+      addTearDown(entry.close);
+      await entry.open();
+      expect(entry.state, CheckoutStatus.unavailable);
+      expect(service.reads, 0);
+      expect(service.bought, isEmpty);
+      await entry.open();
+      expect(attempts, 2);
+      expect(service.reads, 1);
+      expect(service.bought, isEmpty);
+      api.refreshes = [_held];
+      await cubit.buy();
+      expect(service.bought, [r'pro/$rc_lifetime/app.critalarm.pro']);
     });
 
     test("offers the pro offering's one package at the store's price, on "

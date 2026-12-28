@@ -17,6 +17,7 @@ import 'package:critalarm/core/device/device_build_mode.dart';
 import 'package:critalarm/core/device/device_maker.dart';
 import 'package:critalarm/core/device/platform_device_maker_reader.dart';
 import 'package:critalarm/core/models/account_access.dart';
+import 'package:critalarm/core/paywall/checkout_account.dart';
 import 'package:critalarm/core/paywall/paywall_build_mode.dart';
 import 'package:critalarm/core/platform/platform_capabilities.dart';
 import 'package:critalarm/core/push/push_host.dart';
@@ -334,7 +335,12 @@ void registerOnboardingFlow(GetIt getIt) {
         builtLayoutKeys: () => {
           for (final layout in paywallLayoutBuilders.keys) layout.key,
         },
-        readAccountId: deviceAccountIdReader(getIt),
+        readAccountId: buildSkipsPaywall
+            ? deviceAccountIdReader(getIt)
+            : checkoutAccountIdReader(getIt),
+        prepareCheckout: buildSkipsPaywall
+            ? null
+            : () => getIt<CheckoutAccount>().ready(),
         holdsPro: () => getIt<Holdings>().holdsConfirmed(Holding.pro),
         readHoldsHosted: holdsHostedReader(getIt),
         isSetupComplete: onboardingCompletedReader(getIt),

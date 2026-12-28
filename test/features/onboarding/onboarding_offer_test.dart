@@ -948,6 +948,80 @@ void main() {
       );
     });
 
+    test('only the actual offer step attempts registration', () async {
+      String? id;
+      var calls = 0;
+      final gate = offerGateFor(
+        flowSteps: BundledOnboardingFlows.defaultFlow.steps,
+        readAccountId: () async => id,
+        prepareCheckout: () async {
+          calls++;
+          id = 'guest';
+          return true;
+        },
+      );
+      await gate.outlook();
+      await gate.startSaleCheck();
+      await gate.enter(isReplay: true);
+      expect(await gate.hasNoOffer(), isFalse);
+      expect(calls, 0);
+      expect((await gate.enter(isReplay: false)).isShown, isTrue);
+      expect(calls, 1);
+    });
+
+    test(
+      'setup skips after one failed attempt and leaves held plans alone',
+      () async {
+        var calls = 0;
+        for (final held in [true, false]) {
+          final gate = offerGateFor(
+            accountId: null,
+            holdsHosted: held,
+            prepareCheckout: () async {
+              calls++;
+              return false;
+            },
+          );
+          expect(await gate.hasNoOffer(), held);
+          expect(calls, 0);
+          expect((await gate.enter(isReplay: false)).isShown, isFalse);
+          expect(calls, held ? 0 : 1);
+        }
+      },
+    );
+
+    test('a failed setup offer stays finished after Hook up', () async {
+      const flow = BundledOnboardingFlows.defaultFlow;
+      final repo = FakeOnboardingFlowRepository(
+        pinned: flow,
+        completed: flow.steps
+            .takeWhile((step) => step != OnboardingStepId.realRing)
+            .toSet(),
+      );
+      var attempts = 0;
+      final gate = offerGateFor(
+        accountId: null,
+        prepareCheckout: () async => ++attempts > 1,
+      );
+      final h = EngineHarness(repository: repo, facts: _CheckoutFacts(gate));
+      final offer = await h.engine.finishStep(OnboardingStepId.realRing);
+      expect(offer.stepId, OnboardingStepId.offer);
+      expect(await h.engine.isStepSatisfied(OnboardingStepId.offer), isFalse);
+      expect(attempts, 0);
+      final decision = await gate.enter(isReplay: false);
+      expect(decision.skipReason, OfferSkipReason.noAccount);
+      final next = await h.engine.finishStep(
+        OnboardingStepId.offer,
+        skippedItself: true,
+      );
+      expect(next.stepId, OnboardingStepId.hookUp);
+      expect(repo.completed, contains(OnboardingStepId.offer));
+      expect(h.engine.shownSteps, isNot(contains(OnboardingStepId.offer)));
+      final last = await h.engine.finishStep(OnboardingStepId.hookUp);
+      expect(last.isHome, isTrue);
+      expect(attempts, 1);
+    });
+
     test('the gate gives the same cached answer to every reader', () async {
       final steps = BundledOnboardingFlows.defaultFlow.steps;
       for (final (sale, outlook, ahead, skips) in [
@@ -1053,4 +1127,13 @@ void main() {
       await expectLater(gate.startSaleCheck(), completes);
     });
   });
+}
+
+class _CheckoutFacts extends FakeOnboardingStepFacts {
+  _CheckoutFacts(this.gate);
+
+  final OnboardingOfferGate gate;
+
+  @override
+  Future<bool> hasNoOfferToShow() => gate.hasNoOffer();
 }

@@ -65,6 +65,37 @@ void main() {
     wait: (_) async {},
   );
 
+  test('checkout tries once and retries only when asked', () async {
+    final api = _FlakyApiClient(MockServer(), 1);
+    final registry = build(api);
+    expect(await registry.registerForCheckout(), isFalse);
+    expect(registry.launchCallsPending, isFalse);
+    expect(api.calls, 1);
+    expect(await registry.registerForCheckout(), isTrue);
+    expect(api.calls, 2);
+  });
+
+  test('checkout joins a launch registration without sending again', () async {
+    final api = _FlakyApiClient(MockServer(), 0);
+    final registry = build(api);
+    final launch = registry.syncToken(null);
+    final checkout = registry.registerForCheckout();
+    expect(await launch, isTrue);
+    expect(await checkout, isTrue);
+    expect(api.calls, 1);
+  });
+
+  test('resume does not queue another call behind checkout', () async {
+    final api = _FlakyApiClient(MockServer(), 999);
+    final registry = build(api);
+    await registry.syncToken(null);
+    final before = api.calls;
+    final checkout = registry.registerForCheckout();
+    await registry.onResumed();
+    expect(await checkout, isFalse);
+    expect(api.calls, before + 1);
+  });
+
   test('a first-call failure followed by success registers once', () async {
     final api = _FlakyApiClient(MockServer(), 2);
     final registry = build(api);

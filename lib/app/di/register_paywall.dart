@@ -12,10 +12,12 @@ import 'package:critalarm/core/alarm/alarm_focus.dart';
 import 'package:critalarm/core/alarm/incident_alarm_controller.dart';
 import 'package:critalarm/core/diagnostics/quietly.dart';
 import 'package:critalarm/core/env/env.dart';
+import 'package:critalarm/core/paywall/checkout_account.dart';
 import 'package:critalarm/core/paywall/dev_pro_switch.dart';
 import 'package:critalarm/core/paywall/paywall_build_mode.dart';
 import 'package:critalarm/core/paywall/paywall_layout_setting.dart';
 import 'package:critalarm/core/platform/platform_capabilities.dart';
+import 'package:critalarm/core/storage/api_session_store.dart';
 import 'package:critalarm/core/storage/device_identity_store.dart';
 import 'package:critalarm/core/store/local_store.dart';
 import 'package:critalarm/core/store/play_apple/play_apple_store_services.dart';
@@ -32,8 +34,10 @@ import 'package:critalarm/core/ui_sound/playing_paywall_cues.dart';
 import 'package:critalarm/core/ui_sound/ui_sound_host.dart';
 import 'package:critalarm/core/version/app_version.dart';
 import 'package:critalarm/design/haptics.dart';
+import 'package:critalarm/features/onboarding/domain/connect/background_connect.dart';
 import 'package:critalarm/features/onboarding/domain/real_ring/alarm_arrivals.dart';
 import 'package:critalarm/features/onboarding/domain/real_ring/setup_test_ring.dart';
+import 'package:critalarm/features/onboarding/domain/usecases/device_token_registry.dart';
 import 'package:critalarm/features/onboarding/domain/usecases/register_device_usecase.dart';
 import 'package:critalarm/features/paywall/data/asset_price_book.dart';
 import 'package:critalarm/features/paywall/data/history_own_reader.dart';
@@ -232,6 +236,31 @@ HeldPlanStore _heldPlanStore(GetIt getIt) => HeldPlanStore(
 /// The paywall cubit, the door, the cues and the buy cubits.
 void registerPaywall(GetIt getIt, {required LocalStore? localStore}) {
   getIt
+    ..registerLazySingleton(
+      () => CheckoutAccount(
+        readAccountId: checkoutAccountIdReader(getIt),
+        register: () async {
+          final connect = getIt<BackgroundConnect>();
+          if (connect.state.isPending) {
+            await connect.retryNow();
+            if (!connect.state.isConnected) {
+              throw StateError('Connection still unavailable');
+            }
+            return;
+          }
+          if (await getIt<ApiSessionStore>().read() == null ||
+              !await getIt<DeviceTokenRegistry>().registerForCheckout()) {
+            throw StateError('Device registration unavailable');
+          }
+        },
+        ensureBilling: (id) async {
+          final services = getIt<StoreServices>();
+          if (services is PlayAppleStoreServices) {
+            await services.revenueCat.service.ensureCheckoutAccount(id);
+          }
+        },
+      ),
+    )
     ..registerFactory(
       () => PaywallCubit(
         identityStore: getIt<DeviceIdentityStore>(),

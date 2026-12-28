@@ -138,15 +138,23 @@ class _OfferStepScreenState extends State<OfferStepScreen> {
   }
 
   Future<void> _run({required bool isReplay}) async {
+    if (!_isHere) return;
+    if (getIt<AlarmFocus>().on) {
+      getIt<OfferSaleProbe>().discard();
+      return _finish(skippedItself: true);
+    }
     final gate = getIt<OnboardingOfferGate>();
-    final decision = await gate.decide(isReplay: isReplay);
-    if (!mounted || !_isHere) return;
+    final decision = await gate.enter(isReplay: isReplay);
+    if (!_isHere) {
+      getIt<OfferSaleProbe>().discard();
+      return _finishQuietly(isReplay: isReplay, skippedItself: true);
+    }
     final product = decision.product;
     final layout = PaywallLayoutId.fromKey(decision.layoutKey);
     final builder = paywallLayoutBuilders[layout];
     if (product == null || layout == null || builder == null) {
       getIt<OfferSaleProbe>().discard();
-      return _finish();
+      return _finish(skippedItself: true);
     }
     // A real alarm is already under way: nothing plays over it.
     if (!offerLayerMayStay(
@@ -154,7 +162,7 @@ class _OfferStepScreenState extends State<OfferStepScreen> {
       alarmIsUnderWay: getIt<AlarmFocus>().on,
     )) {
       getIt<OfferSaleProbe>().discard();
-      return _finish();
+      return _finish(skippedItself: true);
     }
 
     // Before anything opens: is the product on sale? The store was asked
@@ -164,11 +172,11 @@ class _OfferStepScreenState extends State<OfferStepScreen> {
     final buy = await getIt<OfferSaleProbe>().takeOnSale(product);
     if (!mounted || !_isHere) {
       unawaited(buy?.close());
-      return _finishQuietly(isReplay: isReplay);
+      return _finishQuietly(isReplay: isReplay, skippedItself: true);
     }
     if (buy == null || getIt<AlarmFocus>().on) {
       unawaited(buy?.close());
-      return _finish();
+      return _finish(skippedItself: true);
     }
 
     final use = gate.readUse(isReplay: isReplay);
@@ -282,13 +290,22 @@ class _OfferStepScreenState extends State<OfferStepScreen> {
     if (layer.isActive && navigator.mounted) navigator.removeRoute(layer);
   }
 
-  Future<void> _finish() =>
-      finishOnboardingStep(context, OnboardingStepId.offer);
+  Future<void> _finish({bool skippedItself = false}) => finishOnboardingStep(
+    context,
+    OnboardingStepId.offer,
+    skippedItself: skippedItself,
+  );
 
   /// Finishes the step in the engine and moves nowhere: the user is
   /// already somewhere else.
-  Future<void> _finishQuietly({required bool isReplay}) =>
-      finishOnboardingStepInEngine(OnboardingStepId.offer, isReplay: isReplay);
+  Future<void> _finishQuietly({
+    required bool isReplay,
+    bool skippedItself = false,
+  }) => finishOnboardingStepInEngine(
+    OnboardingStepId.offer,
+    isReplay: isReplay,
+    skippedItself: skippedItself,
+  );
 
   @override
   Widget build(BuildContext context) => const SizedBox.expand();

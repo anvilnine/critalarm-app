@@ -6,6 +6,8 @@ import 'package:critalarm/core/access/holding.dart';
 import 'package:critalarm/core/access/holdings.dart';
 import 'package:critalarm/core/models/incident.dart';
 import 'package:critalarm/core/models/topic.dart';
+import 'package:critalarm/core/push/device_token_relay.dart';
+import 'package:critalarm/core/storage/api_session_store.dart';
 import 'package:critalarm/core/storage/device_identity_store.dart';
 import 'package:critalarm/core/usecase/usecase.dart';
 import 'package:critalarm/features/incidents/domain/usecases/get_incidents_usecase.dart';
@@ -38,6 +40,19 @@ WeeklyCheckAccess Function() weeklyCheckAccessReader(GetIt getIt) =>
 
 Future<String?> Function() deviceAccountIdReader(GetIt getIt) =>
     () async => (await getIt<DeviceIdentityStore>().readOrCreate()).accountId;
+
+/// A synced account can outlive a disconnect or arrive on another phone.
+/// Checkout needs this handset's registration on the connected relay.
+Future<String?> Function() checkoutAccountIdReader(GetIt getIt) => () async {
+  final session = await getIt<ApiSessionStore>().read();
+  if (session == null) return null;
+  final identity = await getIt<DeviceIdentityStore>().read();
+  final trust = deviceTokenRelayTrust(
+    identity: identity,
+    relay: session.relayUri,
+  );
+  return trust == DeviceTokenRelayTrust.issuer ? identity?.accountId : null;
+};
 
 Future<bool> Function() onboardingCompletedReader(GetIt getIt) =>
     () async =>

@@ -115,6 +115,12 @@ final class DeviceTokenRegistry {
   /// last one ended in failure.
   Future<void> retryIfPending() async {
     if (!_launchCallsPending) return;
+    final running = _inFlight;
+    if (running != null && running.once) {
+      // Checkout is already sending the current token for this resume.
+      await running.done.future;
+      return;
+    }
     // A failed call is owed even when the token has not changed since.
     await _sync(null, force: true);
   }
@@ -129,6 +135,11 @@ final class DeviceTokenRegistry {
   /// Sends the current token now, whatever was sent today. For a button.
   /// True when the relay accepted it.
   Future<bool> confirmNow() => _sync(null, force: true);
+
+  /// Checkout waits for a registration already under way. Otherwise it
+  /// tries once, leaving a further attempt to the user.
+  Future<bool> registerForCheckout() =>
+      _inFlight?.done.future ?? _sync(null, force: true, once: true);
 
   /// The scope of the token this phone would send now, or null when there is
   /// none to name. What a reader compares a stored record against.
@@ -154,6 +165,7 @@ final class DeviceTokenRegistry {
     String? token, {
     bool force = false,
     bool confirmWhenDue = false,
+    bool once = false,
   }) {
     final running = _inFlight;
     if (running == null) {
@@ -161,6 +173,7 @@ final class DeviceTokenRegistry {
         token,
         force: force,
         confirmWhenDue: confirmWhenDue,
+        once: once,
       );
       _inFlight = request;
       unawaited(_drain(request));
@@ -220,15 +233,23 @@ final class DeviceTokenRegistry {
     if (unchanged && !request.force && !due) return false;
 
     try {
-      await retryOnLaunch(
-        'device_registration',
-        () => register(appVersion: appVersion, pushToken: resolved),
-        wait: wait,
-        log: log,
-        callLog: callLog,
-      );
+      Future<void> send() async {
+        await register(appVersion: appVersion, pushToken: resolved);
+      }
+
+      if (request.once) {
+        await send();
+      } else {
+        await retryOnLaunch(
+          'device_registration',
+          send,
+          wait: wait,
+          log: log,
+          callLog: callLog,
+        );
+      }
     } on Object catch (error) {
-      _launchCallsPending = true;
+      if (!request.once) _launchCallsPending = true;
       await _record(_outcomeOf(error), scope);
       return false;
     }
@@ -289,11 +310,17 @@ final class DeviceTokenRegistry {
 
 /// One ask of [DeviceTokenRegistry]. Later asks fold into a waiting one.
 final class _Request {
-  _Request(this.token, {this.force = false, this.confirmWhenDue = false});
+  _Request(
+    this.token, {
+    this.force = false,
+    this.confirmWhenDue = false,
+    this.once = false,
+  });
 
   /// The token to send, or null to read the current one when it runs.
   String? token;
   bool force;
   bool confirmWhenDue;
+  final bool once;
   final Completer<bool> done = Completer<bool>();
 }

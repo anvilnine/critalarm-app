@@ -222,6 +222,7 @@ class OnboardingOfferGate {
     this.readSale = _noSaleAnswer,
     this.startSale = _noSaleStart,
     this.readUsesDemoStore = _noDemoStore,
+    this.prepareCheckout,
   });
 
   static SetupUse? _noUse({required bool isReplay}) => null;
@@ -243,6 +244,10 @@ class OnboardingOfferGate {
   final Set<String> Function() builtLayoutKeys;
 
   final Future<String?> Function() readAccountId;
+
+  /// Only the step about to open can ask the phone to register. Looking
+  /// ahead during a test alarm must stay local.
+  final Future<bool> Function()? prepareCheckout;
 
   /// Whether this install holds the Pro pack.
   final bool Function() holdsPro;
@@ -305,7 +310,13 @@ class OnboardingOfferGate {
   }
 
   /// What the step does for this user right now.
-  Future<OfferDecision> decide({required bool isReplay}) async {
+  Future<OfferDecision> decide({required bool isReplay}) =>
+      _decide(isReplay: isReplay);
+
+  Future<OfferDecision> _decide({
+    required bool isReplay,
+    bool assumeAccount = false,
+  }) async {
     try {
       final chosen = this.chosen();
       final config = chosen.config;
@@ -329,12 +340,15 @@ class OnboardingOfferGate {
       }
       // A replay on the made-up store asks neither the account nor the
       // holdings: it plays the offer whatever they say.
-      final accountId = isDemoReplay ? null : await readAccountId();
+      final accountId = isDemoReplay || assumeAccount
+          ? null
+          : await readAccountId();
       return decideOnboardingOffer(
         config: config,
         isSelfHosted: isOwnServerMode(await readServerMode()),
         builtLayoutKeys: builtLayoutKeys(),
-        hasAccountId: accountId != null && accountId.isNotEmpty,
+        hasAccountId:
+            assumeAccount || (accountId != null && accountId.trim().isNotEmpty),
         holdsPro: !isDemoReplay && holdsPro(),
         holdsHosted: !isDemoReplay && await readHoldsHosted(),
         isReplay: countsAsReplay,
@@ -397,11 +411,32 @@ class OnboardingOfferGate {
     }
   }
 
-  /// Whether the offer step would show nothing to this user right now, local
-  /// reasons and the cached store answer both counted. A step that skips
-  /// counts as already done.
-  Future<bool> hasNoOffer() async {
-    final decision = await decide(isReplay: false);
+  /// The flow engine can rescan this step at launch and after any other
+  /// step. Use only local facts. A missing account can still be registered
+  /// once the offer screen opens.
+  Future<bool> hasNoOffer() async => _skips(
+    await _decide(isReplay: false, assumeAccount: prepareCheckout != null),
+  );
+
+  /// Called once by the screen. A skipped offer finishes like any other
+  /// step so a later scan cannot bring the user back to it.
+  Future<OfferDecision> enter({required bool isReplay}) async {
+    final prepare = prepareCheckout;
+    if (!isReplay && prepare != null) {
+      final possible = await _decide(isReplay: false, assumeAccount: true);
+      if (!possible.isShown) return possible;
+      if (_skips(possible)) {
+        return const OfferDecision.skip(OfferSkipReason.noProduct);
+      }
+      if (!await prepare()) {
+        return const OfferDecision.skip(OfferSkipReason.noAccount);
+      }
+    }
+    // Registration may have brought back an existing plan.
+    return decide(isReplay: isReplay);
+  }
+
+  bool _skips(OfferDecision decision) {
     final product = decision.product;
     return offerWouldSkip(
       decision: decision,

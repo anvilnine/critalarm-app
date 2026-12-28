@@ -25,8 +25,17 @@ it has no chapter, and it ships switched on.
 - `decideOnboardingOffer` is the rule. The step skips itself on a replay
   (see below), when it is off, when the product is `none` for this kind of
   server, when the layout is not built in this version, when no account id is
-  known, and when the user already holds the product. `OnboardingOfferGate`
-  reads the phone for it, and a read that fails is a skip. It reads no store.
+  known, and when the user already holds the product.
+- A registered guest can buy. A synced account ID alone is not enough.
+  This phone needs its own registration on the connected relay.
+  `OnboardingOfferGate.hasNoOffer()` only checks local facts. If the offer
+  could show, the screen calls `enter()` once. The phone has up to eight
+  seconds to confirm its billing account. It joins a registration in
+  progress or tries once using the current connection. Setup checks again
+  for a plan the account already holds.
+- A Cloud or Pro page opened outside setup uses the same check. If it
+  fails, Retry checks the connection again. The user still chooses
+  whether to buy or restore. Back leaves without declining the offer.
 - The store check starts early. When the real alarm step opens,
   `OnboardingOfferGate.startSaleCheck()` has `OfferSaleProbe` make the buy
   model and load it, so the store answer is cached before "It works" appears.
@@ -60,8 +69,10 @@ it has no chapter, and it ships switched on.
 - A real alarm wins. When one starts while the layer is open, or the step
   goes away under it, the layer is taken off at once, the step finishes in
   the engine with no navigation and no purchase is recorded.
-- A step that skips counts as already done (`hasNoOfferToShow`), so a run
-  never opens it and the funnel never counts it.
+- If the phone already knows the offer would skip, `hasNoOfferToShow`
+  keeps the screen out of the run. If registration fails after entry,
+  the screen finishes the step with `skippedItself`. Finishing Hook up
+  or going back will not reopen that offer.
 - A replay plays the step in a build that skips the store (`SKIP_PAYWALL`,
   `OnboardingOfferGate.readUsesDemoStore`), and nowhere else. Redo onboarding
   there goes on from the ring step into the reel, led by the answer picked in

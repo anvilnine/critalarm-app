@@ -1,9 +1,13 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:critalarm/app/di/di_reads.dart';
 import 'package:critalarm/core/api/api_session.dart';
 import 'package:critalarm/core/api/http_api_client.dart';
+import 'package:critalarm/core/paywall/checkout_account.dart';
+import 'package:critalarm/core/push/device_token_relay.dart';
 import 'package:critalarm/core/push/push_token_provider.dart';
+import 'package:critalarm/core/storage/api_session_store.dart';
 import 'package:critalarm/core/storage/device_identity_store.dart';
 import 'package:critalarm/core/storage/shared_prefs_api_session_store.dart';
 import 'package:critalarm/core/store/play_apple/revenuecat_billing.dart';
@@ -23,10 +27,13 @@ import 'package:critalarm/gen/locale_keys.g.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:get_it/get_it.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:purchases_flutter/purchases_flutter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import '../../helpers/fake_device_keychain.dart';
 
 class _Tokens implements PushTokenProvider {
   @override
@@ -53,6 +60,7 @@ void main() {
   var mode = 'hosted';
   String? responseToken = 'dv_registered';
   Completer<void>? setupGate;
+  var rejectLogin = false;
   // RevenueCat's webhook reaches the relay after the purchase returns, so a
   // re-registration can still read the old tier. This is how many PATCHes
   // answer 'free' before the webhook has landed.
@@ -80,12 +88,14 @@ void main() {
     mode = 'hosted';
     responseToken = 'dv_registered';
     setupGate = null;
+    rejectLogin = false;
     freePatches = 0;
     patches = 0;
     messenger.setMockMethodCallHandler(sdkChannel, (call) async {
       sdkCalls.add(call);
       if (call.method == 'setupPurchases') await setupGate?.future;
       if (call.method == 'logIn') {
+        if (rejectLogin) throw PlatformException(code: 'unavailable');
         return {'customerInfo': customerInfo, 'created': false};
       }
       if (call.method == 'getCustomerInfo') return customerInfo;
@@ -177,6 +187,70 @@ void main() {
       },
     );
   }
+
+  test(
+    'checkout joins the current login and can retry a failed login',
+    () async {
+      await revenueCat.initialize(apiKey: 'test');
+      rejectLogin = true;
+      await expectLater(
+        revenueCat.identifyAccount('acc_registered'),
+        throwsA(isA<PlatformException>()),
+      );
+      rejectLogin = false;
+      await revenueCat.ensureCheckoutAccount('acc_registered');
+      await revenueCat.ensureCheckoutAccount('acc_registered');
+      expect(sdkCalls.where((c) => c.method == 'logIn'), hasLength(2));
+    },
+  );
+
+  test('a synced account needs a registration on this iPhone', () async {
+    final keys = FakeDeviceKeychain()..install();
+    addTearDown(keys.remove);
+    keys.seedAccount(accountId: 'acc_guest', joinToken: 'aj_test');
+    final store = KeychainDeviceIdentityStore(prefs);
+    final di = GetIt.asNewInstance()
+      ..registerSingleton<DeviceIdentityStore>(store)
+      ..registerSingleton<ApiSessionStore>(sessions);
+    await sessions.write(
+      ApiSession(
+        baseUri: Uri.parse(hostedServerUrl),
+        relayUri: Uri.parse(hostedRelayUrl),
+        mode: ServerMode.hosted,
+        managementCredential: 'dv_local',
+      ),
+    );
+    var registrations = 0;
+    final logins = <String>[];
+    final account = CheckoutAccount(
+      readAccountId: checkoutAccountIdReader(di),
+      register: () async {
+        if (++registrations == 2) {
+          await store.saveRegistration(
+            deviceToken: 'dv_local',
+            accountId: 'acc_guest',
+            tier: 'free',
+            relay: Uri.parse(hostedRelayUrl),
+          );
+        }
+      },
+      ensureBilling: (id) async => logins.add(id),
+    );
+    expect((await store.readOrCreate()).accountId, 'acc_guest');
+    expect(await account.ready(), isFalse);
+    expect(registrations, 1);
+    expect(logins, isEmpty);
+    expect(await account.ready(), isTrue);
+    expect(registrations, 2);
+    expect(logins, ['acc_guest']);
+    expect(await account.ready(), isTrue);
+    expect(registrations, 2);
+    await store.clear();
+    expect((await store.readOrCreate()).accountId, 'acc_guest');
+    expect(await account.ready(), isFalse);
+    expect(registrations, 3);
+    expect(logins, ['acc_guest', 'acc_guest']);
+  });
 
   test('hosted connects without asking for an admin token', () async {
     final cubit = connectCubit()..serverUrlChanged('https://typed.example');

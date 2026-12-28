@@ -25,6 +25,21 @@ class RevenueCatService {
     await _login;
   }
 
+  /// Registration saves the device account before the store finishes its
+  /// login. Reuse a good login and let Retry recover one that failed.
+  Future<void> ensureCheckoutAccount(String accountId) async {
+    _ensureConfigured();
+    if (_accountId == accountId) {
+      try {
+        await _login;
+        return;
+      } on Object {
+        // Retry the saved account without registering the device again.
+      }
+    }
+    await identifyAccount(accountId);
+  }
+
   Future<void> invalidateCustomerInfoCache() async {
     _ensureConfigured();
     await Purchases.invalidateCustomerInfoCache();

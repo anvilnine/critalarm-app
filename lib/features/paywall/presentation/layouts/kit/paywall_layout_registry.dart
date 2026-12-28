@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:critalarm/app/di.dart';
 import 'package:critalarm/core/account/account_identity_changes.dart';
 import 'package:critalarm/core/account/plan_changes.dart';
+import 'package:critalarm/core/paywall/checkout_account.dart';
 import 'package:critalarm/core/paywall/paywall_ask.dart';
 import 'package:critalarm/core/paywall/paywall_headline.dart';
 import 'package:critalarm/core/paywall/paywall_layout.dart';
@@ -19,6 +20,7 @@ import 'package:critalarm/features/paywall/domain/paywall_leaving.dart';
 import 'package:critalarm/features/paywall/presentation/layouts/bento_paywall_layout.dart';
 import 'package:critalarm/features/paywall/presentation/layouts/doors_paywall_layout.dart';
 import 'package:critalarm/features/paywall/presentation/layouts/hero_paywall_layout.dart';
+import 'package:critalarm/features/paywall/presentation/layouts/kit/checkout_gate.dart';
 import 'package:critalarm/features/paywall/presentation/layouts/kit/demo_paywall_buy_cubit.dart';
 import 'package:critalarm/features/paywall/presentation/layouts/kit/hosted_paywall_buy_cubit.dart';
 import 'package:critalarm/features/paywall/presentation/layouts/kit/paywall_buy_cubit.dart';
@@ -304,9 +306,15 @@ class PaywallLayoutScreen extends StatelessWidget {
     context.go('/');
   }
 
+  Future<void> _open(PaywallBuyCubit cubit) {
+    final reporter = _reporter();
+    cubit.reporter = reporter;
+    reporter?.viewed();
+    return cubit.load();
+  }
+
   @override
   Widget build(BuildContext context) {
-    final takesOver = paywallThanksTakesOver(thanks);
     return BlocProvider<PaywallBuyCubit>(
       create: (_) {
         final cubit = getIt<PaywallBuyCubit>(
@@ -322,50 +330,60 @@ class PaywallLayoutScreen extends StatelessWidget {
         if (isLeaving && cubit is HostedPaywallBuyCubit) {
           cubit.keepHeldPlan();
         }
-        final reporter = _reporter();
-        cubit.reporter = reporter;
-        reporter?.viewed();
-        unawaited(cubit.load());
+        if (cubit is DemoPaywallBuyCubit) unawaited(_open(cubit));
         return cubit;
       },
-      child: BlocListener<PaywallBuyCubit, PaywallBuyState>(
-        // A Hosted purchase lands where it always has. Pro stays here and
-        // the buy block says it is on. With a step of its own after the
-        // purchase, that step has the screen and its button goes on.
-        listenWhen: (before, after) =>
-            !takesOver &&
-            // Stays on the block, whose Done button closes onto the screen
-            // the ask was made over.
-            ask != PaywallAsk.stay &&
-            product == PaywallProduct.hosted &&
-            _wasBuying(before) &&
-            after.status == PaywallBuyStatus.done,
-        listener: (context, _) => context.pushReplacement('/paywall/success'),
-        child: PaywallRouteInfo(
-          layout: layout,
-          source: source,
-          lead: lead,
-          headline: headline,
-          historyOwn: historyOwn,
-          leaving: leaving,
-          ask: ask,
-          showsUnbuilt: showsUnbuilt,
-          child: Builder(
-            builder: (context) {
-              final view = PaywallLayoutView(
-                layout: layout,
-                product: product,
-                intro: intro,
-                thanks: thanks,
-                outro: outro,
-                onThanksDone: () => _afterThanks(context),
-              );
-              // The sad opening was shown for this end date: open at rest.
-              return leaving?.atRest ?? false
-                  ? PaywallStill(child: view)
-                  : view;
-            },
-          ),
+      child: Builder(
+        builder: (context) {
+          final cubit = context.read<PaywallBuyCubit>();
+          if (cubit is DemoPaywallBuyCubit) return _offer();
+          return CheckoutGate(
+            account: getIt<CheckoutAccount>(),
+            onReady: () => _open(cubit),
+            child: _offer(),
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _offer() {
+    final takesOver = paywallThanksTakesOver(thanks);
+    return BlocListener<PaywallBuyCubit, PaywallBuyState>(
+      // A Hosted purchase lands where it always has. Pro stays here and
+      // the buy block says it is on. With a step of its own after the
+      // purchase, that step has the screen and its button goes on.
+      listenWhen: (before, after) =>
+          !takesOver &&
+          // Stays on the block, whose Done button closes onto the screen
+          // the ask was made over.
+          ask != PaywallAsk.stay &&
+          product == PaywallProduct.hosted &&
+          _wasBuying(before) &&
+          after.status == PaywallBuyStatus.done,
+      listener: (context, _) => context.pushReplacement('/paywall/success'),
+      child: PaywallRouteInfo(
+        layout: layout,
+        source: source,
+        lead: lead,
+        headline: headline,
+        historyOwn: historyOwn,
+        leaving: leaving,
+        ask: ask,
+        showsUnbuilt: showsUnbuilt,
+        child: Builder(
+          builder: (context) {
+            final view = PaywallLayoutView(
+              layout: layout,
+              product: product,
+              intro: intro,
+              thanks: thanks,
+              outro: outro,
+              onThanksDone: () => _afterThanks(context),
+            );
+            // The sad opening was shown for this end date: open at rest.
+            return leaving?.atRest ?? false ? PaywallStill(child: view) : view;
+          },
         ),
       ),
     );
