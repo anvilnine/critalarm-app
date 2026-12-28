@@ -87,18 +87,26 @@ while read -r wt; do
   # at the same path is not touched.
   admin=$(git -C "$wt" rev-parse --absolute-git-dir 2>/dev/null)
   token=$(ls -di "$admin" 2>/dev/null)
+  if [ -z "$token" ]; then
+    rmdir "$wt/.worktree-prep.lock" 2>/dev/null
+    continue
+  fi
   set -- sh
   [ -f "$helper" ] && set -- env HEAVY_LOCK_NAME=prep sh "$helper" prep sh
   # shellcheck disable=SC2016 # the script expands in the child shell
   nohup "$@" -c '
     unset HEAVY_LOCK_NAME
-    # Print the worktree'"'"'s current path, or fail if its git dir is gone or new.
+    # Print the worktree'"'"'s current path. Fail if its git dir is gone or new,
+    # if the path is outside <main>/worktrees/, or if the checkout there does
+    # not use that git dir.
     here() {
-      [ -n "$2" ] || { echo "$1"; return 0; }
       [ "$(ls -di "$2" 2>/dev/null)" = "$3" ] || return 1
       p=$(cat "$2/gitdir" 2>/dev/null) || return 1
       case $p in /*) ;; *) p="$2/$p" ;; esac
-      echo "${p%/.git}"
+      p=$(cd "${p%/.git}" 2>/dev/null && pwd -P) || return 1
+      case $p in "$4/worktrees/"*) ;; *) return 1 ;; esac
+      [ "$(git -C "$p" rev-parse --absolute-git-dir 2>/dev/null)" = "$2" ] || return 1
+      echo "$p"
     }
     wt=$(here "$@") || exit 0
     cd "$wt" || exit 1
@@ -119,7 +127,7 @@ while read -r wt; do
       echo "prep finished $(date -u +%Y-%m-%dT%H:%M:%SZ) exit=$?"
     } >> .worktree-prep.log 2>> .worktree-prep.err
     here "$@" > /dev/null && rmdir .worktree-prep.lock 2>/dev/null
-  ' _ "$wt" "$admin" "$token" > /dev/null 2>> "$wt/.worktree-prep.log" &
+  ' _ "$wt" "$admin" "$token" "$main" > /dev/null 2>> "$wt/.worktree-prep.log" &
 
   started="$started $(basename "$wt")"
 done << EOF
