@@ -866,21 +866,39 @@ class TopicStore {
     final syncedAt = DateTime.now().toUtc().millisecondsSinceEpoch ~/ 1000;
     await _db.transaction((txn) async {
       await txn.delete('topics');
+      // Ten parameters per row keep 90 rows under SQLite's older limit of 999.
+      const rowsPerInsert = 90;
+      final rows = <String>[];
+      final args = <Object?>[];
+      Future<void> insertRows() async {
+        await txn.rawInsert('''
+          INSERT OR REPLACE INTO topics (
+            scope, position, name, critical, repeat_interval_s, max_ring_s,
+            desk_timer_s, relay_content, created_at_ms, synced_at
+          ) VALUES ${rows.join(',')}
+        ''', args);
+        rows.clear();
+        args.clear();
+      }
+
       var position = 0;
       for (final topic in topics) {
-        await txn.insert('topics', {
-          'scope': scope,
-          'position': position++,
-          'name': topic.name,
-          'critical': topic.critical ? 1 : 0,
-          'repeat_interval_s': topic.repeatIntervalS,
-          'max_ring_s': topic.maxRingS,
-          'desk_timer_s': topic.deskTimerS,
-          'relay_content': topic.relayContent,
-          'created_at_ms': topic.createdAt?.toUtc().millisecondsSinceEpoch,
-          'synced_at': syncedAt,
-        }, conflictAlgorithm: ConflictAlgorithm.replace);
+        rows.add('(?,?,?,?,?,?,?,?,?,?)');
+        args.addAll([
+          scope,
+          position++,
+          topic.name,
+          if (topic.critical) 1 else 0,
+          topic.repeatIntervalS,
+          topic.maxRingS,
+          topic.deskTimerS,
+          topic.relayContent,
+          topic.createdAt?.toUtc().millisecondsSinceEpoch,
+          syncedAt,
+        ]);
+        if (rows.length == rowsPerInsert) await insertRows();
       }
+      if (rows.isNotEmpty) await insertRows();
     });
   }
 
