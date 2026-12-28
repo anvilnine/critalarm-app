@@ -370,20 +370,20 @@ final class ProPackAccess {
   }
 
   /// Sets or drops the accepted mark on the pending record for [scope],
-  /// keeping the time it was started. Dropping it from a record that does
-  /// not have it, or that is not there, writes nothing.
+  /// keeping the time it was started. A late store answer must not create a
+  /// record after a relay confirmation or an account change.
   Future<void> _markPending(
     ProPackScope scope, {
     required bool isAccepted,
   }) async {
     try {
       final pending = _store.readPending();
-      final mine = pending != null && pending.scope == scope ? pending : null;
-      if ((mine?.storeAccepted ?? false) == isAccepted) return;
+      if (pending == null || pending.scope != scope) return;
+      if (pending.storeAccepted == isAccepted) return;
       await _store.writePending(
         PendingProPackConfirm(
           scope: scope,
-          since: mine?.since ?? _now(),
+          since: pending.since,
           storeAccepted: isAccepted,
         ),
       );

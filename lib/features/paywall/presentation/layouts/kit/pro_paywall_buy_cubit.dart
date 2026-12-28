@@ -116,7 +116,9 @@ class ProPaywallBuyCubit extends PaywallBuyCubit {
     // not live to see confirmed is asked about again on the next launch.
     await _access.purchaseStarted();
     final result = await _shop.buy(offer);
-    if (result == ProPackStoreResult.cancelled) {
+    if (result == ProPackStoreResult.done) {
+      await _access.purchaseAccepted();
+    } else if (result == ProPackStoreResult.cancelled) {
       await _access.purchaseAbandoned();
     }
     await _afterStore(result, afterPurchase: true);

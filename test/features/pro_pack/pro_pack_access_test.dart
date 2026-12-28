@@ -651,6 +651,16 @@ void main() {
       },
     );
 
+    test('a late store answer cannot follow an account switch', () async {
+      final access = await build();
+      await access.purchaseStarted();
+      accountId = 'acc_2';
+      await access.purchaseAccepted();
+      expect(store.pending, isNull);
+      expect(access.isStoreAcceptedAwaitingRelay, isFalse);
+      expect(access.isHeld, isFalse);
+    });
+
     test('still unknown: it stays pending and resume asks again', () async {
       await (await build()).purchaseStarted();
       api.refreshes = [_unknownAnswer, _unknownAnswer, _heldAnswer];

@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:critalarm/core/api/packs_api.dart';
 import 'package:critalarm/core/failures/failure.dart';
 import 'package:critalarm/core/models/account_pack.dart';
 import 'package:critalarm/core/result/result.dart';
@@ -923,8 +924,8 @@ void main() {
     late List<Duration> waits;
     late DateTime now;
 
-    ProPackAccess access() => ProPackAccess(
-      api: api,
+    ProPackAccess access([PacksApi? relay]) => ProPackAccess(
+      api: relay ?? api,
       store: packs,
       readAccountId: () async => 'acc_1',
       override: const NoProPackOverride(),
@@ -985,12 +986,38 @@ void main() {
       expect(packs.pending, isNull);
     });
 
+    test('one purchase stays pending until the relay confirms it', () async {
+      final relay = GatedPacksApi();
+      final a = access(relay);
+      addTearDown(a.dispose);
+      final cubit = build(a);
+      addTearDown(cubit.close);
+      await cubit.load();
+
+      final purchase = cubit.buy();
+      await cubit.buy();
+      await settle();
+      expect(relay.refreshes, hasLength(1));
+      expect(cubit.state.status, PaywallBuyStatus.checking);
+      expect(a.isStoreAcceptedAwaitingRelay, isTrue);
+      expect(a.isHeld, isFalse);
+      await cubit.buy();
+      expect(shop.bought, ['a']);
+
+      relay.refreshes.single.complete(_held);
+      await purchase;
+      expect(cubit.state.status, PaywallBuyStatus.done);
+      expect(a.isStoreAcceptedAwaitingRelay, isFalse);
+      expect(packs.pending, isNull);
+      expect(a.isHeld, isTrue);
+    });
+
     test('the purchase is written down before the store is asked', () async {
       api.refreshes = [_held];
       final cubit = build();
       await cubit.load();
       bool? wasPending;
-      shop.onBuy = () => wasPending = packs.pending != null;
+      shop.onBuy = () => wasPending = packs.pending?.storeAccepted == false;
       await cubit.buy();
       expect(wasPending, isTrue);
     });
@@ -1016,6 +1043,7 @@ void main() {
       expect(cubit.state.isPaused, isTrue);
       expect(cubit.state.messageKey, LocaleKeys.paywall_kit_paused);
       expect(waits, ProPaywallBuyCubit.defaultConfirmWaits.skip(1));
+      expect(packs.pending?.storeAccepted, isTrue);
     });
 
     test(
@@ -1073,7 +1101,7 @@ void main() {
       await cubit.buy();
       expect(cubit.state.status, PaywallBuyStatus.failed);
       expect(cubit.state.isPaused, isFalse);
-      expect(packs.pending, isNotNull);
+      expect(packs.pending?.storeAccepted, isFalse);
     });
 
     test('a payment the store is holding: the pending line with Check '
@@ -1089,7 +1117,7 @@ void main() {
         LocaleKeys.purchase_errors_payment_pending,
       );
       expect(cubit.state.canBuy, isFalse);
-      expect(packs.pending, isNotNull);
+      expect(packs.pending?.storeAccepted, isFalse);
       expect(api.refreshCalls, 0);
     });
 
@@ -1113,6 +1141,20 @@ void main() {
         ..refreshCalls = 0;
       await cubit.checkAgain();
       expect(cubit.state.status, PaywallBuyStatus.done);
+    });
+
+    test('a restore cannot mark an earlier attempt as accepted', () async {
+      api.refreshes = [_unknown];
+      final a = access();
+      addTearDown(a.dispose);
+      await a.purchaseStarted();
+      final cubit = build(a);
+      addTearDown(cubit.close);
+      await cubit.load();
+      await cubit.restore();
+      expect(shop.restores, 1);
+      expect(packs.pending?.storeAccepted, isFalse);
+      expect(a.isHeld, isFalse);
     });
 
     test('a restore the relay reads as empty: nothing to restore', () async {
