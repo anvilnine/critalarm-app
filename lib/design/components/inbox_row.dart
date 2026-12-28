@@ -109,11 +109,17 @@ class AppInboxSheet extends StatelessWidget {
   const AppInboxSheet({
     required this.children,
     this.padding = const EdgeInsets.all(rowInset),
+    this.filled = const {},
     super.key,
   });
 
   /// Normally [AppInboxRow]s.
   final List<Widget> children;
+
+  /// Which of [children], by index, draw a shape of their own: a tinted or a
+  /// selected row, a card. No hairline touches one, and two in a row sit
+  /// [rowInset] apart, as far as they sit from the sheet's edge.
+  final Set<int> filled;
 
   /// The room between the sheet's edge and its rows. A last row that is
   /// a tap box may take the room under it.
@@ -128,13 +134,6 @@ class AppInboxSheet extends StatelessWidget {
   /// The corner of a row's tint, and of anything that marks a row: the
   /// sheet's corner less [rowInset], so the two curves are concentric.
   static const double rowRadius = radius - rowInset;
-
-  /// The room around a card that sits in the sheet in place of a row, such
-  /// as a cream card, inside [rowInset].
-  static const double cardInset = 4;
-
-  /// That card's corner, concentric with the sheet's.
-  static const double cardRadius = rowRadius - cardInset;
 
   @override
   Widget build(BuildContext context) {
@@ -156,13 +155,18 @@ class AppInboxSheet extends StatelessWidget {
           children: [
             for (var i = 0; i < children.length; i++) ...[
               if (i > 0)
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 14),
-                  child: ColoredBox(
-                    color: colors.hairline,
-                    child: const SizedBox(height: 1),
+                if (filled.contains(i) && filled.contains(i - 1))
+                  const SizedBox(height: rowInset)
+                else
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 14),
+                    child: ColoredBox(
+                      color: filled.contains(i) || filled.contains(i - 1)
+                          ? Colors.transparent
+                          : colors.hairline,
+                      child: const SizedBox(height: 1),
+                    ),
                   ),
-                ),
               children[i],
             ],
           ],

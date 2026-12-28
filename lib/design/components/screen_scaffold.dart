@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:critalarm/core/device/fold_scope.dart';
 import 'package:critalarm/design/ambient/ambient_scope.dart';
 import 'package:critalarm/design/components/bar_backing.dart';
 import 'package:critalarm/design/components/card_shadow.dart';
@@ -25,6 +26,11 @@ import 'package:flutter/scheduler.dart';
 /// Nothing is clamped inside the safe area. The top bar and any pinned bottom
 /// actions float over the list, and the list passes behind them through a fade
 /// so rows dissolve instead of being cut by a hard edge.
+///
+/// On a large window ([AppSize.isLarge]) nothing is drawn behind the bars: no
+/// blur and no wash of the canvas colour. The rows themselves fade out over
+/// [barMaskEdge] as they go under a bar, so the title stays readable and the
+/// canvas behind it stays whole.
 class AppScreenScaffold extends StatefulWidget {
   const AppScreenScaffold({
     required this.slivers,
@@ -204,6 +210,10 @@ class AppScreenScaffold extends StatefulWidget {
     required double clearance,
   }) => ((extentAfter - clearance) / _underBarRun).clamp(0.0, 1.0);
 
+  /// How far a row takes to fade out as it goes under a bar on a large
+  /// window.
+  static const double barMaskEdge = 10;
+
   /// Height of the top bar itself, before the status bar inset.
   static const double topBarHeight = 56;
 
@@ -268,6 +278,10 @@ class _AppScreenScaffoldState extends State<AppScreenScaffold> {
   /// host and its controller across a posture change, and a refresh that is
   /// running then finishes on the face instead of leaving it mid-pose.
   final GlobalKey _faceHostKey = GlobalKey();
+
+  /// The scroll view on its own. A large window wraps it in the bar mask and
+  /// a phone does not, so opening a fold keeps the scroll position.
+  final GlobalKey _scrollKey = GlobalKey();
 
   /// How tall the pinned bottom bar came out, once it has laid out.
   ///
@@ -491,7 +505,10 @@ class _AppScreenScaffoldState extends State<AppScreenScaffold> {
     final colors = context.appColors;
     final padding = MediaQuery.paddingOf(context);
     final inAmbient = AmbientScope.isInAmbientScope(context);
-    final effectiveWithFades = !inAmbient && widget.withFades;
+    // Read off the window: a pane of an unfolded display is phone sized.
+    final masksBars = AppSize.from(appWindowMediaOf(context).size).isLarge;
+    final effectiveWithFades = !inAmbient && widget.withFades && !masksBars;
+    final withEdgeBlur = widget.withEdgeBlur && !masksBars;
     final canvas =
         widget.backgroundColor ??
         (inAmbient ? Colors.transparent : colors.canvas);
@@ -526,6 +543,9 @@ class _AppScreenScaffoldState extends State<AppScreenScaffold> {
     // over it. A backing the screen asked for itself stays solid.
     const backingConfig = BarBackingConfig.defaults;
     final bottomStyle = scope?.bottomStyle ?? backingConfig.bottom;
+    // The ringing alarm asks for its own band under its buttons. That one
+    // stays on every window.
+    final masksBottom = masksBars && scope?.bottomStyle == null;
     final isScoped = widget.barBacking == null && backing != null;
 
     final paneWidth = columns.listWidth;
@@ -683,33 +703,61 @@ class _AppScreenScaffoldState extends State<AppScreenScaffold> {
         ),
       );
 
+      list = KeyedSubtree(
+        key: _scrollKey,
+        child: backing == null && !masksBars
+            ? list
+            : NotificationListener<ScrollMetricsNotification>(
+                onNotification: (notification) {
+                  if (notification.depth == 0) {
+                    _readScroll(notification.metrics);
+                  }
+                  return false;
+                },
+                child: NotificationListener<ScrollNotification>(
+                  onNotification: (notification) {
+                    if (notification.depth == 0) {
+                      _readScroll(notification.metrics);
+                    }
+                    return false;
+                  },
+                  child: list,
+                ),
+              ),
+      );
+
       return Stack(
         // The list and the bar backings draw past the sides (sideBleed,
         // barLeft, barRight).
         clipBehavior: barLeft > 0 || barRight > 0 ? Clip.none : Clip.hardEdge,
         children: [
-          Positioned.fill(
-            child: backing == null
-                ? list
-                : NotificationListener<ScrollMetricsNotification>(
-                    onNotification: (notification) {
-                      if (notification.depth == 0) {
-                        _readScroll(notification.metrics);
-                      }
-                      return false;
-                    },
-                    child: NotificationListener<ScrollNotification>(
-                      onNotification: (notification) {
-                        if (notification.depth == 0) {
-                          _readScroll(notification.metrics);
-                        }
-                        return false;
-                      },
-                      child: list,
-                    ),
-                  ),
-          ),
-          if (widget.withEdgeBlur) ...[
+          if (masksBars)
+            Positioned(
+              top: 0,
+              bottom: 0,
+              left: -sideBleed,
+              right: -sideBleed,
+              child: _BarMask(
+                underTop: _scrolledUnderTop,
+                underBottom: _underBottomBar,
+                // A little past the bar, so a row is gone before it
+                // reaches the title. The body starts lower than this.
+                topBar: hasTopBacking ? backedTop + 4 : 0,
+                bottomBar: masksBottom && widget.bottomBar != null
+                    ? padding.bottom +
+                          tabBarRoom +
+                          barHeight +
+                          AppScreenScaffold.bottomBarGap
+                    : 0,
+                child: Padding(
+                  padding: EdgeInsets.symmetric(horizontal: sideBleed),
+                  child: list,
+                ),
+              ),
+            )
+          else
+            Positioned.fill(child: list),
+          if (withEdgeBlur) ...[
             Positioned(
               top: 0,
               left: -barLeft,
@@ -753,7 +801,10 @@ class _AppScreenScaffoldState extends State<AppScreenScaffold> {
               ),
           ],
           // The tab bar on its own, with a row under it.
-          if (isScoped && widget.bottomBar == null && tabBarRoom > 0)
+          if (isScoped &&
+              !masksBars &&
+              widget.bottomBar == null &&
+              tabBarRoom > 0)
             Positioned(
               bottom: 0,
               left: -barLeft,
@@ -789,7 +840,7 @@ class _AppScreenScaffoldState extends State<AppScreenScaffold> {
                 color: canvas,
               ),
             ),
-          if (backing != null && hasTopBacking)
+          if (backing != null && hasTopBacking && !masksBars)
             Positioned(
               top: 0,
               left: -barLeft,
@@ -851,7 +902,9 @@ class _AppScreenScaffoldState extends State<AppScreenScaffold> {
                   // A screen that draws an ambient canvas leaves this scaffold
                   // transparent, and that is exactly the screen where the
                   // button floats over a white card with nothing behind it.
-                  if (backsBottomAlways)
+                  if (masksBottom)
+                    const SizedBox.shrink()
+                  else if (backsBottomAlways)
                     _BarBacking(
                       color: backing!,
                       solid:
@@ -1604,6 +1657,61 @@ class AppDetailPane extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Fades the list out where it goes under a bar, on a large window.
+///
+/// Nothing is painted over the canvas. At rest the list is whole, since
+/// nothing is under a bar, and it fades in step with how far a row is under
+/// one ([underTop], [underBottom], 0 to 1).
+class _BarMask extends StatelessWidget {
+  const _BarMask({
+    required this.underTop,
+    required this.underBottom,
+    required this.topBar,
+    required this.bottomBar,
+    required this.child,
+  });
+
+  final ValueNotifier<double> underTop;
+  final ValueNotifier<double> underBottom;
+
+  /// Each bar's height from the edge of the window. 0 for none.
+  final double topBar;
+  final double bottomBar;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: Listenable.merge([underTop, underBottom]),
+    child: child,
+    builder: (context, child) {
+      Color shown(double under) =>
+          Colors.white.withValues(alpha: 1 - under.clamp(0.0, 1.0));
+      final top = topBar > 0 ? shown(underTop.value) : Colors.white;
+      final bottom = bottomBar > 0 ? shown(underBottom.value) : Colors.white;
+      return ShaderMask(
+        blendMode: BlendMode.dstIn,
+        shaderCallback: (bounds) {
+          final height = math.max(1, bounds.height);
+          const edge = AppScreenScaffold.barMaskEdge;
+          double stop(double y) => (y / height).clamp(0.0, 1.0);
+          return LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [top, Colors.white, Colors.white, bottom],
+            stops: [
+              stop(topBar - edge),
+              stop(topBar),
+              math.max(stop(topBar), stop(height - bottomBar - edge)),
+              math.max(stop(topBar), stop(height - bottomBar)),
+            ],
+          ).createShader(bounds);
+        },
+        child: child,
+      );
+    },
+  );
 }
 
 /// The solid block behind a bar, with its soft inner edge. See

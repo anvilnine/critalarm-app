@@ -573,6 +573,12 @@ class MainActivity : FlutterFragmentActivity() {
         pendingTap = launch.tap
         launchRoute = launch.route
         super.onCreate(savedInstanceState)
+        // The app draws behind the navigation bar. On an unfolded or large
+        // display Android lays a pale scrim over that strip to keep the bar
+        // readable, which reads as a band cut off the bottom of the app.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            window.isNavigationBarContrastEnforced = false
+        }
         val shared = readIncomingAudio(intent)
         if (savedInstanceState == null) {
             IncomingAudioHolder.clearLeftovers(cacheDir, keep = shared?.get("path") as String?)

@@ -21,6 +21,7 @@ class ProPaywallBuyCubit extends PaywallBuyCubit {
     required this._access,
     required this._shop,
     this._priceBook = const EmptyPriceBook(),
+    this._hidesWhenStoreHasNone = false,
     List<Duration>? confirmWaits,
     Future<void> Function(Duration)? wait,
   }) : _confirmWaits = confirmWaits ?? defaultConfirmWaits,
@@ -46,6 +47,10 @@ class ProPaywallBuyCubit extends PaywallBuyCubit {
 
   /// The price drawn while the store sends no offer.
   final PriceBook _priceBook;
+
+  /// Whether a store that answered without Pro means not on sale, whatever the
+  /// book says. A store that could not be asked still gets the book's price.
+  final bool _hidesWhenStoreHasNone;
   final List<Duration> _confirmWaits;
   final Future<void> Function(Duration) _wait;
   late final Future<void> Function() _stopListening;
@@ -67,16 +72,19 @@ class ProPaywallBuyCubit extends PaywallBuyCubit {
     if (_access.isHeld) {
       return show(state.copyWith(status: PaywallBuyStatus.done));
     }
-    final offers = await _shop.readOffers();
+    final answer = await _shop.readOffers();
     if (isClosed || state.status != PaywallBuyStatus.loading) return;
+    final offers = answer ?? const <ProPackOffer>[];
+    final readsBook =
+        offers.isEmpty && !(answer != null && _hidesWhenStoreHasNone);
     _offers
       ..clear()
       ..addAll({for (final offer in offers) offer.handle: offer});
-    // The store's offers win. With none, the book draws the price.
+    // The store's offers win. With none, the book may draw the price.
     show(
       restingState(
         state,
-        options: offers.isEmpty
+        options: readsBook
             ? bookPlanOptions(PaywallProduct.pro, _priceBook)
             : proPlanOptions(offers),
       ),
@@ -93,7 +101,7 @@ class ProPaywallBuyCubit extends PaywallBuyCubit {
     if (offer == null) {
       // The price on screen is the book's. The store may have an offer by
       // now, and if it still has none, nothing is bought or written down.
-      final offers = await _shop.readOffers();
+      final offers = await _shop.readOffers() ?? const <ProPackOffer>[];
       if (isClosed || _isDone) return;
       if (offers.isEmpty) {
         show(afterStore(state, PaywallStoreResult.notReady));

@@ -780,8 +780,6 @@
     "meta_open": "Gaat al {duration} af.",
     "detail_empty_title": "Geen incident geselecteerd",
     "detail_empty_body": "Kies een incident om de details te bekijken.",
-    "detail_started_label": "Gestart",
-    "detail_ring_label": "Alarmduur",
     "filter_title": "Geschiedenis filteren",
     "filter_state_header": "Status",
     "filter_state_all": "Alle",

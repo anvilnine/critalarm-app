@@ -780,8 +780,6 @@
     "meta_open": "Klingelt seit {duration}.",
     "detail_empty_title": "Kein Vorfall gewählt",
     "detail_empty_body": "Wähle einen Vorfall, um seine Details zu sehen.",
-    "detail_started_label": "Gestartet",
-    "detail_ring_label": "Klingeldauer",
     "filter_title": "Alarmverlauf filtern",
     "filter_state_header": "Status",
     "filter_state_all": "Alle",

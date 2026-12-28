@@ -7,6 +7,12 @@ Changes developers need to know about: new tokens and components, prefs keys, bu
 - Full test suites run one at a time across worktrees. Gradle stops idle daemons after 15 minutes.
 - Worktree preps take turns through tool/heavy\_lock.sh on a separate lock (HEAVY\_LOCK\_NAME=prep), so several new worktrees no longer run pub get, make gen and make l10n side by side, and a queued worktree's log says waiting for prep. HEAVY\_LOCK\_NAME picks the lock name and defaults to heavy, the full test lock.
 
+## 1.2.0+22 - 2026-12-25
+### Changed
+- AppScreenScaffold draws no bar blur or wash on AppSize.isLarge windows; rows fade out through a mask instead.
+- PassOrigin carries the card's tilt and the cards over it (PassCover), so a pass page opens from and closes into a loose card without a jump.
+- AppInboxSheet.filled drops the hairline beside rows and cards that draw a shape of their own.
+
 ## 1.2.0+21 - 2026-12-25
 ### Added
 - Sound choices can be the reserved ids random\_any and random\_liked, the liked sounds are the prefs key alarm\_sound\_liked, and alarm\_sound\_liked\_locked is written with alarm\_sound\_own\_locked. RandomSoundRule draws the preview, GlyphType has heart and heartFilled, and capture\_pass\_sound.dart has a random part.

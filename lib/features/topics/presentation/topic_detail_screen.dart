@@ -17,6 +17,7 @@ import 'package:critalarm/features/feature_guides/presentation/feature_guide_exa
 import 'package:critalarm/features/feature_guides/presentation/feature_guide_steps.dart';
 import 'package:critalarm/features/paywall/domain/lock_source.dart';
 import 'package:critalarm/features/paywall/presentation/widgets/access_lock.dart';
+import 'package:critalarm/features/topics/domain/topic_alarm.dart';
 import 'package:critalarm/features/topics/domain/topic_hero_card.dart';
 import 'package:critalarm/features/topics/domain/topic_summary.dart';
 import 'package:critalarm/features/topics/domain/topic_tokens_page_rules.dart';
@@ -26,6 +27,7 @@ import 'package:critalarm/features/topics/presentation/formatters/message_share_
 import 'package:critalarm/features/topics/presentation/formatters/topic_ring_length.dart';
 import 'package:critalarm/features/topics/presentation/pane_rules.dart';
 import 'package:critalarm/features/topics/presentation/topic_messages_screen.dart';
+import 'package:critalarm/features/topics/presentation/widgets/topic_alarm_card.dart';
 import 'package:critalarm/features/topics/presentation/widgets/topic_hero_parts.dart';
 import 'package:critalarm/features/topics/presentation/widgets/topic_message_row.dart';
 import 'package:critalarm/features/topics/presentation/widgets/topic_pass_stack.dart';
@@ -45,6 +47,7 @@ class TopicDetailScreen extends StatelessWidget {
     this.cubit,
     this.isExample = false,
     this.heroFace,
+    this.alarm,
     super.key,
   });
 
@@ -58,6 +61,11 @@ class TopicDetailScreen extends StatelessWidget {
   /// in the same state draws no face of its own (see `paneFaceFor`), so the
   /// window never shows two copies of one face. Read only with [isPane].
   final FaceState? heroFace;
+
+  /// The past alarm this page was opened for, from History. The page shows it
+  /// above the topic's own state and marks its message. Null from anywhere
+  /// else.
+  final TopicAlarm? alarm;
 
   /// Opens the Tokens page with its New token sheet already open, as soon as
   /// this screen builds. The silent topic reminder's "Get curl line" arrives
@@ -80,6 +88,7 @@ class TopicDetailScreen extends StatelessWidget {
           isPane: isPane,
           isExample: isExample,
           heroFace: heroFace,
+          alarm: alarm,
         ),
       );
     }
@@ -105,6 +114,7 @@ class TopicDetailScreen extends StatelessWidget {
           isPane: isPane,
           isExample: isGuideExample,
           heroFace: heroFace,
+          alarm: alarm,
         ),
       ),
     );
@@ -156,12 +166,16 @@ class _TopicDetailScreenContent extends StatelessWidget {
     required this.isPane,
     required this.isExample,
     required this.heroFace,
+    required this.alarm,
   });
 
   final bool isPane;
 
   /// See [TopicDetailScreen.heroFace].
   final FaceState? heroFace;
+
+  /// See [TopicDetailScreen.alarm].
+  final TopicAlarm? alarm;
 
   /// The guide's example topic. It has no tokens on the server to list.
   final bool isExample;
@@ -324,12 +338,27 @@ class _TopicDetailScreenContent extends StatelessWidget {
         final onStage = !isPane && heroOnFoldStage(fold, hasDetail: false);
         final isBookStage = onStage && fold.isBook;
 
-        final header = TopicHeader(
+        final topicHeader = TopicHeader(
           name: state.topicName,
           // Blank until the messages have been read, so the line does not
           // say "nothing yet" and then change.
           summary: state.areMessageTimesKnown ? topicSummaryText(summary) : '',
+          // A pane is narrow and its cards sit close to its edge, so the name
+          // starts on theirs.
+          side: isPane ? Spacing.s3 : TopicHeader.pageSide,
         );
+        final alarm = this.alarm;
+        final header = alarm == null
+            ? topicHeader
+            : Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  topicHeader,
+                  const SizedBox(height: Spacing.s3),
+                  TopicAlarmCard(alarm: alarm, isPane: isPane),
+                ],
+              );
         final criticalCard = FeatureGuideAnchor(
           id: FeatureGuideAnchorId.topicCritical,
           child: TopicCriticalCard(
@@ -363,6 +392,7 @@ class _TopicDetailScreenContent extends StatelessWidget {
             state: state,
             isExample: isExample,
             showsMessages: !isBookStage,
+            alarmId: alarm?.incidentId,
             onDelete: () => unawaited(_confirmDelete(context, state.topicName)),
           ),
         );
@@ -395,6 +425,7 @@ class _TopicDetailScreenContent extends StatelessWidget {
                   )
                 : null,
             topBar: AppTopBar(
+              padding: isPane ? AppTopBar.cardEdgePadding : null,
               leading: isPane
                   ? null
                   : AppIconButton(
@@ -449,7 +480,13 @@ class _TopicDetailScreenContent extends StatelessWidget {
                           padding: const EdgeInsets.symmetric(horizontal: 12),
                           child: AppInboxSheet(
                             padding: const EdgeInsets.fromLTRB(6, 6, 6, 0),
-                            children: [_MessagesBlock(state: state, limit: 1)],
+                            children: [
+                              _MessagesBlock(
+                                state: state,
+                                limit: 1,
+                                alarmId: alarm?.incidentId,
+                              ),
+                            ],
                           ),
                         ),
                       ],
@@ -492,6 +529,7 @@ class _TopicDetailScreenContent extends StatelessWidget {
           profile: topicCanvasProfileFor(
             context,
             state,
+            alarm: alarm,
             stage: !onStage
                 ? null
                 : (isBookStage ? TopicFoldStage.book : TopicFoldStage.tabletop),
@@ -525,6 +563,7 @@ AmbientProfile topicCanvasProfileFor(
   BuildContext context,
   TopicDetailState state, {
   TopicFoldStage? stage,
+  TopicAlarm? alarm,
 }) {
   final card = topicHeroCardFor(
     critical: state.critical,
@@ -532,22 +571,28 @@ AmbientProfile topicCanvasProfileFor(
     claim: RingClaim.forPhone(state.alarm),
   );
   final stageWidth = stage == null ? null : foldStageHeroSpot(context).width;
-  final headerHeight = topicHeaderHeight(
-    context,
-    name: state.topicName,
-    width: stageWidth ?? MediaQuery.sizeOf(context).width,
-    // Same text TopicHeader draws, so a two-line summary moves the disc too.
-    summary: state.areMessageTimesKnown
-        ? topicSummaryText(
-            topicSummaryFor(
-              messageTimes: state.messageTimes,
-              lastAlarmAt: state.lastAlarmAt,
-              now: DateTime.now(),
-              hasOlderMessage: state.olderMessages.isNotEmpty,
-            ),
-          )
-        : '',
-  );
+  final width = stageWidth ?? MediaQuery.sizeOf(context).width;
+  final alarmHeight = alarm == null
+      ? 0
+      : Spacing.s3 + topicAlarmCardHeight(context, alarm, width: width);
+  final headerHeight =
+      alarmHeight +
+      topicHeaderHeight(
+        context,
+        name: state.topicName,
+        width: width,
+        // Same text TopicHeader draws, so a two-line summary moves the disc.
+        summary: state.areMessageTimesKnown
+            ? topicSummaryText(
+                topicSummaryFor(
+                  messageTimes: state.messageTimes,
+                  lastAlarmAt: state.lastAlarmAt,
+                  now: DateTime.now(),
+                  hasOlderMessage: state.olderMessages.isNotEmpty,
+                ),
+              )
+            : '',
+      );
   return AmbientAppProfiles.topicsHero(
     context.appColors,
     severity: state.severity,
@@ -585,7 +630,11 @@ enum TopicFoldStage {
 /// frame otherwise. Call it from the list, just before pushing the topic.
 /// Does nothing when the app holds nothing about the topic yet, and the
 /// screen then sets the canvas itself.
-void primeTopicCanvas(BuildContext context, String topicName) {
+void primeTopicCanvas(
+  BuildContext context,
+  String topicName, {
+  TopicAlarm? alarm,
+}) {
   unawaited(warmTopicSoundPeaks());
   final controller = AmbientScope.controllerOf(context);
   if (controller == null || !getIt.isRegistered<TopicDetailCubit>()) return;
@@ -594,7 +643,7 @@ void primeTopicCanvas(BuildContext context, String topicName) {
   unawaited(cubit.close());
   if (seed == null) return;
   controller.setOverride(
-    profile: topicCanvasProfileFor(context, seed),
+    profile: topicCanvasProfileFor(context, seed, alarm: alarm),
     direction: AmbientDirection.push,
   );
 }
@@ -618,13 +667,17 @@ const int _kSheetMessages = 3;
 
 /// The white sheet under the hero: the messages to read, then the pass stack
 /// for the topic's look, sound, challenge and tokens, then Delete topic.
-class _TopicSheet extends StatelessWidget {
+class _TopicSheet extends StatefulWidget {
   const _TopicSheet({
     required this.state,
     required this.isExample,
     required this.onDelete,
     this.showsMessages = true,
+    this.alarmId,
   });
+
+  /// The incident whose message is marked. See [TopicDetailScreen.alarm].
+  final String? alarmId;
 
   final TopicDetailState state;
   final bool isExample;
@@ -635,12 +688,45 @@ class _TopicSheet extends StatelessWidget {
   final bool showsMessages;
 
   @override
+  State<_TopicSheet> createState() => _TopicSheetState();
+}
+
+class _TopicSheetState extends State<_TopicSheet> {
+  /// The pass stack's, so the rows under the stack move with its cards.
+  final PassHandoff _handoff = PassHandoff();
+
+  @override
+  void dispose() {
+    _handoff.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final state = widget.state;
+    final isExample = widget.isExample;
+    final onDelete = widget.onDelete;
+    final messages = state.messages;
+    // The marked message ends the first block, so the line under it goes.
+    final endsMarked =
+        widget.showsMessages &&
+        messages.isNotEmpty &&
+        messages.length <= _kSheetMessages &&
+        state.olderMessages.isEmpty &&
+        widget.alarmId != null &&
+        messages.last.incidentId == widget.alarmId;
     return AppInboxSheet(
+      filled: {
+        if (endsMarked) 0,
+        // The switches under the pass stack are cards. A line there would
+        // also stay behind while the pass cards slide over it.
+        if (!isExample) widget.showsMessages ? 3 : 2,
+      },
       // Nothing under the Delete button's tap box, which has the 6 itself.
       padding: const EdgeInsets.fromLTRB(6, 6, 6, 0),
       children: [
-        if (showsMessages) _MessagesBlock(state: state),
+        if (widget.showsMessages)
+          _MessagesBlock(state: state, alarmId: widget.alarmId),
         _RingLengthLine(state: state),
         // The topic's look, sound, wake-up challenge and tokens. Each card
         // opens the page that changes it. Kept on the device only, except the
@@ -651,37 +737,44 @@ class _TopicSheet extends StatelessWidget {
           child: TopicPassStack(
             topicName: state.topicName,
             isExample: isExample,
+            handoff: _handoff,
           ),
         ),
         // Flash and strong vibration, added to the ring. Kept on the device
         // only, like the sound.
         if (!isExample)
-          _AlarmSignalRows(
-            state: state,
-            rows: alarmSignalRowsFor(
-              capabilities: getIt<PlatformCapabilities>(),
-              hasTorch: state.hasTorch,
-              critical: state.critical,
+          PassPushed(
+            handoff: _handoff,
+            child: _AlarmSignalRows(
+              state: state,
+              rows: alarmSignalRowsFor(
+                capabilities: getIt<PlatformCapabilities>(),
+                hasTorch: state.hasTorch,
+                critical: state.critical,
+              ),
             ),
           ),
         // Last on the sheet, so nothing is reached past to get to it.
-        FeatureGuideAnchor(
-          id: FeatureGuideAnchorId.topicDelete,
-          // The button is a 36 pill with 4 above it, under the sheet's
-          // divider, and 4 below it with the sheet's own 6 under that. Its tap
-          // box takes all of that: 4 above, 10 below, 50 high, and the pill
-          // does not move.
-          child: AppTapTarget(
-            onTap: onDelete,
-            child: Padding(
-              padding: const EdgeInsets.only(top: 4, bottom: 10),
-              child: AppButton(
-                label: LocaleKeys.topic_detail_delete_button.tr(),
-                variant: AppButtonVariant.dangerText,
-                size: AppButtonSize.sm,
-                hasTapBox: false,
-                isFullWidth: true,
-                onPressed: onDelete,
+        PassPushed(
+          handoff: _handoff,
+          child: FeatureGuideAnchor(
+            id: FeatureGuideAnchorId.topicDelete,
+            // The button is a 36 pill with 4 above it, under the sheet's
+            // divider, and 4 below it with the sheet's own 6 under that. Its
+            // tap box takes all of that: 4 above, 10 below, 50 high, and the
+            // pill does not move.
+            child: AppTapTarget(
+              onTap: onDelete,
+              child: Padding(
+                padding: const EdgeInsets.only(top: 4, bottom: 10),
+                child: AppButton(
+                  label: LocaleKeys.topic_detail_delete_button.tr(),
+                  variant: AppButtonVariant.dangerText,
+                  size: AppButtonSize.sm,
+                  hasTapBox: false,
+                  isFullWidth: true,
+                  onPressed: onDelete,
+                ),
               ),
             ),
           ),
@@ -717,7 +810,17 @@ class _RingLengthLine extends StatelessWidget {
 
 /// A cap or an error, the newest messages, and the way to all of them.
 class _MessagesBlock extends StatelessWidget {
-  const _MessagesBlock({required this.state, this.limit = _kSheetMessages});
+  const _MessagesBlock({
+    required this.state,
+    this.limit = _kSheetMessages,
+    this.alarmId,
+  });
+
+  /// The incident whose message is marked, or null for none.
+  final String? alarmId;
+
+  bool _isMarked(TopicDetailMessageItem message) =>
+      alarmId != null && message.incidentId == alarmId;
 
   final TopicDetailState state;
 
@@ -819,7 +922,8 @@ class _MessagesBlock extends StatelessWidget {
             14,
             state.capReached == null && state.errorMessage != null ? 10 : 12,
             14,
-            0,
+            // Room over a marked message, which has a shape of its own.
+            newest != null && _isMarked(newest) ? 6 : 0,
           ),
         ),
         _swap(
@@ -866,7 +970,11 @@ class _MessagesBlock extends StatelessWidget {
                               horizontal: 14,
                             ),
                             child: ColoredBox(
-                              color: colors.hairline,
+                              // A marked message has a shape of its own.
+                              color:
+                                  _isMarked(shown[i]) || _isMarked(shown[i - 1])
+                                  ? Colors.transparent
+                                  : colors.hairline,
                               child: const SizedBox(height: 1),
                             ),
                           ),
@@ -903,13 +1011,13 @@ class _MessagesBlock extends StatelessWidget {
     );
   }
 
-  /// The topic's own path. In Home's detail pane the router is on `/`, so
-  /// the pane names the topic itself.
+  /// The topic's own path. In a detail pane the router is on the list's
+  /// own path (`/` or `/history`), so the pane names the topic itself.
   String _topicPath(BuildContext context) {
     final path = GoRouterState.of(context).uri.path;
-    return path.contains('/topics/')
-        ? path
-        : '/topics/${Uri.encodeComponent(state.topicName)}';
+    if (path.contains('/topics/')) return path;
+    final base = path.startsWith('/history') ? '/history' : '';
+    return '$base/topics/${Uri.encodeComponent(state.topicName)}';
   }
 
   Widget _row(
@@ -918,7 +1026,7 @@ class _MessagesBlock extends StatelessWidget {
     required bool isNewest,
     required double bottomPadding,
   }) {
-    final row = TopicMessageRow(
+    final plain = TopicMessageRow(
       bottomPadding: bottomPadding,
       title: message.title,
       timestamp: message.timestamp,
@@ -928,6 +1036,22 @@ class _MessagesBlock extends StatelessWidget {
       shareLabel: LocaleKeys.topic_messages_share_label.tr(),
       onShare: (origin) => shareMessage(message, state.topicName, origin),
     );
+    final row = alarmId == null
+        ? plain
+        : Semantics(
+            selected: _isMarked(message),
+            child: AnimatedContainer(
+              duration: context.motion(AppDurations.base),
+              curve: AppCurves.easeOut,
+              decoration: BoxDecoration(
+                color: context.appColors.cobaltTint.withValues(
+                  alpha: _isMarked(message) ? 0.6 : 0,
+                ),
+                borderRadius: BorderRadius.circular(AppInboxSheet.rowRadius),
+              ),
+              child: plain,
+            ),
+          );
     if (!isNewest) return row;
     // The newest message flies to the messages screen when it is opened.
     return Hero(

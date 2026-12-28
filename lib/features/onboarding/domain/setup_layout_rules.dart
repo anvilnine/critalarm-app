@@ -94,6 +94,20 @@ bool setupPinsAnalyticsRow({
   required double viewportHeight,
 }) => textScale <= 1.3 && viewportHeight >= 600;
 
+/// Whether the hook-up step puts its words and its command side by side.
+///
+/// An unfolded foldable or a tablet on its side is wide and short: in one
+/// column the face, the command and the pinned block do not fit over each
+/// other there, and both sides stay empty. Large text needs the full width.
+bool hookUpIsSideBySide({
+  required double textScale,
+  required double width,
+  required double height,
+}) => textScale <= 1.3 && width >= 720 && height >= 600 && width > height;
+
+/// How wide the hook-up step gets with its two columns.
+const double hookUpSideBySideMaxWidth = 920;
+
 /// Whether the hook-up steps layout stacks its three chips, one under the
 /// other. At the default size and a little above they share one row; from
 /// 1.3 up each gets the full width, so a label never wraps inside a pill.

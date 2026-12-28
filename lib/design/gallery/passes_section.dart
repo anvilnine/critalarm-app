@@ -989,6 +989,14 @@ class _PassFramePreviewState extends State<PassFramePreview> {
       display: display,
       thumbnail: passDemoThumbnail(widget.pass),
       visibleHeight: index == kPassDemos.length - 1 ? null : layout.step,
+      covers: passCoversOver(
+        index,
+        tops: layout.tops,
+        heights: layout.heights,
+        cardWidth: layout.cardWidth,
+        poseOf: (_) => null,
+        isLastRound: false,
+      ),
       reduceMotion: widget.reduceMotion,
     );
     final frame = passFrameAt(widget.progress, origin, reverse: widget.reverse);

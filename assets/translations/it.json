@@ -780,8 +780,6 @@
     "meta_open": "Suona da {duration}.",
     "detail_empty_title": "Nessun incidente selezionato",
     "detail_empty_body": "Scegli un incidente per vederne i dettagli.",
-    "detail_started_label": "Iniziato",
-    "detail_ring_label": "Ha suonato per",
     "filter_title": "Filtra la cronologia",
     "filter_state_header": "Stato",
     "filter_state_all": "Tutti",

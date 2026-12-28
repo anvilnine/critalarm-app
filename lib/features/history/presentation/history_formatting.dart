@@ -1,6 +1,8 @@
+import 'package:critalarm/core/format/date_label.dart';
 import 'package:critalarm/core/format/number_format.dart';
 import 'package:critalarm/core/models/incident.dart';
 import 'package:critalarm/features/history/domain/entities/history_entry.dart';
+import 'package:critalarm/features/topics/domain/topic_alarm.dart';
 import 'package:critalarm/gen/locale_keys.g.dart';
 import 'package:easy_localization/easy_localization.dart';
 
@@ -48,6 +50,32 @@ String historyMetaText(HistoryEntry entry) {
   };
   return key.tr(namedArgs: {'duration': duration});
 }
+
+/// "Tuesday 9 September", or "Today, Tuesday 9 September" when [day] is
+/// today.
+String historyDayLabel(DateTime day) {
+  final now = DateTime.now();
+  final today = DateTime(now.year, now.month, now.day);
+  // intl already knows the weekday and month names for the active locale.
+  final formatted = DateLabel.weekdayDayMonth(day);
+
+  if (day == today) {
+    return LocaleKeys.history_day_today.tr(namedArgs: {'date': formatted});
+  }
+  return formatted;
+}
+
+/// The clock time an alarm started, as its row shows it.
+String historyTimeText(HistoryEntry entry) =>
+    DateFormat.Hm(currentFormatLocale()).format(entry.startedAt);
+
+/// [entry] as the topic page shows it when it is opened from History.
+TopicAlarm topicAlarmFor(HistoryEntry entry) => TopicAlarm(
+  incidentId: entry.id,
+  time: historyTimeText(entry),
+  day: historyDayLabel(entry.day),
+  line: historyMetaText(entry),
+);
 
 /// A ring time short enough for a big numeral: "11 s", "6 min" or
 /// "1 h 5 min". Seconds are dropped from a minute on.
