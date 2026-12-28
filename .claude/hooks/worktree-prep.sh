@@ -20,15 +20,18 @@
 # by side. Now a single detached runner preps the waiting worktrees in turn.
 # A queued worktree's .worktree-prep.log starts when its turn comes.
 #
-# Order: fresh worktrees first, in `git worktree list` order, then worktrees
-# whose last prep failed at their current HEAD. Each is tried at most once per
-# runner pass. A failed worktree gets a new runner of its own only after
-# PREP_RETRY_AFTER seconds (default 300), so a prep that always fails does not
-# run back to back, and a prep that failed because `git worktree add` was still
-# checking out is tried again. A new commit counts as fresh. The failure marker
-# is <worktree git dir>/worktree-prep-failed and holds the HEAD it failed at;
-# git deletes it with the worktree.
+# Which worktree next: fresh worktrees first, in `git worktree list` order,
+# then worktrees whose last prep failed at their current HEAD and failed more
+# than PREP_RETRY_AFTER seconds ago (default 300). The same rule picks inside a
+# pass, in the last look before the runner exits, and in the hook call, so a
+# prep that always fails does not run back to back, and a prep that failed
+# because `git worktree add` was still checking out is tried again. A new
+# commit counts as fresh. Deleting .worktree-ready asks for a new prep. The
+# failure marker is <worktree git dir>/worktree-prep-failed; it holds the HEAD
+# the prep failed at, and git deletes it with the worktree.
 #
+# Locks
+# -----
 # The runner lock is <git common dir>/worktree-prep-runner.lock, a directory
 # with one record named <runner PID>.<random> that holds the runner's start
 # time. A hook call that finds a live runner copies the files below, says once
@@ -40,25 +43,43 @@
 # tool/heavy_lock.sh: prep never waits behind a test run.
 #
 # <worktree>/.worktree-prep.lock still means that worktree is being prepped.
-# The runner writes an owner file in it: runner PID|runner start|prep process
-# group|prep start in epoch seconds. Each prep runs in its own process group.
-# A lock is stale when its runner is gone and no process of its prep group is
-# left. A lock with no owner file comes from an older copy of this hook, or
-# from a runner that died between mkdir and writing the owner; it is stale once
-# older than PREP_TIMEOUT. The runner removes stale locks and names them in the
-# hook message.
+# Its owner file reads: runner PID|runner start|leader PID|process group|
+# leader start|prep start in epoch seconds. The runner writes the first two.
+# Each prep runs in its own process group, and the group leader writes the
+# rest, by rename, before the prep starts; the runner waits for it. So a runner
+# that dies at any point leaves no prep, or a prep with a full record.
 #
-# Time limit: a prep that runs longer than PREP_TIMEOUT seconds (default 1800)
-# has its process group stopped (TERM, then KILL after 10 s) and is marked
-# failed, and the runner moves on. A group left by a dead runner is stopped
-# the same way once it passes PREP_TIMEOUT.
+# A lock whose runner is gone is stale when its leader is gone too, or when
+# the leader fields are still empty after 10 s. While a dead runner's leader is
+# alive, no runner starts any prep, so there is still one prep at a time. A
+# lock with no owner file comes from an older copy of this hook, or from a
+# runner that died between mkdir and writing owner; it is stale once older than
+# PREP_TIMEOUT. The runner removes stale locks and the hook names them.
 #
-# Stop a stuck prep by hand: read <worktree>/.worktree-prep.lock/owner, check
-# that `ps -o lstart= -p <runner PID>` prints the runner start it holds, then
-# `kill <runner PID>`. On TERM the runner stops the prep group and frees both
-# locks. If the runner is already gone, check `ps -axo pid,pgid,command | awk
-# -v g=<prep group> '$2==g'` lists only the prep's processes, then
-# `kill -s TERM -- -<prep group>`.
+# Signals
+# -------
+# A process group is signalled only while its recorded leader is alive with
+# the recorded PID and the recorded `ps -o lstart=`. If the leader is gone or
+# does not match, nothing is signalled and the group counts as gone, because
+# its group ID may belong to some other process by now. A group with no record
+# is never signalled.
+#
+# Time limit: a prep past PREP_TIMEOUT seconds (default 1800) gets TERM to its
+# group, then KILL after 10 s while the leader still matches. It is marked
+# failed and the runner moves on. A dead runner's group is stopped the same way
+# once PREP_TIMEOUT has passed since its recorded start.
+#
+# Stop a stuck prep by hand: `kill <runner PID>`, after checking that
+# `ps -o lstart= -p <runner PID>` prints the runner start in
+# <worktree>/.worktree-prep.lock/owner. On TERM the runner stops the prep group
+# under the same check and frees both locks. If the runner is gone, check that
+# `ps -o lstart= -p <leader PID>` prints the leader start in owner, then
+# `kill -s TERM -- -<process group>`.
+#
+# The runner and each prep run from a copy of this file under the git common
+# dir, worktree-prep-run.<runner PID>.sh, so editing or removing the worktree
+# the hook was called from does not touch a running queue. The runner deletes
+# its copy when it exits, and removes copies of runners that are gone.
 set -u
 # Split $(worktrees) on newlines only, so a path with spaces stays one item.
 IFS='
@@ -91,6 +112,11 @@ stale() {
   esac
 }
 
+# The recorded leader is alive with the recorded PID and start time.
+leader_matches() {
+  [ -n "$1" ] && [ -n "$2" ] && [ "$(start_time "$1")" = "$2" ]
+}
+
 # Seconds since a file or directory last changed. GNU stat first: BSD stat
 # rejects -c, while GNU stat accepts -f with another meaning.
 age_of() {
@@ -102,8 +128,8 @@ older_than() {
   a=$(age_of "$1") && [ "$a" -gt "$2" ]
 }
 
-group_alive() {
-  [ -n "$1" ] && ps -axo pgid= 2>/dev/null | awk -v g="$1" '$1 == g { f = 1 } END { exit !f }'
+ctime_of() {
+  stat -c %Z "$1" 2>/dev/null || stat -f %c "$1" 2>/dev/null
 }
 
 # Every worktree this repo's tooling owns, i.e. under <main>/worktrees/, one per
@@ -117,7 +143,7 @@ worktrees() {
 }
 
 admin_dir() {
-  sed -n 's/^gitdir: //p' "$1/.git" 2>/dev/null
+  git -C "$1" rev-parse --absolute-git-dir 2>/dev/null
 }
 
 head_of() {
@@ -126,62 +152,110 @@ head_of() {
 
 # True when the last prep of this worktree failed at its current HEAD.
 failed_here() {
-  f="$(admin_dir "$1")/worktree-prep-failed"
-  [ -f "$f" ] && [ "$(cat "$f" 2>/dev/null)" = "$(head_of "$1")" ]
+  failed_file="$(admin_dir "$1")/worktree-prep-failed"
+  [ -f "$failed_file" ] && [ "$(cat "$failed_file" 2>/dev/null)" = "$(head_of "$1")" ]
 }
 
-# What a runner pass remembers about a worktree: its path, HEAD and the inode
-# of its git dir, so a worktree removed and added again at the same path is new.
+mark_failed() {
+  head_of "$1" > "$(admin_dir "$1")/worktree-prep-failed" 2>/dev/null
+}
+
+# What a runner remembers about a worktree: path, HEAD, the inode of its git
+# dir and the change time of its .git file, so a worktree removed and added
+# again at the same path is new.
 key_of() {
+  a=$(admin_dir "$1")
   # shellcheck disable=SC2012 # one path, only its inode is read
-  inode=$(ls -di "$(admin_dir "$1")" 2>/dev/null | awk '{print $1}')
-  echo "$1|$(head_of "$1")|$inode"
+  inode=$(ls -di "$a" 2>/dev/null | awk '{print $1}')
+  echo "$1|$(head_of "$1")|$inode|$(ctime_of "$1/.git")"
 }
 
-# Return 0 when a worktree lock can be removed, 2 when it can be removed once
-# its prep group is stopped, 1 when it is live or absent.
+read_owner() {
+  opid="" ostart="" olead="" ogroup="" olstart="" oepoch=""
+  [ -f "$1/.worktree-prep.lock/owner" ] || return 1
+  IFS='|' read -r opid ostart olead ogroup olstart oepoch < "$1/.worktree-prep.lock/owner" 2>/dev/null
+  return 0
+}
+
+# Send a signal to a prep, only while its leader still matches the record.
+signal_prep() {
+  leader_matches "$2" "$4" || return 1
+  if [ -n "$3" ] && [ "$3" = "$2" ]; then
+    kill -s "$1" -- "-$3" 2>/dev/null
+  else
+    kill -s "$1" "$2" 2>/dev/null
+  fi
+  return 0
+}
+
+# Stop a prep: TERM, then KILL after 10 s, each only while the leader matches.
+stop_prep() {
+  signal_prep TERM "$1" "$2" "$3" || return 0
+  n=0
+  while leader_matches "$1" "$3" && [ "$n" -lt 10 ]; do sleep 1; n=$((n + 1)); done
+  signal_prep KILL "$1" "$2" "$3" || :
+}
+
+# State of a worktree lock:
+#   0 stale, remove it
+#   1 live, absent, or a runner that may still publish its leader
+#   2 a dead runner's prep, leader verified, past PREP_TIMEOUT: stop it
+#   3 a dead runner's prep, leader verified, still within PREP_TIMEOUT
 worktree_lock_state() {
   d="$1/.worktree-prep.lock"
   [ -d "$d" ] || return 1
-  if [ ! -f "$d/owner" ]; then
+  if ! read_owner "$1"; then
     older_than "$d" "$PREP_TIMEOUT" && return 0
     return 1
   fi
-  IFS='|' read -r opid ostart ogroup oepoch < "$d/owner" 2>/dev/null || return 1
+  case $opid in ''|*[!0-9]*) older_than "$d" "$PREP_TIMEOUT" && return 0; return 1 ;; esac
   [ "$opid" = "$$" ] && return 1
-  case $opid in ''|*[!0-9]*) return 1 ;; esac
   stale "$opid" "$ostart" || return 1
-  group_alive "$ogroup" || return 0
-  case $oepoch in ''|*[!0-9]*) return 1 ;; esac
-  [ $(( $(date +%s) - oepoch )) -gt "$PREP_TIMEOUT" ] && return 2
-  return 1
-}
-
-# Stop a prep: its whole process group when it has one, else its PID.
-stop_prep() {
-  if [ -n "$2" ]; then
-    kill -s TERM -- "-$2" 2>/dev/null
-    n=0
-    while group_alive "$2" && [ "$n" -lt 10 ]; do sleep 1; n=$((n + 1)); done
-    group_alive "$2" && kill -s KILL -- "-$2" 2>/dev/null
-  elif [ -n "$1" ]; then
-    kill -s TERM "$1" 2>/dev/null
+  if [ -z "$olead" ]; then
+    older_than "$d/owner" 10 && return 0
+    return 1
   fi
+  leader_matches "$olead" "$olstart" || return 0
+  case $oepoch in ''|*[!0-9]*) return 3 ;; esac
+  [ $(( $(date +%s) - oepoch )) -gt "$PREP_TIMEOUT" ] && return 2
+  return 3
 }
 
-# Runner only, while it holds the runner lock. Return 0 if the lock is gone.
+remove_worktree_lock() {
+  rm -f "$1/.worktree-prep.lock/owner" "$1/.worktree-prep.lock"/owner.tmp* 2>/dev/null
+  rmdir "$1/.worktree-prep.lock" 2>/dev/null
+}
+
+# Runner only. Remove a stale worktree lock, stopping a verified dead runner's
+# prep that is past PREP_TIMEOUT first. Return 0 if the lock is gone.
 reclaim_worktree_lock() {
-  d="$1/.worktree-prep.lock"
-  [ -d "$d" ] || return 0
+  [ -d "$1/.worktree-prep.lock" ] || return 0
   state=0
   worktree_lock_state "$1" || state=$?
   case $state in
-    1) return 1 ;;
-    2) stop_prep "" "$ogroup"
-       echo "stopped prep group $ogroup left by runner $opid after ${PREP_TIMEOUT}s" >> "$1/.worktree-prep.log" ;;
+    1|3) return 1 ;;
+    2) stop_prep "$olead" "$ogroup" "$olstart"
+       echo "prep of dead runner $opid stopped after ${PREP_TIMEOUT}s (PREP_TIMEOUT)" >> "$1/.worktree-prep.log"
+       mark_failed "$1" ;;
   esac
-  rm -f "$d/owner" "$d/owner.tmp" 2>/dev/null
-  rmdir "$d" 2>/dev/null
+  remove_worktree_lock "$1"
+}
+
+# Runner only. Stop dead runners' preps that are past PREP_TIMEOUT. Return 0
+# while a dead runner's verified prep is still within its time, which means no
+# new prep may start.
+orphan_running() {
+  blocked=1
+  for wt in $(worktrees); do
+    [ -d "$wt/.worktree-prep.lock" ] || continue
+    state=0
+    worktree_lock_state "$wt" || state=$?
+    case $state in
+      2) reclaim_worktree_lock "$wt" ;;
+      3) blocked=0 ;;
+    esac
+  done
+  return "$blocked"
 }
 
 # Remove the runner lock if its holder is gone. Return 1 while a live runner,
@@ -269,8 +343,7 @@ copy_local_files() {
   fi
 }
 
-# The prep itself, run by `sh <this file> --prep-one <worktree>` in its own
-# process group.
+# The prep itself.
 prep_one() {
   cd "$1" || return 1
   {
@@ -292,9 +365,25 @@ prep_one() {
   } >> .worktree-prep.log 2>> .worktree-prep.err
 }
 
-# Start "$@" in the background in a new process group. Sets prep_pid, and
-# prep_group when the group was made, so stop_prep never signals the group of
-# the runner or of whatever started it.
+# `--prep-one <worktree> <runner PID>`, run as the leader of a new process
+# group. Publish leader PID, group and start time, then prep.
+lead_prep() {
+  wt=$1
+  d="$wt/.worktree-prep.lock"
+  read_owner "$wt" && [ "$opid" = "$2" ] || exit 1
+  group=$(ps -o pgid= -p "$$" 2>/dev/null | tr -d ' ')
+  [ "$group" = "$$" ] || group=""
+  printf '%s|%s|%s|%s|%s|%s\n' "$opid" "$ostart" "$$" "$group" "$(start_time "$$")" "$(date +%s)" \
+    > "$d/owner.tmp.$$" 2>/dev/null && mv -f "$d/owner.tmp.$$" "$d/owner" || exit 1
+  # A trapped signal is reset in children, so the prep commands still get it,
+  # while the leader stays until its running command ends. That keeps the
+  # group checkable for the KILL that may follow.
+  trap 'exit 143' TERM INT
+  prep_one "$wt"
+  exit $?
+}
+
+# Start "$@" in the background as the leader of a new process group.
 start_in_group() {
   if command -v setsid > /dev/null 2>&1; then
     setsid "$@" < /dev/null &
@@ -304,119 +393,154 @@ start_in_group() {
     "$@" < /dev/null &
   fi
   prep_pid=$!
-  prep_group=""
-  n=0
-  while [ "$n" -lt 20 ]; do
-    g=$(ps -o pgid= -p "$prep_pid" 2>/dev/null | tr -d ' ')
-    [ "$g" = "$prep_pid" ] && prep_group=$g && return 0
-    [ -z "$g" ] && return 0
-    sleep 0.1 2>/dev/null || sleep 1
-    n=$((n + 1))
-  done
-}
-
-write_owner() {
-  printf '%s|%s|%s|%s\n' "$$" "$me" "$2" "$3" > "$1/.worktree-prep.lock/owner.tmp" &&
-    mv -f "$1/.worktree-prep.lock/owner.tmp" "$1/.worktree-prep.lock/owner"
 }
 
 prep_worktree() {
   wt=$1
   mkdir "$wt/.worktree-prep.lock" 2>/dev/null || return 0
+  lead="" lgroup="" lstart=""
   current_wt=$wt
-  prep_pid=""
-  prep_group=""
-  write_owner "$wt" "" ""
+  printf '%s|%s||||\n' "$$" "$me" > "$wt/.worktree-prep.lock/owner.tmp" &&
+    mv -f "$wt/.worktree-prep.lock/owner.tmp" "$wt/.worktree-prep.lock/owner"
   rm -f "$(admin_dir "$wt")/worktree-prep-announced" 2>/dev/null
   copy_local_files "$wt"
-  start_in_group sh "$self" --prep-one "$wt"
-  write_owner "$wt" "$prep_group" "$(date +%s)"
-  waited=0
-  timed_out=0
-  while kill -0 "$prep_pid" 2>/dev/null; do
-    if [ "$waited" -ge "$PREP_TIMEOUT" ]; then
-      timed_out=1
-      stop_prep "$prep_pid" "$prep_group"
+  start_in_group sh "$script" --prep-one "$wt" "$$"
+  # Wait for the leader's record, up to 10 s.
+  n=0
+  while [ "$n" -lt 100 ]; do
+    if read_owner "$wt" && [ "$olead" = "$prep_pid" ]; then
+      lead=$olead lgroup=$ogroup lstart=$olstart
       break
     fi
-    sleep 1
-    waited=$((waited + 1))
+    kill -0 "$prep_pid" 2>/dev/null || break
+    sleep 0.1 2>/dev/null || sleep 1
+    n=$((n + 1))
   done
-  wait "$prep_pid" 2>/dev/null
+  waited=0
+  timed_out=0
+  if [ -n "$lead" ]; then
+    while leader_matches "$lead" "$lstart"; do
+      if [ "$waited" -ge "$PREP_TIMEOUT" ]; then
+        timed_out=1
+        stop_prep "$lead" "$lgroup" "$lstart"
+        break
+      fi
+      sleep 1
+      waited=$((waited + 1))
+    done
+    wait "$prep_pid" 2>/dev/null
+  elif kill -0 "$prep_pid" 2>/dev/null; then
+    echo "prep leader $prep_pid published no record; left alone" >> "$wt/.worktree-prep.log"
+  else
+    wait "$prep_pid" 2>/dev/null
+  fi
   if [ "$timed_out" = 1 ]; then
     echo "prep stopped after ${PREP_TIMEOUT}s (PREP_TIMEOUT)" >> "$wt/.worktree-prep.log"
   fi
   if [ -f "$wt/.worktree-ready" ]; then
     rm -f "$(admin_dir "$wt")/worktree-prep-failed" 2>/dev/null
   else
-    head_of "$wt" > "$(admin_dir "$wt")/worktree-prep-failed" 2>/dev/null
+    mark_failed "$wt"
   fi
-  finish_worktree
-}
-
-finish_worktree() {
-  [ -n "${current_wt:-}" ] || return 0
-  rm -f "$current_wt/.worktree-prep.lock/owner" "$current_wt/.worktree-prep.lock/owner.tmp" 2>/dev/null
-  rmdir "$current_wt/.worktree-prep.lock" 2>/dev/null
+  remove_worktree_lock "$wt"
   current_wt=""
 }
 
+cleanup_runner() {
+  [ -n "${script:-}" ] && rm -f "$script" 2>/dev/null
+}
+
 # shellcheck disable=SC2329 # called through trap
-# On TERM or INT, stop the running prep group and free both locks.
+# On TERM or INT, stop the running prep under the leader check and free both
+# locks.
 on_signal() {
   if [ -n "${current_wt:-}" ]; then
-    stop_prep "$prep_pid" "$prep_group"
+    stop_prep "$lead" "$lgroup" "$lstart"
     echo "prep stopped: runner $$ was signalled" >> "$current_wt/.worktree-prep.log"
-    finish_worktree
+    remove_worktree_lock "$current_wt"
   fi
   release_runner_lock
+  cleanup_runner
   exit 143
 }
 
-# A worktree a runner may take now: not ready, not live-locked, and not tried
-# in this pass. Sets kind to fresh or failed.
+# A worktree a runner may take now: not ready, its lock absent or stale, fresh
+# or a failed one due for a retry, and tried fewer than 3 times by this runner.
+# Sets kind to fresh or failed.
 takeable() {
   [ -f "$1/.worktree-ready" ] && return 1
-  case "$tried" in *" $(key_of "$1") "*) return 1 ;; esac
   if [ -d "$1/.worktree-prep.lock" ]; then
     worktree_lock_state "$1" || [ "$?" = 2 ] || return 1
   fi
-  if failed_here "$1"; then kind=failed; else kind=fresh; fi
+  if failed_here "$1"; then
+    older_than "$failed_file" "$PREP_RETRY_AFTER" || return 1
+    kind=failed
+  else
+    kind=fresh
+  fi
+  k=$(key_of "$1")
+  [ "$(printf '%s\n' "$tried" | grep -c -F -x -e "$k")" -lt 3 ]
 }
 
-# Pick the next worktree into $next: fresh ones first, then failed ones.
+# Pick the next worktree into $next: fresh ones first, then due retries.
 pick_next() {
   next=""
   for want in fresh failed; do
     for wt in $(worktrees); do
       takeable "$wt" || continue
       [ "$kind" = "$want" ] || continue
-      k=$(key_of "$wt")
-      tried="$tried$k "
+      tried="$tried
+$k"
       if reclaim_worktree_lock "$wt"; then next=$wt; return 0; fi
     done
   done
 }
 
-# The detached part. Each pass preps every takeable worktree once. Then it
-# lets go of the lock and looks once more for fresh work, so a worktree a hook
-# call skipped while we held the lock is never left behind.
+any_takeable() {
+  for wt in $(worktrees); do
+    takeable "$wt" && return 0
+  done
+  return 1
+}
+
+# The detached part. Preps takeable worktrees one by one. Then it lets go of
+# the lock and looks once more with the same rule, so a worktree a hook call
+# skipped while we held the lock is never left behind.
 run_queue() {
-  acquire_runner_lock || exit 0
+  # Run from a copy named after this runner, and remove copies of runners
+  # that are gone.
+  for f in "$common"/worktree-prep-run.*.sh; do
+    [ -f "$f" ] || continue
+    p=${f##*/worktree-prep-run.}
+    p=${p%.sh}
+    case $p in ''|*[!0-9]*) continue ;; esac
+    kill -0 "$p" 2>/dev/null || rm -f "$f"
+  done
+  find "$common" -maxdepth 1 -name 'worktree-prep-new.*' -mmin +60 -exec rm -f {} + 2>/dev/null
+  script="$common/worktree-prep-run.$$.sh"
+  case "$self" in
+    "$common"/worktree-prep-new.*) mv -f "$self" "$script" || script="" ;;
+    *) cp "$self" "$script" || script="" ;;
+  esac
+  [ -n "$script" ] || exit 1
+
+  acquire_runner_lock || { cleanup_runner; exit 0; }
   trap on_signal TERM INT
+  tried=""
   while :; do
-    tried=" "
     while :; do
+      if orphan_running; then
+        any_takeable || break
+        sleep 5
+        continue
+      fi
       pick_next
       [ -n "$next" ] || break
       prep_worktree "$next"
     done
     release_runner_lock
-    more=""
-    for wt in $(worktrees); do
-      takeable "$wt" && [ "$kind" = fresh ] && more=1 && break
-    done
-    [ -n "$more" ] && acquire_runner_lock && continue
+    if any_takeable && acquire_runner_lock; then continue; fi
+    cleanup_runner
     exit 0
   done
 }
@@ -424,8 +548,7 @@ run_queue() {
 case "$0" in /*) self=$0 ;; *) self="$(pwd)/$0" ;; esac
 
 if [ "${1:-}" = "--prep-one" ]; then
-  prep_one "$2"
-  exit $?
+  lead_prep "$2" "$3"
 fi
 
 if [ "${1:-}" = "--run-queue" ]; then
@@ -440,12 +563,13 @@ for wt in $(worktrees); do
   # Marker means finished.
   [ -f "$wt/.worktree-ready" ] && continue
   if [ -d "$wt/.worktree-prep.lock" ]; then
-    # Lock means a prep is running, unless its owner is gone.
-    worktree_lock_state "$wt" || [ "$?" = 2 ] || continue
+    # Lock means a prep is running, unless it is stale or past its time.
+    state=0
+    worktree_lock_state "$wt" || state=$?
+    case $state in 0|2) ;; *) continue ;; esac
     reclaims="$reclaims $(basename "$wt")"
   elif failed_here "$wt"; then
-    f="$(admin_dir "$wt")/worktree-prep-failed"
-    older_than "$f" "$PREP_RETRY_AFTER" || continue
+    older_than "$failed_file" "$PREP_RETRY_AFTER" || continue
   fi
   copy_local_files "$wt"
   waiting="$waiting
@@ -458,6 +582,11 @@ announce() {
   out=""
   for wt in $waiting; do
     [ -n "$wt" ] || continue
+    # A runner may have taken it since the scan above.
+    case " $reclaims " in
+      *" $(basename "$wt") "*) ;;
+      *) [ -d "$wt/.worktree-prep.lock" ] && continue ;;
+    esac
     a="$(admin_dir "$wt")/worktree-prep-announced"
     [ -f "$a" ] && continue
     : > "$a" 2>/dev/null
@@ -467,7 +596,8 @@ announce() {
 }
 
 if reclaim_runner_lock; then
-  nohup sh "$self" --run-queue < /dev/null > /dev/null 2> /dev/null &
+  copy=$(mktemp "$common/worktree-prep-new.XXXXXXXXXX" 2>/dev/null) && cp "$self" "$copy" || copy=$self
+  nohup sh "$copy" --run-queue < /dev/null > /dev/null 2> /dev/null &
   names=$(announce)
   [ -n "$names$reclaims" ] || exit 0
   msg=""
