@@ -1592,6 +1592,11 @@
     "failed": "ストアで処理が完了しませんでした。再試行してください。",
     "store_not_ready": "ストアの準備がまだできていません。後で再試行してください。",
     "nothing_to_restore": "このアカウントに復元できるものはありません。",
+    "restore_play_retry": "購入を復元できませんでした。購入時の Google Play アカウントでもう一度お試しください。",
+    "restore_play_empty": "購入が見つかりません。購入時と同じ Google Play アカウントか確認してください。",
+    "restore_same_sign_in": "以前 Crit Alarm にサインインした場合は、そのアカウントも必要になることがあります。",
+    "purchase_sign_in_title": "今すぐサインインしますか？",
+    "purchase_sign_in_body": "今サインインしておくと、Crit Alarm の再インストール後に購入履歴を見つけやすくなります。",
     "done_hosted": "Crit Alarm Cloudが有効になりました。",
     "done_pro": "Proが有効になりました。",
     "benefits": {

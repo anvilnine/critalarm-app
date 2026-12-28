@@ -21,6 +21,7 @@ import 'package:critalarm/features/paywall/presentation/layouts/doors_paywall_la
 import 'package:critalarm/features/paywall/presentation/layouts/hero_paywall_layout.dart';
 import 'package:critalarm/features/paywall/presentation/layouts/kit/demo_paywall_buy_cubit.dart';
 import 'package:critalarm/features/paywall/presentation/layouts/kit/hosted_paywall_buy_cubit.dart';
+import 'package:critalarm/features/paywall/presentation/layouts/kit/paywall_account_help.dart';
 import 'package:critalarm/features/paywall/presentation/layouts/kit/paywall_buy_cubit.dart';
 import 'package:critalarm/features/paywall/presentation/layouts/kit/paywall_intro.dart';
 import 'package:critalarm/features/paywall/presentation/layouts/kit/paywall_intro_registry.dart';
@@ -287,7 +288,18 @@ class PaywallLayoutScreen extends StatelessWidget {
   /// Where the one button after a purchase goes: where the purchase went
   /// before there was a step. Hosted starts the app over at home, telling
   /// every screen the plan changed. Pro closes the paywall.
-  void _afterThanks(BuildContext context) {
+  Future<void> _afterThanks(BuildContext context) async {
+    if (previewsPurchaseSignIn && source != PaywallSource.onboardingOffer) {
+      final open = await previewPurchaseSignIn(
+        context,
+        context.read<PaywallBuyCubit>(),
+      );
+      if (!context.mounted || ModalRoute.isCurrentOf(context) != true) return;
+      if (open) {
+        await context.push<void>('/settings/account');
+        if (!context.mounted || ModalRoute.isCurrentOf(context) != true) return;
+      }
+    }
     if (ask == PaywallAsk.stay) {
       appPlanChanges.bump();
       appAccountIdentityChanges.bump();
@@ -358,7 +370,7 @@ class PaywallLayoutScreen extends StatelessWidget {
                 intro: intro,
                 thanks: thanks,
                 outro: outro,
-                onThanksDone: () => _afterThanks(context),
+                onThanksDone: () => unawaited(_afterThanks(context)),
               );
               // The sad opening was shown for this end date: open at rest.
               return leaving?.atRest ?? false

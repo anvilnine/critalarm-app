@@ -1592,6 +1592,11 @@
     "failed": "Lo store non ha completato l’operazione. Riprova.",
     "store_not_ready": "Lo store non è ancora pronto. Riprova più tardi.",
     "nothing_to_restore": "Nessun acquisto da ripristinare per questo account.",
+    "restore_play_retry": "Ripristino non riuscito. Riprova con l’account Google Play usato per il pagamento.",
+    "restore_play_empty": "Nessun acquisto trovato. Verifica di usare l’account Google Play con cui hai pagato.",
+    "restore_same_sign_in": "Se hai già effettuato l’accesso a Crit Alarm, potrebbe servirti anche quell’account.",
+    "purchase_sign_in_title": "Vuoi accedere ora?",
+    "purchase_sign_in_body": "Accedere può aiutarti a ritrovare il tuo acquisto se reinstalli Crit Alarm.",
     "done_hosted": "Crit Alarm Cloud è attivo.",
     "done_pro": "Pro è attivo.",
     "benefits": {

@@ -1592,6 +1592,11 @@
     "failed": "De store heeft het niet afgerond. Probeer het opnieuw.",
     "store_not_ready": "De store is nog niet klaar. Probeer het later opnieuw.",
     "nothing_to_restore": "Niets te herstellen voor dit account.",
+    "restore_play_retry": "Herstellen mislukt. Probeer het opnieuw met het Google Play-account waarmee je hebt betaald.",
+    "restore_play_empty": "Geen aankoop gevonden. Controleer of je het Google Play-account gebruikt waarmee je hebt betaald.",
+    "restore_same_sign_in": "Was je ingelogd bij Crit Alarm? Dan heb je dat account misschien ook nodig.",
+    "purchase_sign_in_title": "Nu inloggen?",
+    "purchase_sign_in_body": "Inloggen kan je helpen je aankoop terug te vinden als je Crit Alarm opnieuw installeert.",
     "done_hosted": "Crit Alarm Cloud staat aan.",
     "done_pro": "Pro staat aan.",
     "benefits": {

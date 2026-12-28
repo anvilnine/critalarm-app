@@ -1626,6 +1626,11 @@
     "failed": "Transakcja w sklepie nie została ukończona. Spróbuj ponownie.",
     "store_not_ready": "Sklep nie jest jeszcze gotowy. Spróbuj ponownie później.",
     "nothing_to_restore": "Brak zakupów do przywrócenia na tym koncie.",
+    "restore_play_retry": "Nie udało się przywrócić zakupów. Spróbuj ponownie na koncie Google Play użytym do płatności.",
+    "restore_play_empty": "Nie znaleziono zakupu. Sprawdź, czy używasz tego samego konta Google Play co przy zakupie.",
+    "restore_same_sign_in": "Jeśli wcześniej używano konta Crit Alarm, ono też może być potrzebne.",
+    "purchase_sign_in_title": "Zalogować się teraz?",
+    "purchase_sign_in_body": "Logowanie może pomóc w odnalezieniu zakupu po ponownej instalacji Crit Alarm.",
     "done_hosted": "Pakiet Crit Alarm Cloud jest aktywny.",
     "done_pro": "Pakiet Pro jest aktywny.",
     "benefits": {

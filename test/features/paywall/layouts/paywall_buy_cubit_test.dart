@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:critalarm/core/failures/failure.dart';
 import 'package:critalarm/core/models/account_pack.dart';
+import 'package:critalarm/core/platform/platform_capabilities.dart';
+import 'package:critalarm/core/platform/store_kind.dart';
 import 'package:critalarm/core/result/result.dart';
 import 'package:critalarm/core/store/play_apple/revenuecat_billing.dart';
 import 'package:critalarm/core/store/services/store_billing.dart';
@@ -19,6 +21,7 @@ import 'package:critalarm/features/paywall/domain/usecases/restore_purchases_use
 import 'package:critalarm/features/paywall/presentation/layouts/kit/demo_paywall_buy_cubit.dart';
 import 'package:critalarm/features/paywall/presentation/layouts/kit/held_plan_store.dart';
 import 'package:critalarm/features/paywall/presentation/layouts/kit/hosted_paywall_buy_cubit.dart';
+import 'package:critalarm/features/paywall/presentation/layouts/kit/paywall_account_help.dart';
 import 'package:critalarm/features/paywall/presentation/layouts/kit/paywall_buy_cubit.dart';
 import 'package:critalarm/features/paywall/presentation/layouts/kit/paywall_buy_rules.dart';
 import 'package:critalarm/features/paywall/presentation/layouts/kit/paywall_thanks_rules.dart';
@@ -28,6 +31,7 @@ import 'package:critalarm/features/pro_pack/domain/pro_pack_override.dart';
 import 'package:critalarm/features/pro_pack/domain/pro_pack_shop.dart';
 import 'package:critalarm/gen/locale_keys.g.dart';
 import 'package:easy_localization/easy_localization.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:purchases_flutter/purchases_flutter.dart';
 
@@ -266,6 +270,79 @@ StoreCatalogEntry _yearlyWith(StoreIntroOffer? trial) => StoreCatalogEntry(
 );
 
 void main() {
+  group('Google Play restore help', () {
+    const android = PlatformCapabilities(
+      platform: TargetPlatform.android,
+      isWeb: false,
+    );
+    const ready = PaywallBuyState(
+      product: PaywallProduct.hosted,
+      status: PaywallBuyStatus.ready,
+    );
+    final empty = afterConfirmStep(
+      ready,
+      PaywallConfirmStep.nothingToRestore,
+      pausedKey: LocaleKeys.paywall_kit_paused,
+    );
+    PlayRestoreHelp? help(
+      PaywallBuyState state, {
+      PaywallBuyAction action = PaywallBuyAction.restore,
+      PlatformCapabilities platform = android,
+      StoreKind store = StoreKind.play,
+    }) => playRestoreHelp(
+      state,
+      action: action,
+      platform: platform,
+      store: store,
+    );
+
+    test('a failed check never says the store found no purchase', () {
+      for (final state in [
+        ready,
+        const PaywallBuyState(product: PaywallProduct.pro),
+      ]) {
+        final failed = afterStore(state, PaywallStoreResult.problem);
+        expect(help(failed), PlayRestoreHelp.tryAgain);
+        expect(help(failed, action: PaywallBuyAction.purchase), isNull);
+      }
+      expect(help(empty), PlayRestoreHelp.noPurchase);
+    });
+
+    test(
+      'a pending payment, cancellation or active plan gets no account advice',
+      () {
+        for (final state in [
+          afterStore(ready, PaywallStoreResult.pending),
+          afterStore(ready, PaywallStoreResult.cancelled),
+          afterStore(ready, PaywallStoreResult.done),
+          ready.copyWith(status: PaywallBuyStatus.done),
+          empty.copyWith(keepsPlan: true, messageKey: empty.messageKey),
+        ]) {
+          expect(help(state), isNull);
+        }
+      },
+    );
+
+    test('only the native Play flow names a Google Play account', () {
+      for (final store in [
+        StoreKind.galaxy,
+        StoreKind.huawei,
+        StoreKind.apple,
+      ]) {
+        expect(help(empty, store: store), isNull);
+      }
+      for (final platform in [
+        const PlatformCapabilities(
+          platform: TargetPlatform.android,
+          isWeb: true,
+        ),
+        const PlatformCapabilities(platform: TargetPlatform.iOS, isWeb: false),
+      ]) {
+        expect(help(empty, platform: platform), isNull);
+      }
+    });
+  });
+
   group('the trial the store offers', () {
     test('is counted in days only from whole days or weeks', () {
       expect(freeTrialDays(_trialOf('P14D')), 14);

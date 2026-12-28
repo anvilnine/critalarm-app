@@ -1609,6 +1609,11 @@
     "failed": "Obchod nákup nedokončil. Zkus to znovu.",
     "store_not_ready": "Obchod zatím není připravený. Zkus to později.",
     "nothing_to_restore": "Na tomto účtu není co obnovit.",
+    "restore_play_retry": "Obnovení se nezdařilo. Zkus to znovu s účtem Google Play, ze kterého nákup proběhl.",
+    "restore_play_empty": "Nákup se nenašel. Zkontroluj, jestli používáš stejný účet Google Play jako při nákupu.",
+    "restore_same_sign_in": "Pokud ses do Crit Alarm dřív přihlásil, možná budeš potřebovat i původní účet.",
+    "purchase_sign_in_title": "Chceš se přihlásit?",
+    "purchase_sign_in_body": "Přihlášení ti může pomoct najít nákup po nové instalaci Crit Alarm.",
     "done_hosted": "Crit Alarm Cloud je aktivní.",
     "done_pro": "Pro je aktivní.",
     "benefits": {

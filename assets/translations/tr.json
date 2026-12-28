@@ -1592,6 +1592,11 @@
     "failed": "Mağaza işlemi tamamlayamadı. Tekrar dene.",
     "store_not_ready": "Mağaza henüz hazır değil. Daha sonra tekrar dene.",
     "nothing_to_restore": "Bu hesapta geri yüklenecek bir satın alma bulunamadı.",
+    "restore_play_retry": "Satın alma geri yüklenemedi. Ödeme yaptığın Google Play hesabıyla tekrar dene.",
+    "restore_play_empty": "Satın alma bulunamadı. Ödeme yaptığın Google Play hesabını kullandığından emin ol.",
+    "restore_same_sign_in": "Daha önce Crit Alarm’a giriş yaptıysan o hesap da gerekebilir.",
+    "purchase_sign_in_title": "Şimdi giriş yapmak ister misin?",
+    "purchase_sign_in_body": "Şimdi giriş yapmak, Crit Alarm’ı yeniden yüklediğinde satın alma işlemini bulmana yardımcı olabilir.",
     "done_hosted": "Crit Alarm Cloud artık aktif.",
     "done_pro": "Pro artık aktif.",
     "benefits": {

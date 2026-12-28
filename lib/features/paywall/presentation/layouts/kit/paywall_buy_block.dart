@@ -7,6 +7,7 @@ import 'package:critalarm/core/ui_sound/paywall_cues.dart';
 import 'package:critalarm/design/design.dart';
 import 'package:critalarm/features/paywall/domain/entities/paywall_product.dart';
 import 'package:critalarm/features/paywall/domain/entities/store_account_label.dart';
+import 'package:critalarm/features/paywall/presentation/layouts/kit/paywall_account_help.dart';
 import 'package:critalarm/features/paywall/presentation/layouts/kit/paywall_buy_cubit.dart';
 import 'package:critalarm/features/paywall/presentation/layouts/kit/paywall_buy_rules.dart';
 import 'package:critalarm/features/paywall/presentation/layouts/kit/paywall_layout_scope.dart';
@@ -112,7 +113,19 @@ class PaywallBuyBlock extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return _BuyCues(
-      child: BlocBuilder<PaywallBuyCubit, PaywallBuyState>(
+      child: BlocConsumer<PaywallBuyCubit, PaywallBuyState>(
+        listenWhen: (before, after) =>
+            after.messageKey != null && before.messageKey != after.messageKey,
+        listener: (context, state) {
+          if (PaywallMuted.of(context)) return;
+          unawaited(
+            showPlayRestoreHelp(
+              context,
+              state,
+              action: context.read<PaywallBuyCubit>().lastAction,
+            ),
+          );
+        },
         builder: (context, held) {
           // With a step of its own after the purchase, the block keeps
           // the look it had while confirming: that step grows out of the
@@ -174,7 +187,10 @@ class PaywallBuyBlock extends StatelessWidget {
                     // A message floats over the bottom of the layout and
                     // takes no room, so a failed purchase never squeezes
                     // what is above.
-                    if (state.messageKey case final key?)
+                    if (state.messageKey case final key?
+                        when context.read<PaywallBuyCubit>().lastAction !=
+                                PaywallBuyAction.restore ||
+                            ModalRoute.isCurrentOf(context) != false)
                       Positioned(
                         left: style.horizontalPadding,
                         right: style.horizontalPadding,

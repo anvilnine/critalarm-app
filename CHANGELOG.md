@@ -1,6 +1,10 @@
 # Changelog
 User-facing changes to the Crit Alarm app. Versions match `version:` in `pubspec.yaml`. Entries are added with cider (`make log`), one line each. Rules: `AGENTS.md`, Changelogs. Changes only developers notice go in `dev-notes/CHANGELOG.md`.
 
+## Unreleased
+### Changed
+- When a Google Play restore finds no purchase, you can see which accounts to check.
+
 ## 1.2.0+22 - 2026-12-25
 ### Changed
 - On tablets and unfolded phones, an alarm in History opens the same topic page as on a phone, with the alarm on top.

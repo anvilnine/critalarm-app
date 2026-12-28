@@ -1575,6 +1575,11 @@
     "failed": "商店未能完成交易，请重试。",
     "store_not_ready": "商店尚未就绪，请稍后重试。",
     "nothing_to_restore": "此账号没有可恢复的购买。",
+    "restore_play_retry": "无法恢复购买。请用付款时的 Google Play 账号重试。",
+    "restore_play_empty": "未找到购买记录。请确认你使用的是付款时的 Google Play 账号。",
+    "restore_same_sign_in": "如果你之前登录过 Crit Alarm，可能还需要当时的账号。",
+    "purchase_sign_in_title": "现在登录吗？",
+    "purchase_sign_in_body": "现在登录，有助于你在重新安装 Crit Alarm 后找回购买记录。",
     "done_hosted": "Crit Alarm Cloud已开启。",
     "done_pro": "Pro已开启。",
     "benefits": {

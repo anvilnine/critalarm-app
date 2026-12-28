@@ -1575,6 +1575,11 @@
     "failed": "스토어에서 결제를 완료하지 못했어요. 다시 시도해 주세요.",
     "store_not_ready": "스토어가 아직 준비되지 않았어요. 나중에 다시 시도해 주세요.",
     "nothing_to_restore": "이 계정에서 복원할 구매 내역이 없어요.",
+    "restore_play_retry": "구매를 복원하지 못했어요. 결제할 때 사용한 Google Play 계정으로 다시 시도해 주세요.",
+    "restore_play_empty": "구매 내역이 없어요. 결제할 때 사용한 Google Play 계정인지 확인해 주세요.",
+    "restore_same_sign_in": "이전에 Crit Alarm에 로그인했다면 그 계정도 필요할 수 있어요.",
+    "purchase_sign_in_title": "지금 로그인할까요?",
+    "purchase_sign_in_body": "지금 로그인하면 Crit Alarm을 다시 설치했을 때 구매 내역을 찾는 데 도움이 돼요.",
     "done_hosted": "Crit Alarm Cloud가 활성화되었어요.",
     "done_pro": "Pro가 활성화되었어요.",
     "benefits": {
