@@ -71,6 +71,10 @@ class SearchCubit extends Cubit<SearchState> {
   Future<bool> _readIsSelfHosted() async =>
       isOwnServerMode((await sessionStore?.read())?.mode);
 
+  /// A query can use the shared lists while the panel reopens, but the
+  /// first load must wait for the documentation and server mode.
+  bool _hasLoaded = false;
+
   /// Every searchable thing, in the order sections should break ties: topics,
   /// past alarms, settings, documentation.
   List<SearchResult> _catalogue = const <SearchResult>[];
@@ -114,9 +118,8 @@ class SearchCubit extends Cubit<SearchState> {
 
     if (isClosed) return;
 
-    _catalogue = _buildCatalogue();
-    _seenIncidents = _incidents.state.incidents;
-    _seenTopics = _topics.state.topics;
+    _buildCatalogue();
+    _hasLoaded = true;
 
     emit(
       state.copyWith(
@@ -128,31 +131,34 @@ class SearchCubit extends Cubit<SearchState> {
     );
   }
 
-  /// A topic created or an alarm acknowledged elsewhere changes what search
-  /// should find, so the catalogue is rebuilt in place.
+  bool get _catalogueIsCurrent =>
+      identical(_incidents.state.incidents, _seenIncidents) &&
+      identical(_topics.state.topics, _seenTopics);
+
   void _rebuildCatalogue() {
-    if (isClosed || state.status != SearchStatus.ready) return;
-    final incidents = _incidents.state.incidents;
-    final topics = _topics.state.topics;
-    if (identical(incidents, _seenIncidents) &&
-        identical(topics, _seenTopics)) {
+    if (isClosed || !_hasLoaded) return;
+    if (_catalogueIsCurrent) return;
+    // The shell clears the query when search closes. With no query only
+    // recent searches can be shown, so drop the old catalogue until the
+    // next search or the next time the panel opens.
+    if (state.isBrowsing) {
+      _catalogue = const [];
+      _seenIncidents = null;
+      _seenTopics = null;
       return;
     }
-    _seenIncidents = incidents;
-    _seenTopics = topics;
-    _catalogue = _buildCatalogue();
     emit(state.copyWith(results: _rank(state.query)));
   }
 
   /// Search is held by the shell even while another tab is open.
   /// Rebuild text and date keywords without refetching or losing the query.
   void refreshTranslations() {
-    if (isClosed || state.status != SearchStatus.ready) return;
-    _catalogue = _buildCatalogue();
+    if (isClosed || !_hasLoaded) return;
+    _buildCatalogue();
     emit(state.copyWith(results: _rank(state.query)));
   }
 
-  List<SearchResult> _buildCatalogue() {
+  void _buildCatalogue() {
     final topics = _topics.state.topics;
     final incidents = _incidents.state.incidents;
 
@@ -163,12 +169,14 @@ class SearchCubit extends Cubit<SearchState> {
         if (incident.isOpen) incident.topic,
     };
 
-    return <SearchResult>[
+    _catalogue = <SearchResult>[
       ..._topicResults(topics, ringing),
       ..._historyResults(incidents),
       ..._settingsResults(),
       ..._docsResults(_docs),
     ];
+    _seenIncidents = incidents;
+    _seenTopics = topics;
   }
 
   @override
@@ -179,7 +187,7 @@ class SearchCubit extends Cubit<SearchState> {
     return super.close();
   }
 
-  /// Re-ranks against the catalogue already in memory.
+  /// Re-ranks against the latest lists in memory.
   void updateQuery(String query) {
     emit(state.copyWith(query: query, results: _rank(query)));
   }
@@ -203,6 +211,7 @@ class SearchCubit extends Cubit<SearchState> {
 
   List<SearchResult> _rank(String query) {
     if (query.trim().isEmpty) return const <SearchResult>[];
+    if (_hasLoaded && !_catalogueIsCurrent) _buildCatalogue();
     return SearchRanking.rank(
       _catalogue,
       query: query,
