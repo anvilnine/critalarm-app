@@ -7,12 +7,21 @@ set -eu
 base=${1:-origin/main}
 changed=$( { git diff --name-only "$base"...HEAD; git diff --name-only; git ls-files --others --exclude-standard; } | sort -u)
 tests=$(printf '%s\n' "$changed" | grep '^test/.*_test\.dart$' || true)
+set --
 for f in $(printf '%s\n' "$changed" | grep '^lib/.*\.dart$' | grep -v '\.g\.dart$\|\.freezed\.dart$' || true); do
   [ -f "$f" ] || continue
-  hits=$(grep -rl --include='*_test.dart' "package:critalarm/${f#lib/}'" test || true)
+  set -- "$@" -e "package:critalarm/${f#lib/}'"
+done
+if [ "$#" -gt 0 ]; then
+  # Search all test files once, including local files ignored by git.
+  if command -v rg >/dev/null 2>&1; then
+    hits=$(rg --no-config --hidden --no-ignore -Fl -g '*_test.dart' "$@" test) || [ "$?" -eq 1 ]
+  else
+    hits=$(grep -Frl --include='*_test.dart' "$@" test) || [ "$?" -eq 1 ]
+  fi
   tests="$tests
 $hits"
-done
+fi
 tests=$(printf '%s\n' "$tests" | grep . | sort -u | while read -r t; do if [ -f "$t" ]; then echo "$t"; fi; done)
 if [ -z "$tests" ]; then
   echo "No test covers the changed files. Nothing to run."
