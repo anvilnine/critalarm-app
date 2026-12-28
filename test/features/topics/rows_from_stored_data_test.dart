@@ -32,11 +32,16 @@ import 'package:critalarm/features/topics/presentation/cubits/home_state.dart';
 import 'package:critalarm/features/topics/presentation/cubits/topic_detail_cubit.dart';
 import 'package:critalarm/features/topics/presentation/cubits/topic_detail_state.dart';
 import 'package:critalarm/features/topics/presentation/cubits/topic_glances.dart';
+import 'package:critalarm/features/topics/presentation/cubits/topic_message_rows.dart';
+import 'package:easy_localization/src/localization.dart';
+import 'package:easy_localization/src/translations.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import '../../core/access/access_fakes.dart';
+import '../../helpers/load_translations.dart';
 
 /// The topic list the server gives, held back until the test lets it go.
 class _GatedTopics implements TopicRepository {
@@ -242,6 +247,61 @@ void main() {
     await topics.loadHeld();
     await held.load();
   }
+
+  test('a glance keeps the window, labels and tied order from the read', () {
+    final now = DateTime(2026, 9, 10, 12);
+    final bound = DateTime(2026, 9, 9, 12);
+    final tags = ['warning'];
+    final first = calmMessage.copyWith(
+      time: bound.millisecondsSinceEpoch ~/ 1000,
+      tags: tags,
+    );
+    final tied = first.copyWith(id: 'second');
+    final old = calmMessage.copyWith(id: 'old', time: first.time - 86400);
+    final input = [first, old, tied];
+    final visible = topicMessageRows([tied, first], now: now);
+    final older = topicMessageRows([old], now: now);
+    final glance = topicGlanceOf(
+      Topic(name: 'calm', createdAt: _created),
+      input,
+      bound,
+      now: now,
+    );
+    input.clear();
+    tags.clear();
+    // Language changed after the list loaded, before the first detail read.
+    // The summary and labels still belong to the same snapshot.
+    addTearDown(loadTestTranslations);
+    Localization.load(
+      const Locale('de'),
+      translations: Translations({
+        'dart_format': {'locale': 'de'},
+        'home_card': {'row_yesterday': 'Gestern'},
+      }),
+    );
+    expect(glance.messages, visible);
+    expect(glance.olderMessages, older);
+    expect(glance.messages, same(glance.messages));
+    expect(glance.messageTimes, [bound, bound]);
+  });
+
+  test(
+    'a late read cannot replace newer detail rows or follow a reused name',
+    () async {
+      await readPhone();
+      final earlier = glances.of('calm', createdAt: _created)!;
+      final newer = TopicGlance(
+        topicCreatedAt: _created,
+        messageTimes: const [],
+        hasHighMessage: false,
+        messages: const [],
+      );
+      glances.remember('calm', newer);
+      expect(earlier.messages!.single.messageId, calmMessage.id);
+      expect(glances.of('calm', createdAt: _created), same(newer));
+      expect(glances.of('calm', createdAt: _now), isNull);
+    },
+  );
 
   group('Home from the stored alarms and messages', () {
     test(

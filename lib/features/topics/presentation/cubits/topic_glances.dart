@@ -5,13 +5,27 @@ import 'package:flutter/foundation.dart';
 /// screen can draw them on its first frame.
 @immutable
 class TopicGlance {
-  const TopicGlance({
+  TopicGlance({
     required this.topicCreatedAt,
     required this.messageTimes,
     required this.hasHighMessage,
-    this.messages,
-    this.olderMessages = const [],
+    List<TopicDetailMessageItem>? messages,
+    List<TopicDetailMessageItem> olderMessages = const [],
+  }) : _messages = (() => messages),
+       _olderMessages = (() => olderMessages);
+
+  /// Home and the held list can supply rows for the first frame without
+  /// formatting every topic's timestamps before the person opens one.
+  TopicGlance.deferred({
+    required this.topicCreatedAt,
+    required this.messageTimes,
+    required this.hasHighMessage,
+    required this._messages,
+    required this._olderMessages,
   });
+
+  final List<TopicDetailMessageItem>? Function() _messages;
+  final List<TopicDetailMessageItem> Function() _olderMessages;
 
   /// When the topic was created. A glance is used only for the topic it was
   /// taken from, so a topic deleted and made again under the same name starts
@@ -26,10 +40,10 @@ class TopicGlance {
   final bool hasHighMessage;
 
   /// The rows the Topic screen draws. Null leaves them to load.
-  final List<TopicDetailMessageItem>? messages;
+  late final List<TopicDetailMessageItem>? messages = _messages();
 
   /// The rows older than the plan's window, which the Topic screen blurs.
-  final List<TopicDetailMessageItem> olderMessages;
+  late final List<TopicDetailMessageItem> olderMessages = _olderMessages();
 }
 
 /// The glances taken so far, one per topic, in memory only.

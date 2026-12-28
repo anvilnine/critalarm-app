@@ -1,5 +1,6 @@
 import 'package:critalarm/core/access/app_feature.dart';
 import 'package:critalarm/core/access/feature_access.dart';
+import 'package:critalarm/core/format/number_format.dart';
 import 'package:critalarm/core/format/when_label.dart';
 import 'package:critalarm/core/models/device_registration.dart';
 import 'package:critalarm/core/models/message.dart';
@@ -72,23 +73,59 @@ class TopicMessageWindow {
 List<TopicDetailMessageItem> topicMessageRows(
   List<Message> messages, {
   required DateTime now,
+}) => messages.isEmpty ? [] : _rows(messages, format: _timestampAt(now));
+
+// Keep the clock and the language that applied when the glance was taken.
+// This closure holds no messages, topic credentials or repository.
+String Function(DateTime) _timestampAt(DateTime now) {
+  final locale = currentFormatLocale();
+  final yesterday = LocaleKeys.home_card_row_yesterday.tr();
+  return (at) => formatWhenWithTime(
+    at: at,
+    now: now,
+    yesterday: yesterday,
+    locale: locale,
+  );
+}
+
+List<TopicDetailMessageItem> _rows(
+  List<Message> messages, {
+  String Function(DateTime)? format,
 }) => [
-  for (final m in messages)
-    TopicDetailMessageItem(
-      title: m.title ?? m.topic,
-      timestamp: formatWhenWithTime(
-        at: DateTime.fromMillisecondsSinceEpoch(m.time * 1000),
-        now: now,
-        yesterday: LocaleKeys.home_card_row_yesterday.tr(),
-      ),
-      sentAt: DateTime.fromMillisecondsSinceEpoch(m.time * 1000),
-      body: m.message,
-      source: m.tags.join(', '),
-      isHigh: m.priority == 4,
-      messageId: m.id,
-      incidentId: m.incidentId,
-    ),
+  for (final m in messages) _row(m, format),
 ];
+
+TopicDetailMessageItem _row(Message m, String Function(DateTime)? format) {
+  final sentAt = DateTime.fromMillisecondsSinceEpoch(m.time * 1000);
+  return TopicDetailMessageItem(
+    title: m.title ?? m.topic,
+    timestamp: format?.call(sentAt) ?? '',
+    sentAt: sentAt,
+    body: m.message,
+    source: m.tags.join(', '),
+    isHigh: m.priority == 4,
+    messageId: m.id,
+    incidentId: m.incidentId,
+  );
+}
+
+// Snapshot the display fields now, including the joined tags. The builder
+// owns this list and fills in the labels before handing it to the screen.
+List<TopicDetailMessageItem> Function() _pendingRows(
+  List<Message> messages,
+  String Function(DateTime) format,
+) {
+  final rows = _rows(messages);
+  return () {
+    for (var i = 0; i < rows.length; i++) {
+      final row = rows[i];
+      if (row.sentAt case final at?) {
+        rows[i] = row.copyWith(timestamp: format(at));
+      }
+    }
+    return rows;
+  };
+}
 
 /// What the app knows of [topic]'s messages once [held] is cut to the window.
 TopicGlance topicGlanceOf(
@@ -97,16 +134,25 @@ TopicGlance topicGlanceOf(
   DateTime? lowerBound, {
   required DateTime now,
 }) {
+  if (held.isEmpty) {
+    return TopicGlance(
+      topicCreatedAt: topic.createdAt,
+      messageTimes: const [],
+      hasHighMessage: false,
+      messages: const [],
+    );
+  }
   final inside = newestFirst(TopicMessageWindow.inside(held, lowerBound));
   final older = newestFirst(TopicMessageWindow.outside(held, lowerBound));
-  return TopicGlance(
+  final format = _timestampAt(now);
+  return TopicGlance.deferred(
     topicCreatedAt: topic.createdAt,
     messageTimes: [
       for (final m in inside)
         DateTime.fromMillisecondsSinceEpoch(m.time * 1000),
     ],
     hasHighMessage: inside.any((m) => m.priority == 4),
-    messages: topicMessageRows(inside, now: now),
-    olderMessages: topicMessageRows(older, now: now),
+    messages: _pendingRows(inside, format),
+    olderMessages: _pendingRows(older, format),
   );
 }

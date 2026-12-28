@@ -45,14 +45,16 @@ String formatWhenWithTime({
   required DateTime at,
   required DateTime now,
   required String yesterday,
+  String? locale,
 }) {
   final local = at.toLocal();
   final today = now.toLocal();
   final days = calendarDaysBetween(local, today);
-  final time = DateFormat.Hm(currentFormatLocale()).format(local);
-  if (days <= 0) return time;
-  if (days == 1) return '$yesterday $time';
+  if (days <= 1) {
+    final time = DateFormat.Hm(currentFormatLocale(locale)).format(local);
+    return days == 1 ? '$yesterday $time' : time;
+  }
   return local.year == today.year
-      ? DateLabel.dayMonth(local, withTime: true)
-      : DateLabel.dayMonthYear(local, withTime: true);
+      ? DateLabel.dayMonth(local, withTime: true, locale: locale)
+      : DateLabel.dayMonthYear(local, withTime: true, locale: locale);
 }
