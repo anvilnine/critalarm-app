@@ -11,6 +11,7 @@ Changes developers need to know about: new tokens and components, prefs keys, bu
 - IncidentStore skips the linked message scan when no incidents qualify for auto-delete.
 - HistoryCubit reads incident pages from the archive without loading their messages.
 - SearchRanking splits a query into words only once per search.
+- SearchCubit skips catalogue updates for changed lists while the search query is empty.
 
 ## 1.2.0+22 - 2026-12-25
 ### Changed
