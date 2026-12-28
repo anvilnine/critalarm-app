@@ -128,12 +128,11 @@ void main() {
         );
         addTearDown(upgraded.close);
 
-        expect(LocalStore.schemaVersion, 4);
         expect(
           Sqflite.firstIntValue(
             await upgraded.db.rawQuery('PRAGMA user_version'),
           ),
-          4,
+          LocalStore.schemaVersion,
         );
 
         // The old rows are untouched.

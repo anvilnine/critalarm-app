@@ -3,7 +3,7 @@
 Moved out of AGENTS.md on 2026-10-17. Updated 2026-11-02 with the account scope, held rows and schema 4 text that main added after the move. Read before changing this area.
 
 **Local store and the held topic list.** `LocalStore` (`lib/core/store/local_store.dart`,
-`critalarm.db`, schema version 4) holds three tables. `incidents` and `messages` are the
+`critalarm.db`, schema version 5) holds three tables. `incidents` and `messages` are the
 archive: the user's own copy, deleted by the auto-delete setting and by an account delete.
 `topics` is the last list the server gave, kept so the app opens with the topics it already
 knows. It is a copy the server replaces on every answer, not an archive.
@@ -51,6 +51,9 @@ knows. It is a copy the server replaces on every answer, not an archive.
   next sync fetches the incident again.
 - `AccountCubit.deleteAccount` reads the account it is deleting at the start and passes it to
   `wipeAfterDelete(accountId:)`. The repository holds no state about it.
+- Version 5 indexes `incidents(scope, updated_at)` for the sync cursor and
+  `messages(scope, incident_id)` for the messages on each page of incidents. Messages
+  without an incident stay out of the second index. The upgrade leaves all rows in place.
 - The upgrade to version 4 stamps every existing incident and message with the scope the phone
   is on (`LocalStore.open(scope: ...)`, read once during the upgrade, so it must not touch the
   database). A file whose tables already have the column is left as it is. With no saved server
