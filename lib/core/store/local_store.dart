@@ -602,6 +602,14 @@ class IncidentStore {
     if (keepP5) where.write(' AND priority < 5');
 
     return _db.transaction((txn) async {
+      // Skip checking every linked message against its incident when
+      // nothing has aged out since the last cleanup.
+      final match = await txn.rawQuery(
+        'SELECT 1 FROM incidents WHERE $where LIMIT 1',
+        args,
+      );
+      if (match.isEmpty) return 0;
+
       await txn.rawDelete(
         'DELETE FROM messages WHERE incident_id IS NOT NULL AND EXISTS ( '
         'SELECT 1 FROM incidents '
