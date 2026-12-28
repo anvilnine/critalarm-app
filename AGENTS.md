@@ -132,7 +132,8 @@ Each rule carries its reason. Detail sits behind the link.
    old generated file. It shows up as every widget test failing with `Error: Member not found`,
    which looks like a broken merge and is not one. `lib/gen/*.gen.dart` (FlutterGen) is the one
    committed exception. `.claude/hooks/worktree-prep.sh` runs both for a new worktree and drops a
-   `.worktree-ready` marker. build_runner reads only `lib/core/**` (`generate_for` in
+   `.worktree-ready` marker. It preps one worktree at a time, so several new worktrees wait in
+   line. build_runner reads only `lib/core/**` (`generate_for` in
    `build.yaml`), so an annotated file outside it needs that list widened. Otherwise `make gen`
    passes in silence and `make analyze` fails with `uri_has_not_been_generated`.
 3. **Layers point one way.** Each feature is `data/domain/presentation`. Core never imports
