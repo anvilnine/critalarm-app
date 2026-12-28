@@ -9,6 +9,7 @@ Changes developers need to know about: new tokens and components, prefs keys, bu
 - LocalStore schema 5 indexes the sync cursor and linked messages within each account.
 - TopicGlance formats message timestamps when the Topic screen first reads the rows.
 - IncidentStore skips the linked message scan when no incidents qualify for auto-delete.
+- GitHub Actions checks app pull requests to development and main on a GitHub-hosted Mac. The formatter checks changed Dart files.
 
 ## 1.2.0+22 - 2026-12-25
 ### Changed
