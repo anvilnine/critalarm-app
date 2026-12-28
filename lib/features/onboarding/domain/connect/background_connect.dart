@@ -59,6 +59,7 @@ class BackgroundConnectState {
   const BackgroundConnectState({
     this.status = BackgroundConnectStatus.idle,
     this.serverUrl,
+    this.serverMode,
     this.failure,
     this.serverVersion,
   });
@@ -67,6 +68,9 @@ class BackgroundConnectState {
 
   /// The server being connected to. Null when idle.
   final String? serverUrl;
+
+  /// The mode the server reported for the saved connection.
+  final ServerMode? serverMode;
 
   /// Set when [status] is [BackgroundConnectStatus.failed].
   final BackgroundConnectFailure? failure;
@@ -90,11 +94,13 @@ class BackgroundConnectState {
       other is BackgroundConnectState &&
       status == other.status &&
       serverUrl == other.serverUrl &&
+      serverMode == other.serverMode &&
       failure == other.failure &&
       serverVersion == other.serverVersion;
 
   @override
-  int get hashCode => Object.hash(status, serverUrl, failure, serverVersion);
+  int get hashCode =>
+      Object.hash(status, serverUrl, serverMode, failure, serverVersion);
 
   @override
   String toString() =>
@@ -449,6 +455,7 @@ class BackgroundConnect {
       BackgroundConnectState(
         status: BackgroundConnectStatus.connected,
         serverUrl: info.baseUrl,
+        serverMode: mode,
       ),
     );
     try {

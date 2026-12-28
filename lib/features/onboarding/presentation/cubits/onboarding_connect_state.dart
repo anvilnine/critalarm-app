@@ -1,4 +1,5 @@
 import 'package:critalarm/core/alarm/alarm_host.dart';
+import 'package:critalarm/core/api/api_session.dart';
 import 'package:critalarm/features/onboarding/domain/connect/connect_privacy_line.dart';
 import 'package:critalarm/features/onboarding/presentation/model/local_test_alarm.dart';
 import 'package:flutter/foundation.dart';
@@ -38,6 +39,7 @@ class ConnectConfirmation {
 class OnboardingConnectState {
   const OnboardingConnectState({
     this.serverUrl = '',
+    this.serverMode,
     this.adminToken = '',
     this.requiresAdminToken = false,
     this.isSelfHosting = false,
@@ -60,6 +62,7 @@ class OnboardingConnectState {
   });
 
   final String serverUrl;
+  final ServerMode? serverMode;
   final String adminToken;
   final bool requiresAdminToken;
   final bool isSelfHosting;
@@ -105,6 +108,7 @@ class OnboardingConnectState {
 
   OnboardingConnectState copyWith({
     String? serverUrl,
+    ServerMode? serverMode,
     String? adminToken,
     bool? requiresAdminToken,
     bool? isSelfHosting,
@@ -134,6 +138,8 @@ class OnboardingConnectState {
   }) {
     return OnboardingConnectState(
       serverUrl: serverUrl ?? this.serverUrl,
+      // A new address replaces the previous server's mode too.
+      serverMode: serverMode ?? (serverUrl == null ? this.serverMode : null),
       adminToken: adminToken ?? this.adminToken,
       requiresAdminToken: requiresAdminToken ?? this.requiresAdminToken,
       isSelfHosting: isSelfHosting ?? this.isSelfHosting,
@@ -174,6 +180,7 @@ class OnboardingConnectState {
       other is OnboardingConnectState &&
           runtimeType == other.runtimeType &&
           serverUrl == other.serverUrl &&
+          serverMode == other.serverMode &&
           adminToken == other.adminToken &&
           requiresAdminToken == other.requiresAdminToken &&
           isSelfHosting == other.isSelfHosting &&
@@ -197,6 +204,7 @@ class OnboardingConnectState {
   @override
   int get hashCode => Object.hashAll([
     serverUrl,
+    serverMode,
     adminToken,
     requiresAdminToken,
     isSelfHosting,

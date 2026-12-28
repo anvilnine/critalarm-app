@@ -14,6 +14,7 @@ import 'package:critalarm/features/onboarding/domain/usecases/set_up_later_useca
 import 'package:critalarm/features/onboarding/presentation/cubits/real_ring_cubit.dart';
 import 'package:critalarm/features/onboarding/presentation/cubits/real_ring_state.dart';
 import 'package:critalarm/features/onboarding/presentation/model/background_connect_copy.dart';
+import 'package:critalarm/features/onboarding/presentation/model/connect_outcome_message.dart';
 import 'package:critalarm/features/onboarding/presentation/model/onboarding_ambient_profiles.dart';
 import 'package:critalarm/features/onboarding/presentation/model/real_ring_copy.dart';
 import 'package:critalarm/features/onboarding/presentation/onboarding_navigation.dart';
@@ -554,7 +555,7 @@ class _RealRingViewState extends State<_RealRingView>
       face: FaceState.confused,
       reason: (
         title: LocaleKeys.onboarding_real_ring_timed_out.tr(),
-        line: null,
+        line: relayAddressHint(state.serverUrl, serverMode: state.serverMode),
       ),
       detail: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

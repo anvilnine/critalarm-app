@@ -209,6 +209,7 @@
     "connect_button": "Bağlan",
     "server_url_error_empty": "Sunucu URL'si boş olamaz",
     "server_url_error_invalid": "Geçerli bir URL gir (ör. https://api.critalarm.app)",
+    "relay_address_hint": "Anlık bildirimler için BASE_URL, 443 veya 8443 portunda herkese açık bir HTTPS alan adı olmalı.",
     "admin_token_error_empty": "Yönetici erişim anahtarı boş olamaz",
     "admin_token_error_wrong": "Sunucu bu yönetici erişim anahtarını kabul etmedi. Bağlantı kurulmadı.",
     "answer_invalid": "Bağlanmadı. URL'nin bir Crit Alarm sunucusunu gösterdiğini kontrol et.",

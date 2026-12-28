@@ -209,6 +209,7 @@
     "connect_button": "연결",
     "server_url_error_empty": "서버 URL을 입력해 주세요",
     "server_url_error_invalid": "올바른 URL을 입력해 주세요(예: https://api.critalarm.app)",
+    "relay_address_hint": "푸시 알림을 등록하려면 BASE_URL에 포트 443 또는 8443을 사용하는 공개 HTTPS 도메인을 설정하세요.",
     "admin_token_error_empty": "관리자 토큰을 입력해 주세요",
     "admin_token_error_wrong": "서버에서 관리자 토큰을 승인하지 않았어요. 연결되지 않았어요.",
     "answer_invalid": "연결되지 않았어요. URL이 Crit Alarm 서버를 가리키는지 확인해 주세요.",

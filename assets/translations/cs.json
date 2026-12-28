@@ -209,6 +209,7 @@
     "connect_button": "Připojit",
     "server_url_error_empty": "Zadej URL serveru",
     "server_url_error_invalid": "Zadej platnou URL (např. https://api.critalarm.app)",
+    "relay_address_hint": "Pro registraci push upozornění nastav BASE_URL na veřejnou doménu s HTTPS na portu 443 nebo 8443.",
     "admin_token_error_empty": "Zadej admin token",
     "admin_token_error_wrong": "Server tento admin token nepřijal. Nepřipojeno.",
     "answer_invalid": "Nepřipojeno. Zkontroluj, že adresa URL vede na server Crit Alarm.",

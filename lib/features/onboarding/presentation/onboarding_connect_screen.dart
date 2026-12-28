@@ -11,6 +11,7 @@ import 'package:critalarm/features/onboarding/domain/flow/onboarding_flow.dart';
 import 'package:critalarm/features/onboarding/domain/setup_layout_rules.dart';
 import 'package:critalarm/features/onboarding/presentation/cubits/onboarding_connect_cubit.dart';
 import 'package:critalarm/features/onboarding/presentation/cubits/onboarding_connect_state.dart';
+import 'package:critalarm/features/onboarding/presentation/model/connect_outcome_message.dart';
 import 'package:critalarm/features/onboarding/presentation/model/onboarding_ambient_profiles.dart';
 import 'package:critalarm/features/onboarding/presentation/onboarding_navigation.dart';
 import 'package:critalarm/features/onboarding/presentation/onboarding_shell.dart';
@@ -511,10 +512,22 @@ class _OnboardingConnectViewState extends State<_OnboardingConnectView>
     OnboardingConnectCubit cubit,
   ) {
     final confirmation = state.confirmation;
-    if (confirmation != null) {
-      return _buildSelfHostConfirmation(context, confirmation);
+    if (confirmation != null || _showsChoice(state)) {
+      final choice = confirmation == null
+          ? _buildCurrentChoice(context, state, cubit)
+          : _buildSelfHostConfirmation(context, confirmation);
+      final hint = state.isConnected
+          ? relayAddressHint(state.serverUrl, serverMode: state.serverMode)
+          : null;
+      if (hint == null) return choice;
+      return Column(
+        children: [
+          choice,
+          const SizedBox(height: Spacing.s4),
+          AppNote(text: hint),
+        ],
+      );
     }
-    if (_showsChoice(state)) return _buildCurrentChoice(context, state, cubit);
     // The address is being checked. The face waits with the user and one
     // line says what is going on.
     return Center(
@@ -737,6 +750,7 @@ class _OnboardingConnectViewState extends State<_OnboardingConnectView>
           controller: _urlController,
           placeholder: 'https://api.critalarm.app',
           errorText: state.serverUrlError,
+          helperText: relayAddressHint(state.serverUrl, beforeConnect: true),
           // A long address wraps onto a second line rather than scrolling
           // out of sight, so the user can check what they typed.
           growToFit: true,

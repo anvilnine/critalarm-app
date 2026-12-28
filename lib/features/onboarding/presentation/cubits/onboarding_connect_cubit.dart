@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:critalarm/core/alarm/alarm_host.dart';
+import 'package:critalarm/core/api/api_session.dart';
 import 'package:critalarm/core/api/network_failure_message.dart';
 import 'package:critalarm/core/models/server_info_validator.dart';
 import 'package:critalarm/core/usecase/usecase.dart';
@@ -35,6 +36,7 @@ class OnboardingConnectCubit extends Cubit<OnboardingConnectState> {
     required this.establishSession,
     this.getTopics,
     this.getConnection,
+    this.readServerMode,
     this.setUpLater,
     this.alarmHost,
     this.readDraft,
@@ -56,6 +58,7 @@ class OnboardingConnectCubit extends Cubit<OnboardingConnectState> {
 
   final GetTopicsUsecase? getTopics;
   final GetConnectionUsecase? getConnection;
+  final Future<ServerMode?> Function()? readServerMode;
   final AlarmHost? alarmHost;
 
   /// Null in tests that do not care about surviving a force-quit.
@@ -157,9 +160,17 @@ class OnboardingConnectCubit extends Cubit<OnboardingConnectState> {
     final result = await getConnection?.call(const NoParams());
     final connection = result?.getOrNull();
     if (connection != null && adoptSavedConnection && !isClosed) {
+      ServerMode? mode;
+      try {
+        mode = await readServerMode?.call();
+      } on Object {
+        // A missing session detail must not prevent using a saved connection.
+      }
+      if (isClosed) return;
       emit(
         state.copyWith(
           serverUrl: connection.serverUrl,
+          serverMode: mode,
           status: OnboardingConnectStatus.connected,
         ),
       );
@@ -391,6 +402,7 @@ class OnboardingConnectCubit extends Cubit<OnboardingConnectState> {
       emit(
         state.copyWith(
           serverUrl: connect.serverUrl,
+          serverMode: connect.serverMode,
           status: OnboardingConnectStatus.connected,
           clearCloudWaitLine: true,
           clearErrorMessage: true,
@@ -464,6 +476,7 @@ class OnboardingConnectCubit extends Cubit<OnboardingConnectState> {
         emit(
           state.copyWith(
             serverUrl: info.baseUrl,
+            serverMode: ServerMode.fromWireValue(info.mode),
             status: OnboardingConnectStatus.connected,
             clearErrorMessage: true,
             // Typed by hand: show that it worked before moving on.

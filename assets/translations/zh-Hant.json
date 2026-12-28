@@ -209,6 +209,7 @@
     "connect_button": "連線",
     "server_url_error_empty": "伺服器網址不能空白",
     "server_url_error_invalid": "請輸入有效網址（例如 https://api.critalarm.app）",
+    "relay_address_hint": "如要註冊推播提醒，請將 BASE_URL 設為使用連接埠 443 或 8443 的公開 HTTPS 網域。",
     "admin_token_error_empty": "管理員權杖不能空白",
     "admin_token_error_wrong": "伺服器不接受這個管理員權杖。尚未連線。",
     "answer_invalid": "尚未連線。請確認網址指向 Crit Alarm 伺服器。",

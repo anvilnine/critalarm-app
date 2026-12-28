@@ -209,6 +209,7 @@
     "connect_button": "接続",
     "server_url_error_empty": "サーバーURLを入力してください",
     "server_url_error_invalid": "有効なURLを入力してください（例: https://api.critalarm.app）",
+    "relay_address_hint": "プッシュ通知を登録するには、BASE_URL にポート 443 または 8443 を使う公開 HTTPS ドメインを設定してください。",
     "admin_token_error_empty": "管理者トークンを入力してください",
     "admin_token_error_wrong": "サーバーがこの管理者トークンを受け付けませんでした。接続していません。",
     "answer_invalid": "接続していません。URLがCrit Alarmサーバーを指しているか確認してください。",

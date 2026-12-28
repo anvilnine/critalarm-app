@@ -209,6 +209,7 @@
     "connect_button": "Se connecter",
     "server_url_error_empty": "L’URL du serveur ne peut pas être vide",
     "server_url_error_invalid": "Saisissez une URL valide (ex. https://api.critalarm.app)",
+    "relay_address_hint": "Pour activer les alertes push, indiquez dans BASE_URL un domaine public en HTTPS sur le port 443 ou 8443.",
     "admin_token_error_empty": "Le token admin ne peut pas être vide",
     "admin_token_error_wrong": "Le serveur a refusé ce token admin. Aucune connexion établie.",
     "answer_invalid": "Aucune connexion. Vérifiez que l’URL pointe vers un serveur Crit Alarm.",

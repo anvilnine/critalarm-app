@@ -564,6 +564,7 @@ void registerOnboardingCubits(GetIt getIt) {
         setUpLater: getIt<SetUpLaterUsecase>(),
         establishSession: getIt<EstablishApiSessionUsecase>(),
         getConnection: getIt<GetConnectionUsecase>(),
+        readServerMode: () => getIt<AccountRepository>().readServerMode(),
         getTopics: getIt<GetTopicsUsecase>(),
         alarmHost: getIt<AlarmHost>(),
         readDraft: getIt<ReadOnboardingDraftUsecase>(),
@@ -612,6 +613,7 @@ void registerOnboardingStepCubits(GetIt getIt) {
         alarmHost: getIt<AlarmHost>(),
         onTopicUpdated: (topic) => getIt<TopicsCubit>().applyTopic(topic),
         readServerUrl: serverUrlReader(getIt),
+        readServerMode: () => getIt<AccountRepository>().readServerMode(),
         // The same reads the create-topic screen makes for its plan line: a
         // paid plan and a server of the user's own have no cap to state.
         readCriticalLimit: () async {

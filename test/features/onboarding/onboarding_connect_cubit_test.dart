@@ -10,6 +10,7 @@ import 'package:critalarm/core/result/result.dart';
 import 'package:critalarm/core/usecase/usecase.dart';
 import 'package:critalarm/features/onboarding/data/repositories/shared_prefs_onboarding_progress_repository.dart';
 import 'package:critalarm/features/onboarding/domain/connect/background_connect.dart';
+import 'package:critalarm/features/onboarding/domain/connect/connect_intent_store.dart';
 import 'package:critalarm/features/onboarding/domain/connect/connect_privacy_line.dart';
 import 'package:critalarm/features/onboarding/domain/entities/server_connection.dart';
 import 'package:critalarm/features/onboarding/domain/usecases/complete_onboarding_usecase.dart';
@@ -22,6 +23,7 @@ import 'package:critalarm/features/onboarding/domain/usecases/save_connection_us
 import 'package:critalarm/features/onboarding/domain/usecases/set_up_later_usecase.dart';
 import 'package:critalarm/features/onboarding/presentation/cubits/onboarding_connect_cubit.dart';
 import 'package:critalarm/features/onboarding/presentation/cubits/onboarding_connect_state.dart';
+import 'package:critalarm/features/onboarding/presentation/model/connect_outcome_message.dart';
 import 'package:critalarm/features/topics/domain/usecases/get_topics_usecase.dart';
 import 'package:critalarm/gen/locale_keys.g.dart';
 import 'package:easy_localization/easy_localization.dart';
@@ -559,6 +561,7 @@ void main() {
         const OnboardingConnectState(
           serverUrl: 'https://api.critalarm.app',
           adminToken: 'ad_12345',
+          serverMode: ServerMode.selfhosted,
           status: OnboardingConnectStatus.connected,
         ),
       ],
@@ -653,6 +656,7 @@ void main() {
 
     OnboardingConnectCubit build({
       bool initialConnected = false,
+      Future<ServerMode?> Function()? readServerMode,
       Future<void> Function()? disconnect,
     }) => OnboardingConnectCubit(
       mockGetServerInfo,
@@ -662,8 +666,46 @@ void main() {
       readDraft: ReadOnboardingDraftUsecase(progress),
       saveDraft: SaveOnboardingDraftUsecase(progress),
       disconnect: disconnect,
+      readServerMode: readServerMode,
       initialConnected: initialConnected,
     );
+
+    for (final mode in ServerMode.values) {
+      test('returning to a saved ${mode.name} server on port 9443', () async {
+        when(() => getConnection(any())).thenAnswer(
+          (_) async => const ServerConnection(
+            serverUrl: 'https://alerts.example.com:9443',
+            adminToken: '',
+          ).toSuccess(),
+        );
+        final cubit = build(readServerMode: () async => mode);
+        addTearDown(cubit.close);
+
+        await cubit.loadConnection();
+        final saved = cubit.state;
+        expect(saved.isConnected, isTrue);
+        expect(saved.serverMode, mode);
+        expect(
+          relayAddressHint(saved.serverUrl, serverMode: saved.serverMode),
+          mode == ServerMode.selfhosted ? isNotNull : isNull,
+        );
+
+        await cubit.changeServer();
+        expect(cubit.state.serverMode, isNull);
+      });
+    }
+
+    test('a missing mode does not lose the saved connection', () async {
+      final cubit = build(
+        readServerMode: () async => throw StateError('Session unavailable'),
+      );
+      addTearDown(cubit.close);
+      await cubit.loadConnection();
+
+      expect(cubit.state.isConnected, isTrue);
+      expect(cubit.chosenHost, 'alerts.example.com');
+      expect(cubit.state.serverMode, isNull);
+    });
 
     test('a user who came back sees the host of the saved server', () async {
       final cubit = build();
@@ -787,7 +829,7 @@ void main() {
   });
 
   group('Continue with Crit Alarm Cloud', () {
-    late MockBackgroundConnect background;
+    late BackgroundConnect background;
 
     setUp(() {
       background = MockBackgroundConnect();
@@ -853,6 +895,69 @@ void main() {
       verifyNever(() => background.start(any()));
       await cubit.close();
     });
+
+    for (final mode in [ServerMode.hosted, ServerMode.relay]) {
+      test('returning during a ${mode.name} reconnect on port 9443', () async {
+        const url = 'https://api.critalarm.app:9443';
+        final info = ServerInfo(
+          version: '0.9.0',
+          baseUrl: url,
+          relayUrl: 'https://relay.critalarm.app',
+          mode: mode.wireValue,
+        );
+        final answer = Completer<AppResult<ServerInfo>>();
+        when(() => mockGetServerInfo(any())).thenAnswer((_) => answer.future);
+        when(
+          () => mockEstablishSession(
+            info,
+            '',
+            pushToken: any(named: 'pushToken'),
+          ),
+        ).thenAnswer(
+          (_) async => ApiSession(
+            baseUri: Uri.parse(url),
+            relayUri: Uri.parse(info.relayUrl),
+            mode: mode,
+            managementCredential: 'dv_minted',
+          ),
+        );
+        when(() => mockSaveConnection(any())).thenAnswer(
+          (_) async => unit.toSuccess(),
+        );
+        SharedPreferences.setMockInitialValues({});
+        final prefs = await SharedPreferences.getInstance();
+        final intents = ConnectIntentStore(prefs);
+        await intents.save(const ConnectIntent(serverUrl: url));
+        background = BackgroundConnect(
+          intents: intents,
+          getServerInfo: mockGetServerInfo,
+          establishSession: mockEstablishSession,
+          saveConnection: mockSaveConnection,
+        );
+        addTearDown(background.dispose);
+        final reconnect = background.resumeSaved();
+        final cubit = build();
+        addTearDown(cubit.close);
+        await cubit.followPendingConnect();
+        expect(cubit.state.isConnecting, isTrue);
+
+        answer.complete(info.toSuccess());
+        await reconnect;
+        await pumpEventQueue();
+
+        final connected = cubit.state;
+        expect(connected.isConnected, isTrue);
+        expect(connected.serverUrl, url);
+        expect(connected.serverMode, mode);
+        expect(
+          relayAddressHint(
+            connected.serverUrl,
+            serverMode: connected.serverMode,
+          ),
+          isNull,
+        );
+      });
+    }
 
     test('opened on its own it waits, says what is happening, and is done '
         'when the connect lands', () async {
@@ -1057,6 +1162,39 @@ void main() {
       mockSaveConnection,
       establishSession: mockEstablishSession,
     );
+
+    for (final mode in ServerMode.values) {
+      test('manual connect uses the reported ${mode.name} mode', () async {
+        const address = 'https://alerts.example.com:9443';
+        when(() => mockGetServerInfo(any())).thenAnswer(
+          (_) async => ServerInfo(
+            version: '0.4.0',
+            baseUrl: address,
+            relayUrl: 'https://relay.example.com',
+            mode: mode.wireValue,
+          ).toSuccess(),
+        );
+        final cubit = build()
+          ..toggleSelfHosting()
+          ..serverUrlChanged(address)
+          ..adminTokenChanged('ad_test');
+        addTearDown(cubit.close);
+
+        expect(relayAddressHint(address, beforeConnect: true), isNotNull);
+        await cubit.connect();
+
+        final connected = cubit.state;
+        expect(connected.confirmation, isNotNull);
+        expect(connected.serverMode, mode);
+        expect(
+          relayAddressHint(
+            connected.serverUrl,
+            serverMode: connected.serverMode,
+          ),
+          mode == ServerMode.selfhosted ? isNotNull : isNull,
+        );
+      });
+    }
 
     test('no confirmation and no line before the server answers', () async {
       final cubit = build()

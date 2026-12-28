@@ -21,6 +21,41 @@ abstract final class ServerInfoValidation {
     return true;
   }
 
+  static final _relayBaseUrl = RegExp(
+    r'^https://([A-Za-z0-9.-]+)(?::(?:443|8443))?(?:/[A-Za-z0-9._~-]+)*$',
+  );
+  static final _numericLabel = RegExp(r'^[0-9]+$');
+  static const _localSuffixes = [
+    '.local',
+    '.localhost',
+    '.internal',
+    '.lan',
+    '.home.arpa',
+  ];
+
+  /// The public relay checks the advertised URL as written (api.md §4.1).
+  /// This hint never blocks a connection or assumes the host is reachable.
+  static bool needsRelayAddressHint(String? url) {
+    if (url == null || !isValidServerUrl(url)) return false;
+    if (url.length > 200) return true;
+    final match = _relayBaseUrl.firstMatch(url);
+    if (match == null) return true;
+
+    final host = match[1]!.toLowerCase();
+    final labels = host.split('.');
+    return labels.length < 2 ||
+        labels.any(
+          (label) =>
+              label.isEmpty ||
+              label.length > 63 ||
+              label.startsWith('-') ||
+              label.endsWith('-'),
+        ) ||
+        _numericLabel.hasMatch(labels.last) ||
+        _localSuffixes.any(host.endsWith) ||
+        url.split('/').any((part) => part == '.' || part == '..');
+  }
+
   /// Normalizes a base URL by trimming whitespace and removing trailing
   /// slashes.
   static String normalizeBaseUrl(String url) {

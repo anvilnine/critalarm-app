@@ -209,6 +209,7 @@
     "connect_button": "Verbinden",
     "server_url_error_empty": "Server-URL darf nicht leer sein",
     "server_url_error_invalid": "Gib eine gültige URL ein (z. B. https://api.critalarm.app)",
+    "relay_address_hint": "Für die Push-Anmeldung braucht BASE_URL eine öffentliche HTTPS-Domain mit Port 443 oder 8443.",
     "admin_token_error_empty": "Admin-Token darf nicht leer sein",
     "admin_token_error_wrong": "Der Server hat diesen Admin-Token nicht angenommen. Nicht verbunden.",
     "answer_invalid": "Nicht verbunden. Prüfe, ob die URL auf einen Crit Alarm Server zeigt.",

@@ -1,11 +1,13 @@
 import 'dart:async';
 
 import 'package:critalarm/app/di.dart';
+import 'package:critalarm/core/access/own_server.dart';
 import 'package:critalarm/core/api/api_session.dart';
 import 'package:critalarm/design/design.dart';
 import 'package:critalarm/design/haptics.dart';
 import 'package:critalarm/features/onboarding/domain/flow/onboarding_flow.dart';
 import 'package:critalarm/features/onboarding/domain/usecases/connect_to_server_usecase.dart';
+import 'package:critalarm/features/onboarding/presentation/model/connect_outcome_message.dart';
 import 'package:critalarm/features/settings/presentation/cubits/settings_cubit.dart';
 import 'package:critalarm/features/settings/presentation/cubits/settings_state.dart';
 import 'package:critalarm/features/settings/presentation/widgets/settings_pane.dart';
@@ -324,6 +326,11 @@ class _ServerSettingsView extends StatelessWidget {
               ),
               overflow: TextOverflow.ellipsis,
             ),
+            if (isOwnServerMode(state.serverMode))
+              if (relayAddressHint(state.serverUrl) case final String hint) ...[
+                const SizedBox(height: Spacing.s2),
+                AppNote(text: hint),
+              ],
             // The buttons are 36 pills in 48 tap boxes: 6 less above and
             // below them.
             const SizedBox(height: 4),

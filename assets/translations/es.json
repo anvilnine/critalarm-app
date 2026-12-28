@@ -209,6 +209,7 @@
     "connect_button": "Conectar",
     "server_url_error_empty": "La URL del servidor no puede estar vacía",
     "server_url_error_invalid": "Introduce una URL válida (p. ej., https://api.critalarm.app)",
+    "relay_address_hint": "Para push, usa en BASE_URL un dominio HTTPS público (puerto 443 u 8443).",
     "admin_token_error_empty": "El token de administración no puede estar vacío",
     "admin_token_error_wrong": "El servidor no aceptó este token de administración. Sin conexión.",
     "answer_invalid": "Sin conexión. Comprueba que la URL apunte a un servidor de Crit Alarm.",

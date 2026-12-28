@@ -209,6 +209,7 @@
     "connect_button": "Connetti",
     "server_url_error_empty": "Inserisci l’URL del server",
     "server_url_error_invalid": "Inserisci un URL valido (ad es. https://api.critalarm.app)",
+    "relay_address_hint": "Per registrare gli avvisi push, imposta BASE_URL su un dominio HTTPS pubblico con porta 443 o 8443.",
     "admin_token_error_empty": "Inserisci il token amministratore",
     "admin_token_error_wrong": "Il server non ha accettato questo token amministratore. Connessione non riuscita.",
     "answer_invalid": "Non connesso. Controlla che l’URL punti a un server Crit Alarm.",

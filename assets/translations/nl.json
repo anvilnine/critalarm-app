@@ -209,6 +209,7 @@
     "connect_button": "Verbinden",
     "server_url_error_empty": "Vul een server-URL in",
     "server_url_error_invalid": "Vul een geldige URL in (bijv. https://api.critalarm.app)",
+    "relay_address_hint": "Stel voor de registratie van pushmeldingen BASE_URL in op een openbaar HTTPS-domein met poort 443 of 8443.",
     "admin_token_error_empty": "Vul een beheerderstoken in",
     "admin_token_error_wrong": "De server accepteerde dit beheerderstoken niet. Niet verbonden.",
     "answer_invalid": "Niet verbonden. Controleer of de URL naar een Crit Alarm-server verwijst.",

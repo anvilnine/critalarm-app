@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:critalarm/core/alarm/alarm_host.dart';
 import 'package:critalarm/core/alarm/ring_claim.dart';
+import 'package:critalarm/core/api/api_session.dart';
 import 'package:critalarm/core/models/topic.dart';
 import 'package:critalarm/core/platform/platform_capabilities.dart';
 import 'package:critalarm/features/incidents/domain/usecases/trigger_test_alarm_usecase.dart';
@@ -52,6 +53,7 @@ class RealRingCubit extends Cubit<RealRingState> {
     this.onTopicUpdated,
     this.readCriticalLimit,
     this.readServerUrl,
+    this.readServerMode,
     this.sendDelay = realRingSendDelay,
     this.isReplay = false,
     this.on = const PlatformCapabilities(
@@ -121,6 +123,7 @@ class RealRingCubit extends Cubit<RealRingState> {
   /// shown, in the command the countdown types. Null in tests that do not
   /// look at it.
   final Future<String?> Function()? readServerUrl;
+  final Future<ServerMode?> Function()? readServerMode;
 
   /// How long the tap waits before the server is asked. Zero sends at once.
   final Duration sendDelay;
@@ -261,6 +264,12 @@ class RealRingCubit extends Cubit<RealRingState> {
       // Only shown. The step works without it.
       serverUrl = null;
     }
+    ServerMode? mode;
+    try {
+      if (isConnected) mode = await readServerMode?.call();
+    } on Object {
+      // Keep the countdown and command available if this local read fails.
+    }
     if (isClosed) return gate;
     if (!force && !_gatePhases.contains(state.phase)) return gate;
     // Whatever the wait was counting towards can no longer be sent.
@@ -279,6 +288,7 @@ class RealRingCubit extends Cubit<RealRingState> {
         clearTopic: topic == null,
         connect: connect,
         serverUrl: serverUrl ?? connect.serverUrl,
+        serverMode: mode,
         clearFailure: true,
       ),
     );

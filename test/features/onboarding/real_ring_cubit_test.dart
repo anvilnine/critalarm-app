@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:critalarm/core/api/api_session.dart';
 import 'package:critalarm/core/failures/failure.dart';
 import 'package:critalarm/core/models/topic.dart';
 import 'package:critalarm/core/result/result.dart';
@@ -168,9 +169,11 @@ void main() {
     bool isReplay = false,
     Duration sendDelay = Duration.zero,
     Future<String?> Function()? readServerUrl,
+    Future<ServerMode?> Function()? readServerMode,
   }) => RealRingCubit(
     sendDelay: sendDelay,
     readServerUrl: readServerUrl,
+    readServerMode: readServerMode,
     periodic: (period, onTick) {
       final ticker = _FakeTicker(period, onTick);
       tickers.add(ticker);
@@ -367,6 +370,39 @@ void main() {
       expect(timers.single.isActive, isTrue);
       await sub.cancel();
       await cubit.close();
+    });
+
+    for (final mode in ServerMode.values) {
+      test('a timeout keeps the saved ${mode.name} server mode', () async {
+        serverAnswers('inc_7');
+        final cubit = build(
+          readServerUrl: () async => 'https://alerts.example.com:9443',
+          readServerMode: () async => mode,
+        );
+        addTearDown(cubit.close);
+        await cubit.load();
+        await cubit.ringForReal();
+        timers.single.fire();
+
+        expect(cubit.state.phase, RealRingPhase.timedOut);
+        expect(cubit.state.serverMode, mode);
+        expect(cubit.state.serverUrl, 'https://alerts.example.com:9443');
+      });
+    }
+
+    test('a missing mode does not block the test or erase its URL', () async {
+      serverAnswers('inc_7');
+      final cubit = build(
+        readServerUrl: () async => 'http://alerts.local',
+        readServerMode: () async => throw StateError('Session unavailable'),
+      );
+      addTearDown(cubit.close);
+      await cubit.load();
+      await cubit.ringForReal();
+
+      expect(cubit.state.phase, RealRingPhase.waiting);
+      expect(cubit.state.serverUrl, 'http://alerts.local');
+      expect(cubit.state.serverMode, isNull);
     });
 
     test('the fake timer at 20 seconds moves to timed out', () async {

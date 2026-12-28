@@ -209,6 +209,7 @@
     "connect_button": "连接",
     "server_url_error_empty": "服务器URL不能为空",
     "server_url_error_invalid": "请输入有效的URL（如https://api.critalarm.app）",
+    "relay_address_hint": "要注册推送提醒，请将 BASE_URL 设为使用 443 或 8443 端口的公网 HTTPS 域名。",
     "admin_token_error_empty": "管理员令牌不能为空",
     "admin_token_error_wrong": "服务器不接受此管理员令牌，未连接。",
     "answer_invalid": "未连接。请检查网址是否指向Crit Alarm服务器。",

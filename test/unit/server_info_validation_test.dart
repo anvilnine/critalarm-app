@@ -81,6 +81,75 @@ void main() {
       );
     });
 
+    test('local connections stay valid but need a push setup hint', () {
+      for (final address in [
+        'http://alerts.example.com',
+        'https://localhost',
+        'https://nas',
+        'https://device.LOCAL',
+        'https://device.localhost',
+        'https://device.internal',
+        'https://device.lan',
+        'https://device.home.arpa',
+        'https://192.0.2.1:8443',
+        'https://[2001:db8::1]',
+        'https://alerts.example.com:8080',
+        'https://alerts.example.com:4430',
+      ]) {
+        expect(ServerInfoValidation.isValidServerUrl(address), isTrue);
+        expect(
+          ServerInfoValidation.needsRelayAddressHint(address),
+          isTrue,
+          reason: address,
+        );
+      }
+    });
+
+    test('checks the same advertised address the relay gets', () {
+      for (final address in [
+        'https://alerts.example.com/',
+        'https://alerts.example.com/api/../v1',
+        'https://alerts.example.com?test',
+        'https://alerts.example.com#test',
+        'https://user@alerts.example.com',
+        'https://alerts..example.com',
+        'https://-alerts.example.com',
+        'https://alerts.example.123',
+        'https://${'a' * 64}.example.com',
+        'https://alerts.example.com/${'x' * 174}',
+      ]) {
+        expect(
+          ServerInfoValidation.needsRelayAddressHint(address),
+          isTrue,
+          reason: address,
+        );
+      }
+    });
+
+    test(
+      'keeps valid addresses and ordinary URL errors free of push hints',
+      () {
+        for (final address in [
+          null,
+          '',
+          'https://',
+          'not a URL',
+          'https://alerts.example.com',
+          'https://${'a' * 63}.example.com',
+          'https://alerts.example.com:443',
+          'https://alerts.example.com:8443/crit/v2',
+          'https://Alerts.Example.com/x.y/.well-known',
+          'https://alerts.example.com/${'x' * 173}',
+        ]) {
+          expect(
+            ServerInfoValidation.needsRelayAddressHint(address),
+            isFalse,
+            reason: address,
+          );
+        }
+      },
+    );
+
     test('normalizeBaseUrl strips trailing slashes and whitespace', () {
       expect(
         ServerInfoValidation.normalizeBaseUrl('https://alerts.example.com/'),

@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 import 'package:critalarm/design/design.dart';
 import 'package:critalarm/features/onboarding/presentation/cubits/connect_link_cubit.dart';
 import 'package:critalarm/features/onboarding/presentation/cubits/connect_link_state.dart';
+import 'package:critalarm/features/onboarding/presentation/model/connect_outcome_message.dart';
 import 'package:critalarm/gen/locale_keys.g.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
@@ -333,6 +334,11 @@ class _ConnectLinkSheetBodyState extends State<ConnectLinkSheetBody> {
       if (state.isPlainHttp) ...[
         const SizedBox(height: Spacing.s3),
         AppNote(text: LocaleKeys.connect_link_not_encrypted.tr()),
+      ],
+      if (relayAddressHint(state.address, beforeConnect: true)
+          case final String hint) ...[
+        const SizedBox(height: Spacing.s3),
+        AppNote(text: hint),
       ],
     ];
   }

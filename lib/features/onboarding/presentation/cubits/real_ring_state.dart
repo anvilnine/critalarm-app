@@ -1,5 +1,6 @@
 import 'package:critalarm/core/alarm/alarm_host.dart';
 import 'package:critalarm/core/alarm/ring_claim.dart';
+import 'package:critalarm/core/api/api_session.dart';
 import 'package:critalarm/core/failures/failure.dart';
 import 'package:critalarm/core/models/topic.dart';
 import 'package:critalarm/features/onboarding/domain/connect/background_connect.dart';
@@ -56,6 +57,7 @@ class RealRingState {
     this.plan,
     this.sendSecondsLeft,
     this.serverUrl,
+    this.serverMode,
   });
 
   final RealRingPhase phase;
@@ -101,6 +103,7 @@ class RealRingState {
   /// The address of the connected server, for the command the countdown
   /// shows. Null when none is saved.
   final String? serverUrl;
+  final ServerMode? serverMode;
 
   /// The wait between the tap and the call to the server is running.
   bool get isSendCountingDown => sendSecondsLeft != null;
@@ -130,6 +133,7 @@ class RealRingState {
     ({int used, int limit})? plan,
     int? sendSecondsLeft,
     String? serverUrl,
+    ServerMode? serverMode,
     bool clearSendCountdown = false,
     bool clearPlan = false,
     bool clearTopic = false,
@@ -153,6 +157,8 @@ class RealRingState {
         ? null
         : (sendSecondsLeft ?? this.sendSecondsLeft),
     serverUrl: serverUrl ?? this.serverUrl,
+    // A new address replaces the previous server's mode too.
+    serverMode: serverMode ?? (serverUrl == null ? this.serverMode : null),
   );
 
   @override
@@ -170,7 +176,8 @@ class RealRingState {
       platform == other.platform &&
       plan == other.plan &&
       sendSecondsLeft == other.sendSecondsLeft &&
-      serverUrl == other.serverUrl;
+      serverUrl == other.serverUrl &&
+      serverMode == other.serverMode;
 
   @override
   int get hashCode => Object.hash(
@@ -187,5 +194,6 @@ class RealRingState {
     plan,
     sendSecondsLeft,
     serverUrl,
+    serverMode,
   );
 }
