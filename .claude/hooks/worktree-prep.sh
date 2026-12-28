@@ -12,10 +12,16 @@
 #
 # The slow part runs detached, because a hook has seconds and codegen has
 # minutes. Progress lands in <worktree>/.worktree-prep.log.
+#
+# Preps take turns on one lock per user through tool/heavy_lock.sh, with
+# HEAVY_LOCK_NAME=prep so they never wait behind a full test run. While a
+# worktree waits, its log gets "prep: waiting for prep held by PID N" every 30 s.
 set -u
 
 common=$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null) || exit 0
 main=$(dirname "$common")
+# The helper from the same checkout as this hook, so both always match.
+helper="$(CDPATH='' cd -- "$(dirname -- "$0")/../.." && pwd)/tool/heavy_lock.sh"
 
 started=""
 while read -r wt; do
@@ -27,6 +33,20 @@ while read -r wt; do
   # Marker means finished. Lock means a prep is already running.
   [ -f "$wt/.worktree-ready" ] && continue
   [ -d "$wt/.worktree-prep.lock" ] && continue
+  # Git can still list an old path after a manual move. Before creating a
+  # lock or copying local files, check both ends of the worktree link.
+  [ -f "$wt/.git" ] || continue
+  admin=$(git -C "$wt" rev-parse --absolute-git-dir 2>/dev/null) || continue
+  [ "${admin%/*}" = "$common/worktrees" ] || continue
+  back=$(cat "$admin/gitdir" 2>/dev/null) || continue
+  case $back in /*) ;; *) back="$admin/$back" ;; esac
+  case $back in */.git) ;; *) continue ;; esac
+  back=$(cd -P "${back%/.git}" 2>/dev/null && pwd -P) || continue
+  [ "$back" = "$wt" ] || continue
+  # Track the git dir by inode so a queued prep can follow a move and
+  # skip a replacement checkout at the same path.
+  token=$(ls -di "$admin" 2>/dev/null) || continue
+  [ -n "$token" ] || continue
   mkdir "$wt/.worktree-prep.lock" 2>/dev/null || continue
 
   # Carry over the files git cannot: all git-ignored, all machine-local.
@@ -69,8 +89,35 @@ while read -r wt; do
     fi
   fi
 
-  nohup sh -c '
-    cd "$1" || exit 1
+  # A FIFO without a reader would stall every prep waiting for this one.
+  for log in "$wt/.worktree-prep.log" "$wt/.worktree-prep.err"; do
+    if { [ -e "$log" ] && [ ! -f "$log" ]; } || ! (: >> "$log") 2>/dev/null; then
+      rmdir "$wt/.worktree-prep.lock" 2>/dev/null
+      continue 2
+    fi
+  done
+  set -- sh
+  [ -f "$helper" ] && [ -r "$helper" ] && set -- env HEAVY_LOCK_NAME=prep sh "$helper" prep sh
+  # shellcheck disable=SC2016 # the script expands in the child shell
+  nohup "$@" -c '
+    unset HEAVY_LOCK_NAME
+    # Print the worktree'"'"'s current path. Fail if its git dir is gone or new,
+    # if the path is outside <main>/worktrees/, or if the checkout there does
+    # not use that git dir.
+    here() {
+      [ "$(ls -di "$2" 2>/dev/null)" = "$3" ] || return 1
+      p=$(cat "$2/gitdir" 2>/dev/null) || return 1
+      case $p in /*) ;; *) p="$2/$p" ;; esac
+      case $p in */.git) ;; *) return 1 ;; esac
+      p=$(cd -P "${p%/.git}" 2>/dev/null && pwd -P) || return 1
+      case $p in "$4/worktrees/"*) ;; *) return 1 ;; esac
+      [ -f "$p/.git" ] || return 1
+      [ "$(git -C "$p" rev-parse --absolute-git-dir 2>/dev/null)" = "$2" ] || return 1
+      printf "%s\n" "$p"
+    }
+    wt=$(here "$@") || exit 0
+    cd "$wt" || exit 1
+    # Reuse the logs opened before waiting. Descriptor 3 holds the error log.
     {
       echo "prep started $(date -u +%Y-%m-%dT%H:%M:%SZ)"
       # iOS only. Info.plist reads GOOGLE_REVERSED_CLIENT_ID from this file to
@@ -84,11 +131,11 @@ while read -r wt; do
       if ! ./scripts/gen-google-xcconfig.sh; then
         echo "WARNING: gen-google-xcconfig failed. iOS Google sign-in will not work in this worktree until .env has GOOGLE_IOS_CLIENT_ID."
       fi
-      fvm flutter pub get && make gen && make l10n && touch .worktree-ready
+      fvm flutter pub get && make gen && make l10n && here "$@" > /dev/null && touch .worktree-ready
       echo "prep finished $(date -u +%Y-%m-%dT%H:%M:%SZ) exit=$?"
-    } >> .worktree-prep.log 2>> .worktree-prep.err
-    rmdir .worktree-prep.lock 2>/dev/null
-  ' _ "$wt" > /dev/null 2> /dev/null &
+    } >&2 2>&3
+    here "$@" > /dev/null && rmdir .worktree-prep.lock 2>/dev/null
+  ' _ "$wt" "$admin" "$token" "$main" > /dev/null 2>> "$wt/.worktree-prep.log" 3>> "$wt/.worktree-prep.err" &
 
   started="$started $(basename "$wt")"
 done << EOF

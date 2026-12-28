@@ -45,6 +45,9 @@ Watch it:
 tail -f worktrees/<name>/.worktree-prep.log
 ```
 
+Worktrees prep one at a time. While another one preps, the log says "waiting
+for prep" every 30 s (`tool/heavy_lock.sh` with `HEAVY_LOCK_NAME=prep`).
+
 `.worktree-ready` appears in the worktree when it can compile. That marker is
 also what stops the hook re-running. Delete it to force a re-prep.
 
