@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:critalarm/core/api/packs_api.dart';
 import 'package:critalarm/core/failures/failure.dart';
 import 'package:critalarm/core/models/account_pack.dart';
 import 'package:critalarm/core/result/result.dart';
@@ -209,6 +210,23 @@ const _offer = ProPackOffer(handle: 'a', title: 'Store title A', price: 'P1');
 const _unknown = PacksRefreshAnswer(confirmed: false, packs: []);
 const _readEmpty = PacksRefreshAnswer(confirmed: true, packs: []);
 const _held = PacksRefreshAnswer(confirmed: true, packs: [proPack]);
+
+class _SlowProShop extends FakeProPackShop {
+  _SlowProShop() : super(offers: const [_offer]);
+
+  final first = Completer<ProPackStoreResult>();
+  final restoring = Completer<ProPackStoreResult>();
+
+  @override
+  Future<ProPackStoreResult> restore() => restoring.future;
+
+  @override
+  Future<ProPackStoreResult> buy(ProPackOffer offer) {
+    if (bought.isNotEmpty) return super.buy(offer);
+    bought.add(offer.handle);
+    return first.future;
+  }
+}
 
 /// A store with a two week trial on its yearly plan.
 class _TrialBilling implements StoreBilling {
@@ -920,13 +938,14 @@ void main() {
     late FakePacksApi api;
     late MemoryProPackStore packs;
     late FakeProPackShop shop;
+    late String accountId;
     late List<Duration> waits;
     late DateTime now;
 
-    ProPackAccess access() => ProPackAccess(
-      api: api,
+    ProPackAccess access([PacksApi? relay]) => ProPackAccess(
+      api: relay ?? api,
       store: packs,
-      readAccountId: () async => 'acc_1',
+      readAccountId: () async => accountId,
       override: const NoProPackOverride(),
       now: () => now,
     );
@@ -944,6 +963,7 @@ void main() {
       api = FakePacksApi();
       packs = MemoryProPackStore();
       shop = FakeProPackShop(offers: const [_offer]);
+      accountId = 'acc_1';
       waits = [];
       now = DateTime.utc(2026, 10, 7, 9);
     });
@@ -985,12 +1005,138 @@ void main() {
       expect(packs.pending, isNull);
     });
 
+    test('one purchase stays pending until the relay confirms it', () async {
+      final relay = GatedPacksApi();
+      final a = access(relay);
+      addTearDown(a.dispose);
+      final cubit = build(a);
+      addTearDown(cubit.close);
+      await cubit.load();
+
+      final purchase = cubit.buy();
+      await cubit.buy();
+      await settle();
+      expect(relay.refreshes, hasLength(1));
+      expect(cubit.state.status, PaywallBuyStatus.checking);
+      expect(a.isStoreAcceptedAwaitingRelay, isTrue);
+      expect(a.isHeld, isFalse);
+      await cubit.buy();
+      expect(shop.bought, ['a']);
+
+      relay.refreshes.single.complete(_held);
+      await purchase;
+      expect(cubit.state.status, PaywallBuyStatus.done);
+      expect(a.isStoreAcceptedAwaitingRelay, isFalse);
+      expect(packs.pending, isNull);
+      expect(a.isHeld, isTrue);
+    });
+
+    test('closing the current paywall still saves acceptance', () async {
+      final slow = _SlowProShop();
+      shop = slow;
+      final a = access();
+      addTearDown(a.dispose);
+      final first = build(a);
+      await first.load();
+      final buying = first.buy();
+      await settle();
+      expect(slow.bought, ['a']);
+      await first.close();
+
+      slow.first.complete(ProPackStoreResult.done);
+      await buying;
+      expect(a.isStoreAcceptedAwaitingRelay, isTrue);
+      expect(a.isHeld, isFalse);
+      expect(api.refreshCalls, 0);
+    });
+
+    for (final nextAccount in ['acc_1', 'acc_2']) {
+      for (final (old, retry) in [
+        (ProPackStoreResult.done, ProPackStoreResult.problem),
+        (ProPackStoreResult.cancelled, ProPackStoreResult.done),
+      ]) {
+        test('late ${old.name} after a retry on $nextAccount', () async {
+          final slow = _SlowProShop();
+          shop = slow;
+          final a = access();
+          addTearDown(a.dispose);
+          final first = build(a);
+          await first.load();
+          final buying = first.buy();
+          await settle();
+          expect(slow.bought, ['a']);
+          await first.close();
+
+          accountId = nextAccount;
+          api.refreshes = [_unknown];
+          slow.buyResult = retry;
+          final accepted = retry == ProPackStoreResult.done;
+          final second = build(a);
+          addTearDown(second.close);
+          await second.load();
+          await second.buy();
+          expect(slow.bought, ['a', 'a']);
+          expect(packs.pending?.scope.accountId, nextAccount);
+          expect(packs.pending?.storeAccepted, accepted);
+          final pending = packs.pending;
+
+          slow.first.complete(old);
+          await buying;
+          expect(packs.pending, same(pending));
+          expect(a.isStoreAcceptedAwaitingRelay, accepted);
+          expect(a.isHeld, isFalse);
+        });
+      }
+    }
+
+    test('a late restore cannot check a newer purchase', () async {
+      final slow = _SlowProShop();
+      shop = slow;
+      final a = access();
+      addTearDown(a.dispose);
+      final first = build(a);
+      addTearDown(first.close);
+      await first.load();
+      final restoring = first.restore();
+      final attempt = await a.purchaseStarted();
+      await a.purchaseAccepted(attempt);
+      api.refreshes = [_readEmpty];
+      slow.restoring.complete(ProPackStoreResult.done);
+      await restoring;
+      expect(api.refreshCalls, 0);
+      expect(a.isStoreAcceptedAwaitingRelay, isTrue);
+    });
+
+    test('a superseded paywall cannot start a relay check', () async {
+      final slow = _SlowProShop();
+      shop = slow;
+      final a = access();
+      addTearDown(a.dispose);
+      final first = build(a);
+      addTearDown(first.close);
+      await first.load();
+      final buying = first.buy();
+      await settle();
+      slow.buyResult = ProPackStoreResult.problem;
+      final second = build(a);
+      addTearDown(second.close);
+      await second.load();
+      await second.buy();
+
+      api.refreshes = [_held];
+      slow.first.complete(ProPackStoreResult.done);
+      await buying;
+      expect(api.refreshCalls, 0);
+      expect(a.isHeld, isFalse);
+      expect(packs.pending?.storeAccepted, isFalse);
+    });
+
     test('the purchase is written down before the store is asked', () async {
       api.refreshes = [_held];
       final cubit = build();
       await cubit.load();
       bool? wasPending;
-      shop.onBuy = () => wasPending = packs.pending != null;
+      shop.onBuy = () => wasPending = packs.pending?.storeAccepted == false;
       await cubit.buy();
       expect(wasPending, isTrue);
     });
@@ -1016,6 +1162,7 @@ void main() {
       expect(cubit.state.isPaused, isTrue);
       expect(cubit.state.messageKey, LocaleKeys.paywall_kit_paused);
       expect(waits, ProPaywallBuyCubit.defaultConfirmWaits.skip(1));
+      expect(packs.pending?.storeAccepted, isTrue);
     });
 
     test(
@@ -1073,7 +1220,7 @@ void main() {
       await cubit.buy();
       expect(cubit.state.status, PaywallBuyStatus.failed);
       expect(cubit.state.isPaused, isFalse);
-      expect(packs.pending, isNotNull);
+      expect(packs.pending?.storeAccepted, isFalse);
     });
 
     test('a payment the store is holding: the pending line with Check '
@@ -1089,7 +1236,7 @@ void main() {
         LocaleKeys.purchase_errors_payment_pending,
       );
       expect(cubit.state.canBuy, isFalse);
-      expect(packs.pending, isNotNull);
+      expect(packs.pending?.storeAccepted, isFalse);
       expect(api.refreshCalls, 0);
     });
 
@@ -1113,6 +1260,20 @@ void main() {
         ..refreshCalls = 0;
       await cubit.checkAgain();
       expect(cubit.state.status, PaywallBuyStatus.done);
+    });
+
+    test('a restore cannot mark an earlier attempt as accepted', () async {
+      api.refreshes = [_unknown];
+      final a = access();
+      addTearDown(a.dispose);
+      await a.purchaseStarted();
+      final cubit = build(a);
+      addTearDown(cubit.close);
+      await cubit.load();
+      await cubit.restore();
+      expect(shop.restores, 1);
+      expect(packs.pending?.storeAccepted, isFalse);
+      expect(a.isHeld, isFalse);
     });
 
     test('a restore the relay reads as empty: nothing to restore', () async {
