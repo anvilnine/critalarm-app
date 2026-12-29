@@ -367,13 +367,11 @@ class _Days extends StatelessWidget {
     );
   }
 
-  Widget _row(BuildContext context, _Entry entry, {required bool isNewest}) {
+  Widget _row(_Entry entry, {required String time, required bool isNewest}) {
     final item = entry.item;
     final row = MessagesPageRow(
       title: item.title,
-      time: item.sentAt == null
-          ? item.timestamp
-          : DateFormat.Hm(currentFormatLocale()).format(entry.at.toLocal()),
+      time: time,
       body: item.body,
       tags: item.source,
       mark: entry.match != null
@@ -402,6 +400,11 @@ class _Days extends StatelessWidget {
       timeOf: (entry) => entry.at,
       now: now,
     );
+    late final clock = DateFormat.Hm(currentFormatLocale());
+    String timeFor(_Entry entry) => entry.item.sentAt == null
+        ? entry.item.timestamp
+        : clock.format(entry.at.toLocal());
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
@@ -418,8 +421,8 @@ class _Days extends StatelessWidget {
                 child: const SizedBox(height: 1),
               ),
             _row(
-              context,
               group.items[i],
+              time: timeFor(group.items[i]),
               isNewest: identical(group.items[i], entries.first),
             ),
           ],
