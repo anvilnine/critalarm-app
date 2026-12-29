@@ -363,6 +363,30 @@ int incidentPriority(Incident incident) {
   return highest;
 }
 
+class _ArchiveInsert {
+  _ArchiveInsert(this._batch, this._sql);
+
+  final Batch _batch;
+  final String _sql;
+  final _rows = <String>[];
+  var _args = <Object?>[];
+
+  void add(List<Object?> row) {
+    _rows.add('(?,?,?,?,?,?,?,?,?,?,?,?)');
+    _args.addAll(row);
+    // At 12 values per row, 80 rows stay under SQLite's older limit of 999.
+    if (_rows.length == 80) flush();
+  }
+
+  void flush() {
+    if (_rows.isEmpty) return;
+    _batch.rawInsert('$_sql VALUES ${_rows.join(',')}', _args);
+    _rows.clear();
+    // The batch keeps each argument list until commit.
+    _args = <Object?>[];
+  }
+}
+
 /// Incidents on the phone, newest first.
 ///
 /// Every read is for the current scope ([ArchiveScope]) and every write is
@@ -402,25 +426,31 @@ class IncidentStore {
       if (!claim.holds) return;
       final batch = txn.batch();
       final messages = <Message>[];
+      final insert = _ArchiveInsert(batch, '''
+        INSERT OR REPLACE INTO incidents (
+          scope, id, topic, state, opened_at, acked_at, closed_at, updated_at,
+          last_message_at, max_ring_s, priority, synced_at
+        )
+      ''');
       for (final incident in incidents) {
         final openedAt = _epoch(incident.openedAt ?? incident.lastMessageAt);
-        batch.insert('incidents', {
-          'scope': scope,
-          'id': incident.id,
-          'topic': incident.topic,
-          'state': incident.state,
-          'opened_at': openedAt ?? syncedAt,
-          'acked_at': _epoch(incident.ackedAt),
-          'closed_at': _epoch(incident.closedAt),
-          'updated_at': _epoch(incident.updatedAt),
-          'last_message_at':
-              _epoch(incident.lastMessageAt) ?? openedAt ?? syncedAt,
-          'max_ring_s': null,
-          'priority': incidentPriority(incident),
-          'synced_at': syncedAt,
-        }, conflictAlgorithm: ConflictAlgorithm.replace);
+        insert.add([
+          scope,
+          incident.id,
+          incident.topic,
+          incident.state,
+          openedAt ?? syncedAt,
+          _epoch(incident.ackedAt),
+          _epoch(incident.closedAt),
+          _epoch(incident.updatedAt),
+          _epoch(incident.lastMessageAt) ?? openedAt ?? syncedAt,
+          null,
+          incidentPriority(incident),
+          syncedAt,
+        ]);
         messages.addAll(incident.messages);
       }
+      insert.flush();
       MessageStore._add(batch, scope, messages, syncedAt);
       await batch.commit(noResult: true);
     });
@@ -700,22 +730,29 @@ class MessageStore {
     Iterable<Message> messages,
     int syncedAt,
   ) {
+    final insert = _ArchiveInsert(batch, '''
+      INSERT OR REPLACE INTO messages (
+        scope, id, topic, incident_id, title, body, priority, tags,
+        click, markdown, created_at, synced_at
+      )
+    ''');
     for (final message in messages) {
-      batch.insert('messages', {
-        'scope': scope,
-        'id': message.id,
-        'topic': message.topic,
-        'incident_id': message.incidentId,
-        'title': message.title,
-        'body': message.message,
-        'priority': message.priority,
-        'tags': jsonEncode(message.tags),
-        'click': message.click,
-        'markdown': message.markdown ? 1 : 0,
-        'created_at': message.time,
-        'synced_at': syncedAt,
-      }, conflictAlgorithm: ConflictAlgorithm.replace);
+      insert.add([
+        scope,
+        message.id,
+        message.topic,
+        message.incidentId,
+        message.title,
+        message.message,
+        message.priority,
+        jsonEncode(message.tags),
+        message.click,
+        if (message.markdown) 1 else 0,
+        message.time,
+        syncedAt,
+      ]);
     }
+    insert.flush();
   }
 
   /// The id of the newest message held on [topic], or null when there is

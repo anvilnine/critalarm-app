@@ -93,6 +93,45 @@ void main() {
     expect(await store.messages.count(), 1);
   });
 
+  test(
+    'a large write keeps the last incident and message for each id',
+    () async {
+      final middle = [
+        for (var i = 1; i < 100; i++) _incident('inc_$i', daysAgo: i),
+      ];
+      final last = _incident('same', daysAgo: 0, priority: 5);
+      await store.incidents.upsertAll([
+        _incident('same', daysAgo: 1),
+        ...middle,
+        last,
+      ]);
+
+      expect(await store.incidents.page(limit: 100), [last, ...middle]);
+      expect(await store.messages.count(), 100);
+    },
+  );
+
+  test('a late message failure rolls back incidents and messages', () async {
+    final old = _incident('saved', daysAgo: 1);
+    await store.incidents.upsertAll([old]);
+    await store.db.execute('''
+      CREATE TRIGGER reject_message BEFORE INSERT ON messages
+      WHEN NEW.id = 'msg_reject'
+      BEGIN SELECT RAISE(ABORT, 'rejected message'); END
+    ''');
+
+    await expectLater(
+      store.incidents.upsertAll([
+        _incident('saved', daysAgo: 2),
+        for (var i = 1; i < 100; i++) _incident('inc_$i', daysAgo: i),
+        _incident('reject', daysAgo: 1),
+      ]),
+      throwsA(isA<DatabaseException>()),
+    );
+    expect(await store.messages.count(), 1);
+    expect(await store.incidents.page(), [old]);
+  });
+
   test('newestOpenedAt returns the newest row, null when empty', () async {
     expect(await store.incidents.newestOpenedAt(), isNull);
 
