@@ -611,6 +611,12 @@ class HomeCubit extends Cubit<HomeState> {
   }) {
     final pinned = _listPrefs?.pinned() ?? const <String>{};
     final muted = _listPrefs?.muted() ?? const <String>{};
+    final incidentsByTopic = <String, List<Incident>>{};
+    if (topics.length > 1) {
+      for (final incident in incidents) {
+        (incidentsByTopic[incident.topic] ??= []).add(incident);
+      }
+    }
     final items = topics.map((t) {
       final isMuted = muted.contains(t.name);
       final times = messageTimes[t.name] ?? const <int>[];
@@ -635,7 +641,9 @@ class HomeCubit extends Cubit<HomeState> {
               ),
         rowKind: rowKindFor(
           topic: t.name,
-          incidents: incidents,
+          incidents: incidentsByTopic.isEmpty
+              ? incidents
+              : incidentsByTopic[t.name] ?? const [],
           warningTopics: warningTopics,
           now: now,
           deskTimerS: t.deskTimerS,

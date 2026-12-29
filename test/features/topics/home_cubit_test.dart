@@ -228,16 +228,22 @@ void main() {
     );
 
     blocTest<HomeCubit, HomeState>(
-      'a topic with an open incident rings, so its row says so',
-      setUp: () => server.seedAlarmed(),
+      'an older close on the same topic cannot hide a new alarm',
+      setUp: () {
+        server
+          ..seedCalm()
+          ..publishMessage('prod-db', priority: 5);
+      },
       build: () => HomeCubit(incidentsCubit, topicsCubit, incidentRepo),
       act: (cubit) => cubit.load(),
       skip: 1,
       expect: () => [
         isA<HomeState>().having(
-          (s) => s.topicItems.any((t) => t.rowKind == InboxRowKind.ringing),
-          'at least one row rings',
-          isTrue,
+          (s) => s.topicItems
+              .where((t) => t.rowKind == InboxRowKind.ringing)
+              .map((t) => t.name),
+          'ringing topics',
+          ['prod-db'],
         ),
       ],
     );
