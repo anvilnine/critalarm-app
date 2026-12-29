@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:critalarm/design/faces/face_painter.dart';
 import 'package:critalarm/design/faces/face_shape.dart';
 import 'package:critalarm/design/faces/face_state.dart';
+import 'package:critalarm/design/motion.dart';
 import 'package:critalarm/design/tokens/colors.dart';
 import 'package:critalarm/design/tokens/durations.dart';
 import 'package:flutter/material.dart';
@@ -46,6 +47,7 @@ class FaceWidget extends StatefulWidget {
 }
 
 class _FaceWidgetState extends State<FaceWidget> with TickerProviderStateMixin {
+  FaceState? _liveState;
   AnimationController? _shakeController;
   AnimationController? _lookController;
   AnimationController? _dizzyController;
@@ -53,17 +55,15 @@ class _FaceWidgetState extends State<FaceWidget> with TickerProviderStateMixin {
   AnimationController? _tiltSwayController;
 
   @override
-  void initState() {
-    super.initState();
+  void didChangeDependencies() {
+    super.didChangeDependencies();
     _updateControllers();
   }
 
   @override
   void didUpdateWidget(covariant FaceWidget oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.state != widget.state || oldWidget.isLive != widget.isLive) {
-      _updateControllers();
-    }
+    _updateControllers();
   }
 
   void _disposeControllers() {
@@ -80,13 +80,21 @@ class _FaceWidgetState extends State<FaceWidget> with TickerProviderStateMixin {
   }
 
   void _updateControllers() {
+    final hasFixedTilt =
+        widget.state == FaceState.confused && widget.tiltAngle != null;
+    final isStill =
+        !widget.isLive ||
+        widget.shape != null ||
+        hasFixedTilt ||
+        context.reduceMotion;
+    final state = isStill ? null : widget.state;
+    if (state == _liveState) return;
+
+    _liveState = state;
     _disposeControllers();
+    if (state == null) return;
 
-    if (!widget.isLive) {
-      return;
-    }
-
-    switch (widget.state) {
+    switch (state) {
       case FaceState.alarmed:
         _shakeController = AnimationController(
           vsync: this,
@@ -171,9 +179,6 @@ class _FaceWidgetState extends State<FaceWidget> with TickerProviderStateMixin {
 
   @override
   Widget build(BuildContext context) {
-    final reduceMotion =
-        MediaQuery.maybeOf(context)?.disableAnimations ?? false;
-
     // The light palette's face colours are the face's colours in every theme.
     final fill = AppColors.light.faceFill;
     final stroke = AppColors.light.faceStroke;
@@ -230,7 +235,7 @@ class _FaceWidgetState extends State<FaceWidget> with TickerProviderStateMixin {
       );
     }
 
-    if (reduceMotion || !widget.isLive || shape != null) {
+    if (_liveState == null) {
       return applyNudge(applyTilt(buildPaintedFace(), baseTilt));
     }
 
@@ -338,7 +343,7 @@ class _FaceWidgetState extends State<FaceWidget> with TickerProviderStateMixin {
           // Sway between -6deg and -11deg
           final angle = (-6.0 - progress * 5.0) * math.pi / 180.0;
           return Transform.rotate(
-            angle: widget.tiltAngle ?? angle,
+            angle: angle,
             alignment: FractionalOffset.center,
             child: buildPaintedFace(),
           );
