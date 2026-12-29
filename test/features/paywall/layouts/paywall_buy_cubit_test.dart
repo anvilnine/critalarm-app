@@ -7,6 +7,7 @@ import 'package:critalarm/core/store/play_apple/revenuecat_billing.dart';
 import 'package:critalarm/core/store/services/store_billing.dart';
 import 'package:critalarm/core/store/services/store_catalog_entry.dart';
 import 'package:critalarm/core/store/services/store_customer.dart';
+import 'package:critalarm/features/feedback/domain/device_report.dart';
 import 'package:critalarm/features/paywall/data/asset_price_book.dart';
 import 'package:critalarm/features/paywall/data/repositories/in_memory_subscription_repository.dart';
 import 'package:critalarm/features/paywall/domain/entities/paywall_product.dart';
@@ -21,6 +22,7 @@ import 'package:critalarm/features/paywall/presentation/layouts/kit/held_plan_st
 import 'package:critalarm/features/paywall/presentation/layouts/kit/hosted_paywall_buy_cubit.dart';
 import 'package:critalarm/features/paywall/presentation/layouts/kit/paywall_buy_cubit.dart';
 import 'package:critalarm/features/paywall/presentation/layouts/kit/paywall_buy_rules.dart';
+import 'package:critalarm/features/paywall/presentation/layouts/kit/paywall_problem_report.dart';
 import 'package:critalarm/features/paywall/presentation/layouts/kit/paywall_thanks_rules.dart';
 import 'package:critalarm/features/paywall/presentation/layouts/kit/pro_paywall_buy_cubit.dart';
 import 'package:critalarm/features/pro_pack/domain/pro_pack_access.dart';
@@ -315,6 +317,94 @@ void main() {
           entitlements: StoreEntitlements(all: {lapsed.id: lapsed}),
         );
       expect(await ReadHostedTrialUsecase(billing).yearlyOffer(), isNull);
+    });
+  });
+
+  group('paywall problem reports', () {
+    const ready = PaywallBuyState(
+      product: PaywallProduct.pro,
+      status: PaywallBuyStatus.ready,
+      options: [PaywallPlanOption(id: 'p', title: 'Pro', price: 'P')],
+      selectedId: 'p',
+    );
+
+    test('only a current store failure offers a draft', () {
+      for (final result in PaywallStoreResult.values) {
+        final state = afterStore(ready, result);
+        expect(
+          canReportPurchase(state, action: PaywallBuyAction.purchase),
+          result == PaywallStoreResult.problem ||
+              result == PaywallStoreResult.notReady,
+        );
+      }
+      final failed = afterStore(ready, PaywallStoreResult.problem);
+      expect(canReportPurchase(failed, action: null), isFalse);
+      expect(
+        canReportPurchase(failed.copyWith(), action: PaywallBuyAction.purchase),
+        isFalse,
+      );
+    });
+
+    test('restore failures are distinct from an empty or paused check', () {
+      bool offers(PaywallBuyState state) =>
+          canReportPurchase(state, action: PaywallBuyAction.restore);
+
+      final empty = restingState(ready, options: const []);
+      expect(offers(afterStore(empty, PaywallStoreResult.problem)), isTrue);
+      expect(
+        offers(
+          ready.copyWith(
+            keepsPlan: true,
+            messageKey: LocaleKeys.paywall_kit_failed,
+          ),
+        ),
+        isTrue,
+      );
+      for (final step in PaywallConfirmStep.values) {
+        expect(
+          offers(
+            afterConfirmStep(
+              ready,
+              step,
+              pausedKey: LocaleKeys.paywall_kit_paused,
+            ),
+          ),
+          isFalse,
+        );
+      }
+    });
+
+    test('a report leaves account details out of the mail draft', () {
+      const report = DeviceReport(
+        appVersion: '1.2.3',
+        buildNumber: '47',
+        device: 'TestPhone',
+        os: 'TestOS',
+        server: 'private-server',
+        plan: 'private-plan',
+        pro: 'private-pro',
+        locale: 'private-locale',
+      );
+      final buy = paywallReportMail(report, PaywallBuyAction.purchase);
+      final restore = paywallReportMail(report, PaywallBuyAction.restore);
+      expect(
+        buy.queryParameters['subject'],
+        isNot(restore.queryParameters['subject']),
+      );
+      for (final uri in [buy, restore]) {
+        expect(uri.scheme, 'mailto');
+        expect(uri.queryParameters.keys, unorderedEquals(['subject', 'body']));
+        expect(uri.toString(), isNot(contains('private-')));
+        final body = uri.queryParameters['body'];
+        for (final field in [
+          report.appVersion,
+          report.buildNumber,
+          report.device,
+          report.os,
+        ]) {
+          expect(body, contains(field));
+        }
+      }
     });
   });
 

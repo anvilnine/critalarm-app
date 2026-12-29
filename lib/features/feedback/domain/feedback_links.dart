@@ -34,8 +34,10 @@ abstract final class FeedbackLinks {
     DeviceReport report, {
     required String email,
     required String subject,
+    bool appAndPhoneOnly = false,
   }) {
-    final body = '\n\n\n${report.mailFooter}';
+    final details = appAndPhoneOnly ? report.appAndPhone : report.mailFooter;
+    final body = '\n\n\n$details';
     return Uri.parse(
       'mailto:$email'
       '?subject=${Uri.encodeComponent(subject)}'

@@ -453,6 +453,13 @@ class _HeroCompositionState extends State<HeroComposition> {
           pips: lines.length < 2
               ? null
               : HeroPips(player: player, count: lines.length, color: tones.ink),
+          // The upright pane can show the first benefit. A tabletop
+          // leaves only half the screen for the headline and checkout.
+          introHeight:
+              headlineHeight +
+              (split.geometry.kind == PaywallSplitKind.book
+                  ? sizes.headlineGap + (metrics.rowHeights.firstOrNull ?? 0)
+                  : Spacing.s2),
           words: wordsBlock(bottom: sizes.bottomGap),
         ),
       );
@@ -523,8 +530,8 @@ class _HeroCompositionState extends State<HeroComposition> {
 
 /// A [HeroComposition] its frame has split: the stage fills one box, and
 /// the offer (pips, headline, lines, then the frame's buy block) stands in
-/// the other, centred in its height. Words that do not fit scroll, and the
-/// buy block stays pinned under them.
+/// the other, centred in its height. The words and the pinned offer can
+/// scroll independently on a short pane.
 ///
 /// Each part gets its own MediaQuery and keeps its own safe areas, so a
 /// pane of a foldable reads as the phone it is the size of.
@@ -533,6 +540,7 @@ class _HeroSplit extends StatelessWidget {
     required this.split,
     required this.stage,
     required this.pips,
+    required this.introHeight,
     required this.words,
   });
 
@@ -543,6 +551,7 @@ class _HeroSplit extends StatelessWidget {
   final Widget Function(Size size) stage;
 
   final Widget? pips;
+  final double introHeight;
   final Widget words;
 
   @override
@@ -550,6 +559,7 @@ class _HeroSplit extends StatelessWidget {
     final window = MediaQuery.of(context);
     final geometry = split.geometry;
     final pips = this.pips;
+    final intro = introHeight + (pips == null ? 0 : heroPipsRow + Spacing.s2);
 
     return Stack(
       children: [
@@ -583,33 +593,47 @@ class _HeroSplit extends StatelessWidget {
               padding: EdgeInsets.only(
                 top: geometry.kind == PaywallSplitKind.book ? kMinTapTarget : 0,
               ),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Flexible(
-                    child: SingleChildScrollView(
-                      physics: const ClampingScrollPhysics(),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          if (pips != null) ...[
-                            Padding(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: heroSideInset,
+              child: LayoutBuilder(
+                builder: (context, constraints) => Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Flexible(
+                      child: SingleChildScrollView(
+                        physics: const ClampingScrollPhysics(),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            if (pips != null) ...[
+                              Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: heroSideInset,
+                                ),
+                                child: SizedBox(
+                                  height: heroPipsRow,
+                                  child: pips,
+                                ),
                               ),
-                              child: SizedBox(height: heroPipsRow, child: pips),
-                            ),
-                            const SizedBox(height: Spacing.s2),
+                              const SizedBox(height: Spacing.s2),
+                            ],
+                            words,
                           ],
-                          words,
-                        ],
+                        ),
                       ),
                     ),
-                  ),
-                  split.buyBlock,
-                ],
+                    // Long translations scroll before they crowd out
+                    // the report button and the offer.
+                    ConstrainedBox(
+                      constraints: BoxConstraints(
+                        maxHeight:
+                            constraints.maxHeight -
+                            math.min(intro, constraints.maxHeight / 3),
+                      ),
+                      child: split.buyBlock,
+                    ),
+                  ],
+                ),
               ),
             ),
           ),

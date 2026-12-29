@@ -40,13 +40,17 @@ class DeviceReport {
   /// `en-PH`
   final String locale;
 
-  /// The lines added to the bottom of a problem report email.
-  String get mailFooter =>
+  /// The only details a store problem needs.
+  String get appAndPhone =>
       '--\n'
       'App: ' // l10n-ok: support report read by the team in English
       '$appVersion ($buildNumber)\n'
       'Phone: ' // l10n-ok: support report read by the team in English
-      '$device · $os\n'
+      '$device · $os';
+
+  /// The lines added to the bottom of a problem report from Settings.
+  String get mailFooter =>
+      '$appAndPhone\n'
       'Server: ' // l10n-ok: support report read by the team in English
       '$server · '
       'Plan: ' // l10n-ok: support report read by the team in English

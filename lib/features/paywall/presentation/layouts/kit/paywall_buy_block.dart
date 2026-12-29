@@ -11,6 +11,7 @@ import 'package:critalarm/features/paywall/presentation/layouts/kit/paywall_buy_
 import 'package:critalarm/features/paywall/presentation/layouts/kit/paywall_buy_rules.dart';
 import 'package:critalarm/features/paywall/presentation/layouts/kit/paywall_layout_scope.dart';
 import 'package:critalarm/features/paywall/presentation/layouts/kit/paywall_plan_picker.dart';
+import 'package:critalarm/features/paywall/presentation/layouts/kit/paywall_problem_report.dart';
 import 'package:critalarm/features/paywall/presentation/layouts/kit/paywall_tone.dart';
 import 'package:critalarm/gen/locale_keys.g.dart';
 import 'package:easy_localization/easy_localization.dart';
@@ -86,9 +87,8 @@ String paywallProductName(PaywallProduct product) => switch (product) {
 /// so a layout holds no button, price or legal text of its own. Pro has no
 /// plan card: its price is on the button, and nothing says how Pro is paid.
 ///
-/// Its text stops growing at `paywallBuyMaxTextScale`. Nothing in it
-/// scrolls or is cut: at a large text size it is taller and the layout
-/// above gives up the height.
+/// Text stops growing at `paywallBuyMaxTextScale`. If the block still
+/// needs more room, the frame lets it scroll below the close button.
 class PaywallBuyBlock extends StatelessWidget {
   const PaywallBuyBlock({
     this.style = const PaywallBuyBlockStyle(),
@@ -123,6 +123,12 @@ class PaywallBuyBlock extends StatelessWidget {
               ? held.copyWith(status: PaywallBuyStatus.checking)
               : held;
           final tone = PaywallToneColors.of(context, style.tone);
+          final showReport =
+              !PaywallMuted.of(context) &&
+              canReportPurchase(
+                state,
+                action: context.read<PaywallBuyCubit>().lastAction,
+              );
           final side = EdgeInsets.symmetric(
             horizontal: style.horizontalPadding,
           );
@@ -143,6 +149,16 @@ class PaywallBuyBlock extends StatelessWidget {
                         mainAxisSize: MainAxisSize.min,
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
+                          if (state.messageKey case final key?) ...[
+                            _Message(text: key.tr()),
+                            if (showReport)
+                              PaywallProblemReport(
+                                key: ObjectKey(state),
+                                color: tone.ink,
+                              )
+                            else
+                              const SizedBox(height: Spacing.s2),
+                          ],
                           _Offer(
                             state: state,
                             style: style,
@@ -171,19 +187,6 @@ class PaywallBuyBlock extends StatelessWidget {
                         lineHeight: linksLine,
                       ),
                     ),
-                    // A message floats over the bottom of the layout and
-                    // takes no room, so a failed purchase never squeezes
-                    // what is above.
-                    if (state.messageKey case final key?)
-                      Positioned(
-                        left: style.horizontalPadding,
-                        right: style.horizontalPadding,
-                        top: -Spacing.s2,
-                        child: FractionalTranslation(
-                          translation: const Offset(0, -1),
-                          child: _Message(text: key.tr()),
-                        ),
-                      ),
                   ],
                 );
               },

@@ -272,6 +272,7 @@ class _PaywallFrameBodyState extends PaywallClockState<PaywallFrameBody> {
   );
   late final PaywallCues _cues;
   late final PaywallBuyCubit _buy;
+  final _offerScroll = ScrollController(keepScrollOffset: false);
 
   /// True once the close cue played, so leaving plays it once.
   bool _saidClose = false;
@@ -356,6 +357,7 @@ class _PaywallFrameBodyState extends PaywallClockState<PaywallFrameBody> {
     // A route taken away without a pop, such as a jump to another screen.
     _sayClose();
     if (widget.controller?._body == this) widget.controller?._body = null;
+    _offerScroll.dispose();
     _clock.dispose();
     super.dispose();
   }
@@ -396,6 +398,18 @@ class _PaywallFrameBodyState extends PaywallClockState<PaywallFrameBody> {
               ? style.copyWith(pickerStyle: PaywallPlanPickerStyle.rows)
               : style,
         ),
+      ),
+    );
+    final offerView = BlocListener<PaywallBuyCubit, PaywallBuyState>(
+      listenWhen: (before, after) =>
+          after.messageKey != null && before.messageKey != after.messageKey,
+      listener: (_, _) {
+        // Restore can be at the bottom of a short sheet or foldable pane.
+        if (_offerScroll.hasClients) _offerScroll.jumpTo(0);
+      },
+      child: SingleChildScrollView(
+        controller: _offerScroll,
+        child: buyBlock,
       ),
     );
     Widget layout(PaywallSplitScope? splitScope) => LayoutBuilder(
@@ -465,7 +479,12 @@ class _PaywallFrameBodyState extends PaywallClockState<PaywallFrameBody> {
             rect: split.offer,
             window: window,
             child: PaywallSafeArea(
-              child: Center(child: SingleChildScrollView(child: buyBlock)),
+              child: Padding(
+                padding: EdgeInsets.only(
+                  top: split.kind == PaywallSplitKind.book ? kMinTapTarget : 0,
+                ),
+                child: Center(child: offerView),
+              ),
             ),
           ),
           cross,
@@ -479,7 +498,7 @@ class _PaywallFrameBodyState extends PaywallClockState<PaywallFrameBody> {
         children: [
           Positioned.fill(
             child: layout(
-              PaywallSplitScope(geometry: split, buyBlock: buyBlock),
+              PaywallSplitScope(geometry: split, buyBlock: offerView),
             ),
           ),
           cross,
@@ -489,6 +508,17 @@ class _PaywallFrameBodyState extends PaywallClockState<PaywallFrameBody> {
 
     // One column: the window on a phone, centred and capped from the
     // medium size class up, so the plans and the button never stretch.
+    double columnHeight(BoxConstraints constraints) =>
+        widget.columnMaxHeight == null
+        ? constraints.maxHeight
+        : math.min(
+            widget.columnMaxHeight!,
+            paywallColumnHeightFor(
+              width: constraints.maxWidth,
+              height: constraints.maxHeight,
+            ),
+          );
+
     return LayoutBuilder(
       builder: (context, constraints) => Stack(
         clipBehavior: Clip.none,
@@ -499,15 +529,7 @@ class _PaywallFrameBodyState extends PaywallClockState<PaywallFrameBody> {
                 : Alignment.center,
             child: SizedBox(
               width: paywallColumnWidthFor(constraints.maxWidth),
-              height: widget.columnMaxHeight == null
-                  ? constraints.maxHeight
-                  : math.min(
-                      widget.columnMaxHeight!,
-                      paywallColumnHeightFor(
-                        width: constraints.maxWidth,
-                        height: constraints.maxHeight,
-                      ),
-                    ),
+              height: columnHeight(constraints),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -517,7 +539,17 @@ class _PaywallFrameBodyState extends PaywallClockState<PaywallFrameBody> {
                       width: constraints.maxWidth,
                       padding: style.horizontalPadding,
                     ),
-                    buyBlock,
+                    // Keep Close clear when a failure adds a report or
+                    // the sheet has little height in landscape.
+                    ConstrainedBox(
+                      constraints: BoxConstraints(
+                        maxHeight: math.max(
+                          0,
+                          columnHeight(constraints) - kMinTapTarget,
+                        ),
+                      ),
+                      child: offerView,
+                    ),
                   ),
                 ],
               ),
