@@ -21,6 +21,7 @@ Changes developers need to know about: new tokens and components, prefs keys, bu
 - Home groups incidents by topic once per inbox update.
 - FaceWidget reuses its painted child while shaking, bouncing or tilting the whole face.
 - PulseRingWidget stops ticking under Reduce Motion and reuses one circle while the rings expand.
+- JumpingText stops animating hidden letters under Reduce Motion and handles a static result on first display.
 
 ## 1.2.0+22 - 2026-12-25
 ### Changed
