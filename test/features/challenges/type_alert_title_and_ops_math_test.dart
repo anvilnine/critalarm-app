@@ -71,6 +71,12 @@ void main() {
       expect(alertTitleWordsToType(title), ['alpha', 'beta', 'gamma']);
     });
 
+    test('only the title stops at three meaningful words', () {
+      const title = '🔥 A --- B C D';
+      expect(_title('a b c ... 🔥', title), isTrue);
+      expect(_title('a b c ... 🔥 d', title), isFalse);
+    });
+
     test('tabs and new lines count as spaces', () {
       expect(_title('disk full on', 'disk\tfull\non nas'), isTrue);
     });
@@ -87,6 +93,19 @@ void main() {
       ]) {
         expect(alertTitleParts(title).map((p) => p.text).join(), title);
       }
+    });
+
+    test('keeps each gap and the remaining title in one dim piece', () {
+      const title = ' 🔥 Disk:\t---  (full)\non! more words  ';
+      expect(alertTitleParts(title), [
+        (text: ' 🔥 ', isAsked: false),
+        (text: 'Disk:', isAsked: true),
+        (text: '\t---  ', isAsked: false),
+        (text: '(full)', isAsked: true),
+        (text: '\n', isAsked: false),
+        (text: 'on!', isAsked: true),
+        (text: ' more words  ', isAsked: false),
+      ]);
     });
 
     test('marks the first three real words', () {

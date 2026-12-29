@@ -20,24 +20,30 @@ final RegExp _edgeSymbols = RegExp(
   r'^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$',
   unicode: true,
 );
-final RegExp _spaces = RegExp(r'\s+');
+final RegExp _nonSpaces = RegExp(r'\S+');
+
+bool _onlySymbols(String word) =>
+    _edgeSymbols.matchAsPrefix(word)?.end == word.length;
 
 String _clean(String word) => word.replaceAll(_edgeSymbols, '').toLowerCase();
 
-/// The words of [text], lowercase, edge symbols dropped, in order.
-List<String> _words(String text) => [
-  for (final raw in text.trim().split(_spaces))
-    if (_clean(raw).isNotEmpty) _clean(raw),
-];
+/// Up to [limit] words, lowercase, edge symbols dropped, in order.
+List<String> _words(String text, int limit) {
+  final words = <String>[];
+  for (final match in _nonSpaces.allMatches(text.trim())) {
+    final raw = match[0]!;
+    if (_onlySymbols(raw)) continue;
+    words.add(_clean(raw));
+    if (words.length == limit) break;
+  }
+  return words;
+}
 
 /// The words [title] asks for: its first [alertTitleWordCount], or all of
 /// them when it has fewer. Empty when the title has no word at all.
 List<String> alertTitleWordsToType(String? title) {
   if (title == null) return const [];
-  final words = _words(title);
-  return words.length <= alertTitleWordCount
-      ? words
-      : words.sublist(0, alertTitleWordCount);
+  return _words(title, alertTitleWordCount);
 }
 
 /// Whether [typed] is the first words of [title].
@@ -48,7 +54,8 @@ List<String> alertTitleWordsToType(String? title) {
 bool alertTitleMatches({required String typed, required String? title}) {
   final want = alertTitleWordsToType(title);
   if (want.isEmpty) return false;
-  final got = _words(typed);
+  // One extra word is enough to reject a longer answer.
+  final got = _words(typed, want.length + 1);
   if (got.length != want.length) return false;
   for (var i = 0; i < want.length; i++) {
     if (got[i] != want[i]) return false;
@@ -66,15 +73,16 @@ List<AlertTitlePart> alertTitleParts(String title) {
   final parts = <AlertTitlePart>[];
   var asked = 0;
   var last = 0;
-  for (final match in RegExp(r'\S+').allMatches(title)) {
+  for (final match in _nonSpaces.allMatches(title)) {
+    final raw = match[0]!;
+    if (_onlySymbols(raw)) continue;
     if (match.start > last) {
       parts.add((text: title.substring(last, match.start), isAsked: false));
     }
-    final isWord = _clean(match.group(0)!).isNotEmpty;
-    final isAsked = isWord && asked < alertTitleWordCount;
-    if (isAsked) asked++;
-    parts.add((text: match.group(0)!, isAsked: isAsked));
+    parts.add((text: raw, isAsked: true));
     last = match.end;
+    asked++;
+    if (asked == alertTitleWordCount) break;
   }
   if (last < title.length) {
     parts.add((text: title.substring(last), isAsked: false));
