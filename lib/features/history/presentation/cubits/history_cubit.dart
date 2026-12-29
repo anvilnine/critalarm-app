@@ -78,7 +78,7 @@ class HistoryCubit extends Cubit<HistoryState> {
 
   // A refresh can replace the list while an earlier page or count is pending.
   int _listVersion = 0;
-  late Future<void> _firstPage;
+  Future<void>? _firstPage;
 
   // ensureLoaded can finish before its stream notification arrives.
   IncidentsState? _archiveReadFor;
@@ -223,6 +223,10 @@ class HistoryCubit extends Cubit<HistoryState> {
 
   /// Reads the next page off disk. The list calls this near its end.
   Future<void> loadMore() async {
+    // A replacement can reset the offset while the old list is still visible.
+    while (!isClosed && _firstPage != null) {
+      await _firstPage;
+    }
     if (isClosed) return;
     final local = store;
     if (local == null || !state.hasMore || state.isLoadingMore) return;
@@ -260,14 +264,18 @@ class HistoryCubit extends Cubit<HistoryState> {
       _rebuildIfChanged();
       return;
     }
-    _firstPage = _readFirstPage(local, ++_listVersion, skipEmpty: skipEmpty);
-    // A plan change can replace an in-flight read. load and refresh must
-    // finish with the new list, even if the first request returned earlier.
-    Future<void> page;
-    do {
-      page = _firstPage;
-      await page;
-    } while (!isClosed && !identical(page, _firstPage));
+    final read = _readFirstPage(local, ++_listVersion, skipEmpty: skipEmpty);
+    _firstPage = read;
+    try {
+      await read;
+    } finally {
+      if (identical(read, _firstPage)) _firstPage = null;
+    }
+    // The preliminary read must join the pending request before it finishes.
+    // A final read waits for a newer plan or account to replace its rows.
+    while (!skipEmpty && !isClosed && _firstPage != null) {
+      await _firstPage;
+    }
   }
 
   Future<void> _readFirstPage(
@@ -280,11 +288,13 @@ class HistoryCubit extends Cubit<HistoryState> {
     if ((skipEmpty || shared.status == AppDataStatus.failure) &&
         !await local.incidents.hasAny()) {
       if (_outdated(version) || skipEmpty) return;
+      _pagesRead = 0;
       emit(
-        state.copyWith(
+        HistoryState(
           status: HistoryStatus.failure,
-          isLoadingMore: false,
-          errorMessage: _incidents.state.errorMessage,
+          filter: state.filter,
+          shownDays: state.shownDays,
+          errorMessage: shared.errorMessage,
         ),
       );
       return;

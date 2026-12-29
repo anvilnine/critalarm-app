@@ -3,10 +3,12 @@ import 'dart:io';
 
 import 'package:critalarm/app/state/incidents_cubit.dart';
 import 'package:critalarm/core/account/account_identity_changes.dart';
+import 'package:critalarm/core/account/plan_changes.dart';
 import 'package:critalarm/core/api/api_exception.dart';
 import 'package:critalarm/core/api/mock_api_client.dart';
 import 'package:critalarm/core/api/mock_server.dart';
 import 'package:critalarm/core/api/scoped_api_client.dart';
+import 'package:critalarm/core/failures/failure.dart';
 import 'package:critalarm/core/models/device_registration.dart';
 import 'package:critalarm/core/models/incident.dart';
 import 'package:critalarm/core/models/message.dart';
@@ -278,6 +280,26 @@ class _Quiet implements IncidentRepository {
   @override
   dynamic noSuchMethod(Invocation invocation) =>
       throw UnimplementedError('${invocation.memberName}');
+}
+
+class _PausedRefresh extends _Quiet {
+  final fail = Completer<void>();
+  int calls = 0;
+  bool offline = false;
+
+  @override
+  Future<AppResult<List<Incident>>> getIncidents({
+    required int limit,
+    String? state,
+    String? topic,
+    DateTime? since,
+    bool fullRefresh = false,
+  }) async {
+    if (!offline) return <Incident>[].toSuccess();
+    calls++;
+    await fail.future;
+    return const Failure.api(statusCode: 503).toFailure();
+  }
 }
 
 Future<String> _scopeOf(LocalStore store, String incidentId) async =>
@@ -961,6 +983,144 @@ void main() {
       first.complete('acc_a');
       await opening;
       expect(history.state.entries.single.id, 'second');
+    });
+
+    test('a failed refresh clears History from the previous account', () async {
+      await store.incidents.upsertAll([
+        for (var i = 0; i < HistoryCubit.pageSize; i++)
+          _incident('recent$i', daysAgo: 1),
+        _incident('older', daysAgo: 9),
+      ]);
+      final network = _PausedRefresh();
+      final shared = IncidentsCubit(
+        GetIncidentsUsecase(network),
+        identityChanges: phone.changes,
+      );
+      addTearDown(shared.close);
+      await shared.ensureLoaded();
+      final counting = Completer<void>();
+      final resume = Completer<String?>();
+      var reads = 0;
+      final archive = LocalStore(
+        store.db,
+        scope: () {
+          if (phone.account == 'acc_b' && ++reads == 2) {
+            counting.complete();
+            return resume.future;
+          }
+          return phone.scope();
+        },
+      );
+      final history = HistoryCubit(shared, now: () => _now, store: archive);
+      addTearDown(history.close);
+      await history.load();
+      expect(history.state.entries, hasLength(HistoryCubit.pageSize));
+      expect(history.state.olderCount, 1);
+      expect(history.state.hasMore, isTrue);
+
+      network.offline = true;
+      phone.moveTo('acc_b');
+      await counting.future;
+      final failed = history.stream.firstWhere(
+        (state) => state.status == HistoryStatus.failure,
+      );
+      network.fail.complete();
+      await failed;
+      resume.complete(phone.account);
+      await pumpEventQueue();
+
+      expect(history.state.entries, isEmpty);
+      expect(history.state.days, isEmpty);
+      expect(history.state.olderCount, 0);
+      expect(history.state.hasMore, isFalse);
+      expect(history.state.isLoadingMore, isFalse);
+    });
+
+    test(
+      'a plan change during load still shares the pending request',
+      () async {
+        final network = _PausedRefresh()..offline = true;
+        final shared = IncidentsCubit(GetIncidentsUsecase(network));
+        addTearDown(shared.close);
+        final pending = shared.refresh();
+        final plan = PlanChanges();
+        addTearDown(plan.dispose);
+        final first = Completer<String?>();
+        final replacement = Completer<String?>();
+        final reading = Completer<void>();
+        final replacing = Completer<void>();
+        final archive = LocalStore(
+          store.db,
+          scope: () {
+            if (!reading.isCompleted) {
+              reading.complete();
+              return first.future;
+            }
+            if (!replacing.isCompleted) {
+              replacing.complete();
+              return replacement.future;
+            }
+            return phone.scope();
+          },
+        );
+        final history = HistoryCubit(shared, store: archive, planChanges: plan);
+        addTearDown(history.close);
+
+        final opening = history.load();
+        await reading.future;
+        plan.bump();
+        await replacing.future;
+        first.complete(phone.account);
+        await pumpEventQueue();
+        await store.db.rawQuery('SELECT 1');
+        network.fail.complete();
+        await pending;
+        replacement.complete(phone.account);
+        await opening;
+
+        expect(history.state.status, HistoryStatus.failure);
+        expect(network.calls, 1);
+      },
+    );
+
+    test('paging while the first page refreshes cannot skip a page', () async {
+      await store.incidents.upsertAll([
+        for (var i = 0; i < 3 * HistoryCubit.pageSize; i++)
+          _incident('row$i', daysAgo: 1),
+      ]);
+      final shared = IncidentsCubit(GetIncidentsUsecase(_Quiet()));
+      addTearDown(shared.close);
+      await shared.ensureLoaded();
+      final started = Completer<void>();
+      final refresh = Completer<String?>();
+      final next = Completer<String?>();
+      var pause = false;
+      final archive = LocalStore(
+        store.db,
+        scope: () {
+          if (!pause) return phone.scope();
+          if (started.isCompleted) return next.future;
+          started.complete();
+          return refresh.future;
+        },
+      );
+      final history = HistoryCubit(shared, now: () => _now, store: archive);
+      addTearDown(history.close);
+      await history.load();
+      await history.loadMore();
+      final twoPages = history.state.entries.map((row) => row.id).toList();
+      expect(twoPages, hasLength(2 * HistoryCubit.pageSize));
+
+      pause = true;
+      final loading = history.load();
+      await started.future;
+      final paging = history.loadMore();
+      pause = false;
+      refresh.complete(phone.account);
+      await loading;
+      next.complete(phone.account);
+      await paging;
+      expect(history.state.entries.map((row) => row.id), twoPages);
     });
 
     test('closing History during a scope lookup stops the load', () async {
