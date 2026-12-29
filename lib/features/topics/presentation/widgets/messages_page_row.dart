@@ -84,19 +84,25 @@ class MessagesPageRow extends StatelessWidget {
     );
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 11),
-      child: IntrinsicHeight(
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            DecoratedBox(
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          PositionedDirectional(
+            start: 0,
+            top: 0,
+            bottom: 0,
+            width: markWidth,
+            child: DecoratedBox(
               decoration: BoxDecoration(
                 color: _markColor(colors),
                 borderRadius: BorderRadius.circular(markWidth / 2),
               ),
-              child: const SizedBox(width: markWidth),
             ),
-            const SizedBox(width: 10),
-            Expanded(
+          ),
+          SizedBox(
+            width: double.infinity,
+            child: Padding(
+              padding: const EdgeInsetsDirectional.only(start: markWidth + 10),
               child: Stack(
                 clipBehavior: Clip.none,
                 children: [
@@ -184,8 +190,8 @@ class MessagesPageRow extends StatelessWidget {
                 ],
               ),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
