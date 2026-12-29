@@ -176,22 +176,9 @@ class RingingFacePainter extends CustomPainter {
           ..drawPath(drop, _pen(_a(strokeColor, alpha), 4));
 
       case RingFxKind.steam:
-        var cloud = Path();
-        for (final (at, r) in const [
-          (Offset.zero, 14.0),
-          (Offset(14, 5), 10.0),
-          (Offset(-12, 6), 9.0),
-          (Offset(2, -10), 9.0),
-        ]) {
-          cloud = Path.combine(
-            PathOperation.union,
-            cloud,
-            Path()..addOval(Rect.fromCircle(center: at, radius: r)),
-          );
-        }
         canvas
-          ..drawPath(cloud, _solid(_a(_white, alpha * 0.95)))
-          ..drawPath(cloud, _pen(_a(line, 0.7), 3.5));
+          ..drawPath(_steamCloud, _solid(_a(_white, alpha * 0.95)))
+          ..drawPath(_steamCloud, _pen(_a(line, 0.7), 3.5));
 
       case RingFxKind.angerVein:
         // Four bent strokes around a gap: the cartoon cross of a temper.
@@ -386,6 +373,25 @@ class RingingFacePainter extends CustomPainter {
         }
     }
     canvas.restore();
+  }
+
+  static final Path _steamCloud = _buildSteamCloud();
+
+  static Path _buildSteamCloud() {
+    var cloud = Path();
+    for (final (at, r) in const [
+      (Offset.zero, 14.0),
+      (Offset(14, 5), 10.0),
+      (Offset(-12, 6), 9.0),
+      (Offset(2, -10), 9.0),
+    ]) {
+      cloud = Path.combine(
+        PathOperation.union,
+        cloud,
+        Path()..addOval(Rect.fromCircle(center: at, radius: r)),
+      );
+    }
+    return cloud;
   }
 
   /// A drop with its point up and its round end [r] across at the bottom.
