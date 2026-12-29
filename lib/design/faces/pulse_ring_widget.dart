@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:critalarm/design/motion.dart';
 import 'package:critalarm/design/tokens/colors.dart';
 import 'package:critalarm/design/tokens/curves.dart';
 import 'package:critalarm/design/tokens/durations.dart';
@@ -34,7 +35,16 @@ class _PulseRingWidgetState extends State<PulseRingWidget>
       vsync: this,
       duration: AppDurations.ring,
     );
-    unawaited(_controller.repeat());
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (context.reduceMotion) {
+      _controller.stop();
+    } else if (!_controller.isAnimating) {
+      unawaited(_controller.repeat());
+    }
   }
 
   @override
@@ -45,17 +55,23 @@ class _PulseRingWidgetState extends State<PulseRingWidget>
 
   @override
   Widget build(BuildContext context) {
-    final ringColor = widget.color ?? context.appColors.canvasGhostStrong;
-    final reduceMotion =
-        MediaQuery.maybeOf(context)?.disableAnimations ?? false;
-
-    if (reduceMotion) {
+    if (context.reduceMotion) {
       return SizedBox(
         width: widget.size,
         height: widget.size,
         child: Center(child: widget.child),
       );
     }
+
+    final ringColor = widget.color ?? context.appColors.canvasGhostStrong;
+    final circle = Container(
+      width: widget.size,
+      height: widget.size,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        border: Border.all(color: ringColor, width: 4),
+      ),
+    );
 
     return SizedBox(
       width: widget.size * 1.6,
@@ -66,7 +82,7 @@ class _PulseRingWidgetState extends State<PulseRingWidget>
           // First pulse ring
           AnimatedBuilder(
             animation: _controller,
-            builder: (context, _) {
+            builder: (context, child) {
               final t = _controller.value;
               final curved = AppCurves.easeOut.transform(t);
               final scale = 1.0 + 0.6 * curved;
@@ -74,24 +90,15 @@ class _PulseRingWidgetState extends State<PulseRingWidget>
 
               return Opacity(
                 opacity: opacity,
-                child: Transform.scale(
-                  scale: scale,
-                  child: Container(
-                    width: widget.size,
-                    height: widget.size,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      border: Border.all(color: ringColor, width: 4),
-                    ),
-                  ),
-                ),
+                child: Transform.scale(scale: scale, child: child),
               );
             },
+            child: circle,
           ),
           // Second pulse ring (offset by half period)
           AnimatedBuilder(
             animation: _controller,
-            builder: (context, _) {
+            builder: (context, child) {
               final t = (_controller.value + 0.5) % 1.0;
               final curved = AppCurves.easeOut.transform(t);
               final scale = 1.0 + 0.6 * curved;
@@ -99,19 +106,10 @@ class _PulseRingWidgetState extends State<PulseRingWidget>
 
               return Opacity(
                 opacity: opacity,
-                child: Transform.scale(
-                  scale: scale,
-                  child: Container(
-                    width: widget.size,
-                    height: widget.size,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      border: Border.all(color: ringColor, width: 4),
-                    ),
-                  ),
-                ),
+                child: Transform.scale(scale: scale, child: child),
               );
             },
+            child: circle,
           ),
           if (widget.child != null) widget.child!,
         ],

@@ -20,6 +20,7 @@ Changes developers need to know about: new tokens and components, prefs keys, bu
 - IncidentStore and MessageStore save up to 80 rows per insert in the same archive transaction.
 - Home groups incidents by topic once per inbox update.
 - FaceWidget reuses its painted child while shaking, bouncing or tilting the whole face.
+- PulseRingWidget stops ticking under Reduce Motion and reuses one circle while the rings expand.
 
 ## 1.2.0+22 - 2026-12-25
 ### Changed
