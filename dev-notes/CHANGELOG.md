@@ -15,6 +15,7 @@ Changes developers need to know about: new tokens and components, prefs keys, bu
 - TopicStore.replaceAll writes up to 90 topics per SQLite insert and keeps the whole list in one transaction.
 - HistoryCubit stops at the first incident when checking whether the current account has any saved history.
 - RingingFacePainter reuses the same outline for each puff of steam.
+- The topic messages screen now creates one time formatter per list build instead of one per dated message.
 
 ## 1.2.0+22 - 2026-12-25
 ### Changed
