@@ -24,6 +24,7 @@ Changes developers need to know about: new tokens and components, prefs keys, bu
 - JumpingText stops animating hidden letters under Reduce Motion and handles a static result on first display.
 - HistoryCubit reads a ready archive once and ignores late results after a newer read or a close.
 - Type Alert Title stops scanning after the requested words and draws the rest of the title in one dim text span.
+- MessagesPageRow sizes the priority mark from the text height and skips a second pass over the message.
 
 ## 1.2.0+22 - 2026-12-25
 ### Changed
