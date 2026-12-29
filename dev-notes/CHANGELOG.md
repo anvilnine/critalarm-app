@@ -18,6 +18,7 @@ Changes developers need to know about: new tokens and components, prefs keys, bu
 - The topic messages screen now creates one time formatter per list build instead of one per dated message.
 - FaceWidget stops requesting frames when Reduce Motion or a fixed pose keeps the face still.
 - IncidentStore and MessageStore save up to 80 rows per insert in the same archive transaction.
+- Home groups incidents by topic once per inbox update.
 
 ## 1.2.0+22 - 2026-12-25
 ### Changed
