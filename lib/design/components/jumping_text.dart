@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:critalarm/design/motion.dart';
 import 'package:critalarm/design/tokens/durations.dart';
 import 'package:flutter/material.dart';
 
@@ -76,7 +77,7 @@ class JumpingText extends StatefulWidget {
 
 class _JumpingTextState extends State<JumpingText>
     with SingleTickerProviderStateMixin {
-  late final AnimationController _hops = AnimationController(vsync: this);
+  late final AnimationController _hops;
 
   /// How high a full hop goes, in logical pixels. The wave goes half as high.
   static const double _lift = 6;
@@ -98,12 +99,24 @@ class _JumpingTextState extends State<JumpingText>
   @override
   void initState() {
     super.initState();
-    if (widget.wave) _play();
+    _hops = AnimationController(vsync: this);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (context.reduceMotion) {
+      _outgoing = null;
+      _hops.reset();
+    } else if (widget.wave && !_hops.isAnimating) {
+      _play();
+    }
   }
 
   @override
   void didUpdateWidget(covariant JumpingText oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (context.reduceMotion) return;
     final old = oldWidget.text;
     final cutFromStart =
         old.length > widget.text.length && old.endsWith(widget.text);
@@ -121,7 +134,7 @@ class _JumpingTextState extends State<JumpingText>
         letterHopDuration + letterHopStagger * math.max(0, _leaving - 1);
     unawaited(
       _hops.forward(from: 0).whenComplete(() {
-        if (!mounted) return;
+        if (!mounted || _outgoing != old) return;
         // Back to the start, or the letters that stay would be drawn at the
         // leave's end time and freeze partway through a hop.
         _hops.value = 0;
@@ -166,8 +179,9 @@ class _JumpingTextState extends State<JumpingText>
             mainAxisSize: MainAxisSize.min,
             children: [
               for (final letter
-                  in (w < words.length - 1 ? '${words[w]} ' : words[w])
-                      .split(''))
+                  in (w < words.length - 1 ? '${words[w]} ' : words[w]).split(
+                    '',
+                  ))
                 if (_outgoing != null && index < _leaving)
                   _leavingLetter(letter, index++, elapsed, resting, last)
                 else if (_outgoing != null)
@@ -231,9 +245,7 @@ class _JumpingTextState extends State<JumpingText>
 
   @override
   Widget build(BuildContext context) {
-    final reduceMotion =
-        MediaQuery.maybeOf(context)?.disableAnimations ?? false;
-    if (reduceMotion) {
+    if (context.reduceMotion) {
       return AnimatedSwitcher(
         duration: AppDurations.base,
         layoutBuilder: (current, previous) => Stack(
