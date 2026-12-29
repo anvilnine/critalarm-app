@@ -76,6 +76,13 @@ class HistoryCubit extends Cubit<HistoryState> {
   /// How many pages have been read off disk.
   int _pagesRead = 0;
 
+  // A refresh can replace the list while an earlier page or count is pending.
+  int _listVersion = 0;
+  late Future<void> _firstPage;
+
+  // ensureLoaded can finish before its stream notification arrives.
+  IncidentsState? _archiveReadFor;
+
   StreamSubscription<IncidentsState>? _incidentsSub;
 
   /// What the days on screen were built from, so an upstream change that
@@ -84,7 +91,10 @@ class HistoryCubit extends Cubit<HistoryState> {
 
   AccountCaps _caps = AccountCaps.free;
 
+  bool _outdated(int version) => isClosed || version != _listVersion;
+
   Future<void> load() async {
+    if (isClosed) return;
     _incidentsSub ??= _incidents.stream.listen((_) => _rebuildIfChanged());
     // A refresh keeps whatever is already grouped. Only a first load has
     // nothing to show, and that is the only time the screen says "loading".
@@ -93,7 +103,9 @@ class HistoryCubit extends Cubit<HistoryState> {
       emit(state.copyWith(status: HistoryStatus.loading));
     }
 
-    if (!await _readPlan()) {
+    final hasPlan = await _readPlan();
+    if (isClosed) return;
+    if (!hasPlan) {
       emit(
         state.copyWith(
           status: HistoryStatus.failure,
@@ -105,14 +117,17 @@ class HistoryCubit extends Cubit<HistoryState> {
       return;
     }
 
-    // The phone's own copy first, so the list does not wait on the network.
-    // The server's answer, if it adds or changes anything, is read after it.
-    // A phone that holds nothing says nothing yet: "no alarms" is for a server
-    // that has been asked, not for an empty disk.
-    final local = store;
-    if (local != null && await local.incidents.hasAny()) await _reload();
+    // Show saved alarms while waiting for the server. A ready, idle list
+    // already has its answer, so it only needs the read after ensureLoaded.
+    // An account change can start a refresh while the list still says ready.
+    final shared = _incidents.state;
+    if (store != null && (!shared.isReady || shared.isRefreshing)) {
+      await _reload(skipEmpty: true);
+      if (isClosed) return;
+    }
 
     await _incidents.ensureLoaded();
+    if (isClosed) return;
     _builtFrom = null;
     await _reload();
   }
@@ -155,6 +170,7 @@ class HistoryCubit extends Cubit<HistoryState> {
   /// identity store but no account in it, so no plan to go on.
   Future<bool> _readPlan() async {
     final identity = await identityStore?.readOrCreate();
+    if (isClosed) return false;
     if (identityStore != null && identity?.accountId == null) return false;
     _caps = identity?.caps ?? AccountCaps.free;
     _hasLongHistory =
@@ -187,9 +203,12 @@ class HistoryCubit extends Cubit<HistoryState> {
 
   /// True when the list loaded, so the face can say so.
   Future<bool> refresh() async {
+    if (isClosed) return false;
     await _incidents.refresh(full: true);
+    if (isClosed) return false;
     // The plan can move while the tab sits open, so a pull reads it too.
     await _readPlan();
+    if (isClosed) return false;
     _builtFrom = null;
     await _reload();
     return _incidents.state.status != AppDataStatus.failure;
@@ -204,8 +223,10 @@ class HistoryCubit extends Cubit<HistoryState> {
 
   /// Reads the next page off disk. The list calls this near its end.
   Future<void> loadMore() async {
+    if (isClosed) return;
     final local = store;
     if (local == null || !state.hasMore || state.isLoadingMore) return;
+    final version = _listVersion;
     emit(state.copyWith(isLoadingMore: true));
 
     final now = _now();
@@ -218,7 +239,7 @@ class HistoryCubit extends Cubit<HistoryState> {
       offset: _pagesRead * pageSize,
       includeMessages: false,
     );
-    if (isClosed) return;
+    if (_outdated(version)) return;
     _pagesRead++;
 
     final entries = [...state.entries, ...toEntries(page, now)];
@@ -233,23 +254,43 @@ class HistoryCubit extends Cubit<HistoryState> {
   }
 
   /// Reads the first page and the hidden count again.
-  Future<void> _reload() async {
+  Future<void> _reload({bool skipEmpty = false}) async {
     final local = store;
     if (local == null) {
       _rebuildIfChanged();
       return;
     }
-    if (_incidents.state.status == AppDataStatus.failure &&
+    _firstPage = _readFirstPage(local, ++_listVersion, skipEmpty: skipEmpty);
+    // A plan change can replace an in-flight read. load and refresh must
+    // finish with the new list, even if the first request returned earlier.
+    Future<void> page;
+    do {
+      page = _firstPage;
+      await page;
+    } while (!isClosed && !identical(page, _firstPage));
+  }
+
+  Future<void> _readFirstPage(
+    LocalStore local,
+    int version, {
+    required bool skipEmpty,
+  }) async {
+    final shared = _incidents.state;
+    _archiveReadFor = shared;
+    if ((skipEmpty || shared.status == AppDataStatus.failure) &&
         !await local.incidents.hasAny()) {
+      if (_outdated(version) || skipEmpty) return;
       emit(
         state.copyWith(
           status: HistoryStatus.failure,
+          isLoadingMore: false,
           errorMessage: _incidents.state.errorMessage,
         ),
       );
       return;
     }
 
+    if (_outdated(version)) return;
     final now = _now();
     final bound = window;
     final page = await local.incidents.page(
@@ -259,8 +300,9 @@ class HistoryCubit extends Cubit<HistoryState> {
       limit: pageSize,
       includeMessages: false,
     );
+    if (_outdated(version)) return;
     final older = await local.incidents.countOlderThan(bound);
-    if (isClosed) return;
+    if (_outdated(version)) return;
     _pagesRead = 1;
 
     final entries = toEntries(page, now);
@@ -280,15 +322,16 @@ class HistoryCubit extends Cubit<HistoryState> {
   @override
   Future<void> close() async {
     _planChanges.removeListener(_onPlanChanged);
+    final closing = super.close();
     await _accessSub?.cancel();
     await _incidentsSub?.cancel();
-    return super.close();
+    return closing;
   }
 
   void _rebuildIfChanged() {
     if (isClosed) return;
     if (store != null) {
-      unawaited(_reload());
+      if (!identical(_archiveReadFor, _incidents.state)) unawaited(_reload());
       return;
     }
     final incidents = _incidents.state;

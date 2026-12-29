@@ -906,6 +906,91 @@ void main() {
   });
 
   group('the screens', () {
+    test('History reads one page when incidents are ready', () async {
+      await store.incidents.upsertAll([
+        _incident('recent', daysAgo: 1),
+        _incident('old', daysAgo: 9),
+      ]);
+      final shared = IncidentsCubit(GetIncidentsUsecase(_Quiet()));
+      addTearDown(shared.close);
+      await shared.ensureLoaded();
+      var reads = 0;
+      final archive = LocalStore(
+        store.db,
+        scope: () {
+          reads++;
+          return phone.scope();
+        },
+      );
+      final history = HistoryCubit(shared, now: () => _now, store: archive);
+      addTearDown(history.close);
+
+      await history.load();
+
+      expect(history.state.entries.single.id, 'recent');
+      expect(history.state.olderCount, 1);
+      expect(reads, lessThanOrEqualTo(2));
+    });
+
+    test('a slower History read cannot replace a newer list', () async {
+      await store.incidents.upsertAll([_incident('first', daysAgo: 1)]);
+      phone.moveTo('acc_b');
+      await store.incidents.upsertAll([_incident('second', daysAgo: 1)]);
+      phone.moveTo('acc_a');
+      final shared = IncidentsCubit(GetIncidentsUsecase(_Quiet()));
+      addTearDown(shared.close);
+      await shared.ensureLoaded();
+      final started = Completer<void>();
+      final first = Completer<String?>();
+      final archive = LocalStore(
+        store.db,
+        scope: () {
+          if (started.isCompleted) return phone.scope();
+          started.complete();
+          return first.future;
+        },
+      );
+      final history = HistoryCubit(shared, now: () => _now, store: archive);
+      addTearDown(history.close);
+
+      final opening = history.load();
+      await started.future;
+      phone.moveTo('acc_b');
+      await history.load();
+      expect(history.state.entries.single.id, 'second');
+      first.complete('acc_a');
+      await opening;
+      expect(history.state.entries.single.id, 'second');
+    });
+
+    test('closing History during a scope lookup stops the load', () async {
+      final shared = IncidentsCubit(
+        GetIncidentsUsecase(ApiIncidentRepository(_Down(MockServer()))),
+      );
+      addTearDown(shared.close);
+      await shared.ensureLoaded();
+      final started = Completer<void>();
+      final scope = Completer<String?>();
+      var reads = 0;
+      final archive = LocalStore(
+        store.db,
+        scope: () {
+          reads++;
+          if (!started.isCompleted) started.complete();
+          return scope.future;
+        },
+      );
+      final history = HistoryCubit(shared, now: () => _now, store: archive);
+
+      final load = history.load();
+      await started.future;
+      await history.close();
+      scope.complete(phone.account);
+      await load;
+
+      expect(reads, 1);
+    });
+
     test(
       'when offline, History counts hidden alarms only for their owner',
       () async {
