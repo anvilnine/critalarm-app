@@ -249,9 +249,10 @@ class _FaceWidgetState extends State<FaceWidget> with TickerProviderStateMixin {
           return Transform.rotate(
             angle: angle,
             alignment: const FractionalOffset(0.5, 0.6),
-            child: buildPaintedFace(),
+            child: child,
           );
         },
+        child: buildPaintedFace(),
       );
     }
 
@@ -268,10 +269,11 @@ class _FaceWidgetState extends State<FaceWidget> with TickerProviderStateMixin {
             child: Transform.rotate(
               angle: angle,
               alignment: FractionalOffset.center,
-              child: buildPaintedFace(),
+              child: child,
             ),
           );
         },
+        child: buildPaintedFace(),
       );
     }
 
@@ -326,9 +328,10 @@ class _FaceWidgetState extends State<FaceWidget> with TickerProviderStateMixin {
           final dy = -5.0 * progress;
           return Transform.translate(
             offset: Offset(0, dy),
-            child: applyTilt(buildPaintedFace(), baseTilt),
+            child: child,
           );
         },
+        child: applyTilt(buildPaintedFace(), baseTilt),
       );
     }
 
@@ -345,9 +348,10 @@ class _FaceWidgetState extends State<FaceWidget> with TickerProviderStateMixin {
           return Transform.rotate(
             angle: angle,
             alignment: FractionalOffset.center,
-            child: buildPaintedFace(),
+            child: child,
           );
         },
+        child: buildPaintedFace(),
       );
     }
 
