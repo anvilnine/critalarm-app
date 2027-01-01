@@ -25,6 +25,7 @@ Changes developers need to know about: new tokens and components, prefs keys, bu
 - HistoryCubit reads a ready archive once and ignores late results after a newer read or a close.
 - Type Alert Title stops scanning after the requested words and draws the rest of the title in one dim text span.
 - MessagesPageRow sizes the priority mark from the text height and skips a second pass over the message.
+- AppIconPreview decodes the Appearance thumbnail at twice its displayed pixel width and height.
 
 ## 1.2.0+22 - 2026-12-25
 ### Changed
