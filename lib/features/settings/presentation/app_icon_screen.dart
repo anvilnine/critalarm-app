@@ -816,6 +816,7 @@ class AppIconPreview extends StatelessWidget {
     required this.icon,
     required this.size,
     this.dimmed = false,
+    this.isThumbnail = false,
     super.key,
   });
 
@@ -824,6 +825,9 @@ class AppIconPreview extends StatelessWidget {
 
   /// Faded, for a Pro icon this device cannot pick yet.
   final bool dimmed;
+
+  /// Only for static previews. Animated icons can grow beyond [size].
+  final bool isThumbnail;
 
   AssetGenImage get _image => switch (icon) {
     AppIcon.standard => Assets.appIcons.appIcon,
@@ -834,6 +838,10 @@ class AppIconPreview extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Decode twice as many pixels per side to smooth the thumbnail edges.
+    final cacheSize = isThumbnail
+        ? (size * MediaQuery.devicePixelRatioOf(context) * 2).ceil()
+        : null;
     return Opacity(
       opacity: dimmed ? 0.55 : 1,
       child: ClipRRect(
@@ -842,6 +850,8 @@ class AppIconPreview extends StatelessWidget {
         child: _image.image(
           width: size,
           height: size,
+          cacheWidth: cacheSize,
+          cacheHeight: cacheSize,
           fit: BoxFit.cover,
           excludeFromSemantics: true,
         ),

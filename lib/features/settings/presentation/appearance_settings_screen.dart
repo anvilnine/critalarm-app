@@ -112,7 +112,11 @@ class _AppIconSection extends StatelessWidget {
               trailing: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  AppIconPreview(icon: state.current, size: 28),
+                  AppIconPreview(
+                    icon: state.current,
+                    size: 28,
+                    isThumbnail: true,
+                  ),
                   const SizedBox(width: 10),
                   AppGlyph(
                     GlyphType.arrow,
